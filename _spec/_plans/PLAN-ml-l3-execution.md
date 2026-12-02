@@ -17,7 +17,7 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
 | 2 | ML evaluation adapter (`mlScript`: frozen weights, `argmax`, fallback disabled while measuring, latency/rejection counters) | IMPLEMENTED — covered by `ladder-ml.test.ts` | — |
 | 3 | Teacher-plan coverage probe (Strategic candidates vs ML enumeration, by action family) | IMPLEMENTED — `coverageProbe`/`buildCoverageCorpus` + CLI receipt | — |
 | 4 | Belief-channel parity (observation/feature v2: runner ghosts + confidence, CC posterior, attacker facts, KVS gap) | COMMIT 1 DONE — `chess-coach.observation.v2` + `chess-coach.features.v2` (2,660) landed; the session owns the four folds (`contracts/src/beliefs.ts` + planner-free `@chess-coach/starchess-core/strategic-folds`); runner/coverage source `session.beliefs`; `ladder/memories.ts` deleted; semantics invariants + 5 new belief tests; Rust rebuilt at 2,660. COMMIT 2 DONE — action-space injection: `chess-coach.inference.v2` (rows ≤513) + `chess-coach.decision.v2` (`injectedCount`), hoisted teacher probe feeding the ML seat (`LadderRecipientContext.injectedActions`, key-deduped canonical row), runner `injectTeacherOn` reusing the probe for decisions, optional record provenance `actionSet`, committed-plan coverage stats, CLI `policy-argmax-synthetic-injected` + agreement `--budget`. Frozen `ladder-game.v1` records still decode (new fields optional). | — |
-| 5 | Small supervised L2 pilot (behaviour cloning) → held-out gate; REINFORCE only on improvement | **RUN — official verdict: P1 fail / P2 fail / P3 off.** Receipt `artifacts/ladder/bc-pilot/` (predeclared 40×≤32, train seeds 100..139, held-out 0..19, ~1h wall). P1: agreement CI upper bound **0.000** < 0.30 — the trained argmax never picks the teacher's plan on held-out (statistic 0, CI [0,0]). P2: proven below the bar (CI upper -882.7 ≤ -100); trained = untrained = injected-diagnostic Elo **exactly** — the frozen-scale training is inert on play, while the machinery is provably sound (40/40 gate units finished, 636 covered labels, 0 refusals, intact record chain, nonzero gradients, 40 distinct checkpoints, 0/636 training argmax agreement). P3: REINFORCE withheld per the predeclaration. **A legitimate pilot fail — it gates REINFORCE and item 6 as designed. The bottleneck is the frozen learning hyperparameters (lr 1e-3, one summed SGD step/episode) vs a 513-way uniform baseline — not window count, not code.** OPERATOR FORK: accept the fail; or predeclare a new scale knowing only learning-rate/optimizer changes (the frozen `_spec/learning.md` contract) can matter; and/or take the deferred learning-channel fast-path (a protocol change) to make iteration cheap | fork: see below |
+| 5 | Small supervised L2 pilot (behaviour cloning) → held-out gate; REINFORCE only on improvement | **RUN ×2 (both official contracts) — verdict: P1 fail / P2 fail / P3 off both times, decisively.** Run 2 (lr 0.001): agreement CI 0.000, 0/636 training agreement — the linear-regime step is inert. Run 3 (lr 0.05, operator option 2, `c525ec0ce`): **real movement** — 71/636 training agreement, objectives falling, held-out CI 0.097 — but below the 0.30 bar; P2 unchanged (trained = untrained Elo exactly). P3 off, REINFORCE withheld, item 6 blocked. The binding constraint is measured to be the **representation, not lr**: the 2,068 shared state features swamp the 592 action features, so candidate rows are nearly indistinguishable to the hidden layer (probe: fresh-window 0/8 at every tested lr; Adam measured worse and reverted). **Next fork: feature-layout v3 — rescale the action-feature block relative to state.** | fork: representation |
 | 6 | Checkpoint promotion by held-out strength (replace unconditional master-101 primary) | PENDING 5 | — |
 | 7 | Product path (`AdjutantKind "ml"`, third New Game row, shared adapter, fallback surfaced in diagnostics) | PENDING 1–6 | fork: browser transport |
 | 8 | Packaged-artifact proof (complete app match + held-out paired ladder, same model hash and feature/enumeration versions) | PENDING 7 | host: real-Chrome e2e |
@@ -205,6 +205,36 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   job: it measured honestly, failed its predeclared bars, and gates
   REINFORCE (P3 off) and item 6.** The operator fork is now live — see the
   item-5 row.
+- **Operator option 2 applied (2026-12-02, commit `c525ec0ce`): learning
+  rate 0.001 → 0.05, measured first.** The probe ladder
+  (`artifacts/ladder/debug-bc-lr-probe.{ts,stdout}`): at lr 0.001 the summed
+  step is linear-regime and **argmax ordering is lr-invariant** there (the
+  teacher logit moves ~2e-5; only memorized windows flip); an **Adam variant
+  measured WORSE** (0/6 vs SGD's 2/6 trained-window flips — fresh-per-episode
+  moments amplify noise rows equally) and was fully reverted;
+  lr 0.05 enters the nonlinear regime (~1.6e-3 logit shifts/episode). The
+  deeper structural finding is receipted: **the 2,068 shared state features
+  swamp the 592 action features — all 513 candidate rows are nearly
+  indistinguishable to the hidden layer, so the mean-row gradient drag beats
+  the teacher's own term even on memorized windows** (probe fresh-window
+  agreement 0/8 at every tested lr).
+- **Official BC campaign run 3 (2026-12-02) — lr 0.05 verdict: P1 fail /
+  P2 fail / P3 off, decisively, WITH real movement.** The lr lever moved the
+  needle where 0.001 could not: **training argmax agreement 71/636 (11.2%,
+  was 0/636)**, episode objectives actually falling (112.2 → 38.1/63.4 by
+  the late episodes, was stuck at uniform level), and **held-out agreement
+  CI upper bound 0.097 (was 0.000)** — nonzero generalization, below the
+  0.30 bar. P2 unchanged: trained Elo identical to the untrained floor
+  (-882.7304 exactly, hint or no hint) — the 11% argmax agreement does not
+  yet change game outcomes vs the strategic baseline. P3 stays off;
+  REINFORCE withheld; item 6 blocked. The measured trajectory (lr ×50 →
+  CI 0→0.097) plus the structural finding point at the representation as
+  the binding constraint, not further lr: **the next fork is a
+  feature-layout change (v3) — rescaling the action-feature block relative
+  to the shared state block — a representation-contract change with
+  Rust/TS/spec/receipt updates.** Receipts: `artifacts/ladder/bc-pilot/`
+  (the predeclaration now discloses the learning contract: sgd / 0.05 /
+  summed CE + L2).
 
 ## Verification record (2026-12-02)
 
