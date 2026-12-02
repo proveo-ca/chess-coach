@@ -2,17 +2,17 @@
 
 ## Contract
 
-The operator approved replacing the estimator-dependent 418 meanings and the linear scorer. The new contract is `chess-coach.features.v1`. Old checkpoints are incompatible. Do not migrate the enemy-economic estimator, calibration artifacts, ownership kernel or float-hex codec.
+The operator approved replacing the estimator-dependent 418 meanings and the linear scorer. The contract moved to `chess-coach.features.v1`, and the belief channel landed as the parallel version `chess-coach.features.v2`: the four cross-ply strategic belief states (CC posterior, runner ghosts, attacker facts, known-vs-seen account) folded by the game session now project into every observation, so teacher and learner consume the same objects by construction. v1 checkpoints are incompatible either way. Do not migrate the enemy-economic estimator, calibration artifacts, ownership kernel or float-hex codec.
 
-`schemas/feature-layout.json` defines 2,271 values per candidate:
+`schemas/feature-layout.json` defines 2,660 values per candidate:
 
 ```text
-state  = 26 board planes * 64 squares + 15 scalars = 1679
+state  = 32 board planes * 64 squares + 20 scalars = 2068
 action = 4 ordered slots * 148 values              = 592
-total  = 2271
+total  = 2660
 ```
 
-The board planes encode own units, currently observed enemies, last enemy sightings and age, lit/dark-revealed/ever-lit masks, own mines, own siege mode and confirmed own-unit paid/replacement values. Scalars encode normalized own resources and witnessed economic totals. No channel estimates an unseen enemy bank or queries simulator state.
+The board planes encode own units, currently observed enemies, last enemy sightings and age, lit/dark-revealed/ever-lit masks, own mines, own siege mode and confirmed own-unit paid/replacement values, plus six belief planes: the CC posterior mass per square (`belief.ccDist`), its current focus square (`belief.ccFocus`), runner-ghost density (summed confidence of every remembered runner that could stand there, clipped to 1; `belief.runnerGhost`), attacker presence, age (`attackerAgeScale` 3) and paid value. Scalars encode normalized own resources, witnessed economic totals and the known-vs-seen account (`kvsKnown/128`, `kvsScouted/576`, `kvsCaptured/576`, `kvsGap/576` — signed, a scouted surplus is negative) plus the CC cue mass (`ccStrength/16384`). The belief planes carry the recipient's own fog-legal memory, never the true hidden bank, and no channel queries simulator state.
 
 For black, flip ranks while preserving files. Both sides advance toward increasing relative rank. Flatten planes in channel-major, then file-major square order. Each ordered action slot carries presence, kind, timing, origin, optional destination, optional spawn choice and optional promotion choice. An absent slot has presence 0 and zero categorical values. That is a defined inactive-action mask, not padding missing features.
 
@@ -20,7 +20,7 @@ Candidate validation checks syntax, side and bounded action cardinality. It is n
 
 ## Model
 
-The operator selected standard Burn Linear(2271,32) -> ReLU -> Linear(32,1), with a seeded default hidden initializer and zero, bias-free output head. Initial candidate logits are all zero, while hidden parameters remain nonzero. Callers seed the configured device before initialization; constructors do not reset a shared RNG. F64, summed episodic REINFORCE, frozen baseline, SGD and native records remain.
+The operator selected standard Burn Linear(2660,32) -> ReLU -> Linear(32,1), with a seeded default hidden initializer and zero, bias-free output head. Initial candidate logits are all zero, while hidden parameters remain nonzero. Callers seed the configured device before initialization; constructors do not reset a shared RNG. F64, summed episodic REINFORCE, frozen baseline, SGD and native records remain.
 
 A plain linear scorer of `[state, action]` would lose the shared state term under candidate softmax. The nonlinear model can reverse candidate preferences with state. Tests use an explicit XOR-shaped parameter fixture to verify this capacity, and a seeded synthetic optimizer test verifies reproducibility and hidden-layer learning after the initial output-head step. These tests do not prove game improvement or host-budget admission.
 

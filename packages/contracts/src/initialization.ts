@@ -1,6 +1,7 @@
-// SPEC: _spec/initialization.puml
+// SPEC: _spec/observations.puml
 import { createCanonicalGame, getSideVision, placementToMap, sq } from "@chess-coach/starchess-core/engine";
 import type { Square, StarChessColor } from "@chess-coach/starchess-core/engine";
+import { projectBeliefs, seedBeliefStates } from "./beliefs";
 import { decodeObservation } from "./index";
 import type { Observation, ObservedCell } from "./shape";
 
@@ -17,7 +18,7 @@ export function canonicalInitialObservation(side: StarChessColor): Observation {
     return { square, visibility: "unknown" };
   });
   const observation: Observation = {
-    version: "chess-coach.observation.v1",
+    version: "chess-coach.observation.v2",
     side,
     turn: snapshot.turn,
     own: {
@@ -37,6 +38,7 @@ export function canonicalInitialObservation(side: StarChessColor): Observation {
     everLit: cells.flatMap(cell => cell.visibility === "lit" ? [cell.square] : []),
     ownUnitLineage: openingUnits.filter(unit => unit.color === side).map(({ color: _color, ...unit }) => unit),
     ownMineLineage: [],
+    beliefs: projectBeliefs(seedBeliefStates(snapshot), side),
     economy: {
       side,
       ownPaidDebits: 0,

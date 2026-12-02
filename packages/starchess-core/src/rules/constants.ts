@@ -61,3 +61,14 @@ export const MECHA_CHARON_GAS_COST = CHARON_GAS_COST;
 
 /** BattleShip Tactical Jump (tacticalJump) gas cost — 3 canisters (tier-3 income). */
 export const TACTICAL_JUMP_GAS_COST = 3;
+
+/**
+ * Cross-ply strategic memory windows — locked v1 values. They live with the
+ * other game rules (not inside the strategic fold modules) so the observation
+ * contract can validate against them without importing the strategic layer.
+ */
+/** Below this a remembered enemy runner is noise and is dropped — five plies of silence. */
+export const RUNNER_MEMORY_FLOOR = 0.2;
+
+/** A Command Center attacker fact is remembered for this many turns, then ages out. */
+export const ATTACKER_MEMORY_TURNS = 3;

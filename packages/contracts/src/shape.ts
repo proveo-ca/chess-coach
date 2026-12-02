@@ -33,8 +33,36 @@ const receipt = z.strictObject({
   ]).readonly(),
 }).readonly();
 
+const beliefDistEntry = z.strictObject({ square, p: z.number().min(0).max(1) }).readonly();
+const runnerGhost = z.strictObject({
+  seenAt: square,
+  seenTurn: z.int().min(0).max(45),
+  possible: z.array(square).min(1).max(64).readonly(),
+  confidence: z.number().min(0).max(1).readonly(),
+}).readonly();
+const attackerFact = z.strictObject({
+  at: square,
+  piece: unit,
+  turn: z.int().min(0).max(45),
+}).readonly();
+const beliefs = z.strictObject({
+  cc: z.strictObject({
+    focus: square,
+    strength: z.number().min(0).max(16384),
+    dist: z.array(beliefDistEntry).min(1).max(64).readonly(),
+  }).readonly(),
+  runners: z.array(runnerGhost).max(64).readonly(),
+  attackers: z.array(attackerFact).max(64).readonly(),
+  kvs: z.strictObject({
+    known: z.int().min(0).max(128),
+    scouted: z.int().min(0).max(576),
+    captured: z.int().min(0).max(576),
+    gap: z.int().min(-576).max(576),
+  }).readonly(),
+}).readonly();
+
 export const observationShape = z.strictObject({
-  version: z.literal("chess-coach.observation.v1"),
+  version: z.literal("chess-coach.observation.v2"),
   side,
   turn: z.int().min(0).max(45),
   own: z.strictObject({
@@ -51,6 +79,7 @@ export const observationShape = z.strictObject({
   everLit: z.array(square).max(64).readonly(),
   ownUnitLineage: z.array(lineage).min(1).max(64).readonly(),
   ownMineLineage: z.array(mineLineage).max(3).readonly(),
+  beliefs,
   economy: z.strictObject({
     side,
     ownPaidDebits: z.int().min(0).max(576),

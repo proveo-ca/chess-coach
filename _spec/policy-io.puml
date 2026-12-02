@@ -1,7 +1,7 @@
 @startuml policy_io
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 title Numeric TypeScript / Burn process boundary
-component "TypeScript recipient planning\n2271-coordinate state/action encoder" as ACTOR <<app>>
+component "TypeScript recipient planning\n2660-coordinate state/action encoder" as ACTOR <<app>>
 component "Zod request contract\nfeature version + 1..512 candidate rows" as REQUEST <<app>>
 component "policy-score CONFIG_JSON NATIVE_RECORD\none JSON request through stdin EOF" as PROCESS <<app>>
 component "Serde + FeatureBatch validation" as VALIDATE <<app>>

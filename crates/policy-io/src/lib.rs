@@ -21,8 +21,8 @@ pub const MAX_CONFIG_BYTES: usize = 4096;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub enum FeatureVersion {
-    #[serde(rename = "chess-coach.features.v1")]
-    V1,
+    #[serde(rename = "chess-coach.features.v2")]
+    V2,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -53,7 +53,7 @@ impl ModelConfig {
         Self {
             version: ConfigVersion::V1,
             architecture: Architecture::MlpRelu32,
-            feature_version: FeatureVersion::V1,
+            feature_version: FeatureVersion::V2,
             input_features: FEATURES,
             hidden_units: HIDDEN_UNITS,
             record_sha256: format!("{:x}", Sha256::digest(bytes)),
@@ -158,7 +158,7 @@ impl FrozenPolicy {
         }
         Ok(ScoreResponse {
             version: RequestVersion::V1,
-            feature_version: FeatureVersion::V1,
+            feature_version: FeatureVersion::V2,
             request_id: request.request_id,
             model_id: self.model_id.clone(),
             logits,

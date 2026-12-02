@@ -78,6 +78,36 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/ladder-runtime.puml",
+      "covers": [
+        "packages/runtime/src/ladder/**",
+        "packages/runtime/tests/ladder-schedule.test.ts",
+        "packages/runtime/tests/ladder-runner.test.ts",
+        "packages/runtime/tests/ladder-ml.test.ts",
+        "packages/runtime/package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ladder-gate.puml",
+      "covers": [
+        "packages/runtime/src/ladder/rating.ts",
+        "packages/runtime/src/ladder/gate.ts",
+        "packages/runtime/src/ladder/coverage.ts",
+        "packages/runtime/src/ladder/decisions.ts",
+        "packages/runtime/src/ladder/cli.ts",
+        "packages/runtime/src/ladder/index.ts",
+        "packages/runtime/tests/ladder-rating.test.ts",
+        "packages/runtime/tests/ladder-gate.test.ts",
+        "packages/runtime/tests/ladder-agreement.test.ts",
+        "packages/runtime/tests/ladder-coverage.test.ts",
+        "packages/runtime/tests/ladder.e2e.test.ts",
+        "packages/runtime/tests/ladder-fixture.ts",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-runtime-architecture.puml",
       "covers": [
         "packages/starchess-core/src/engine/**",

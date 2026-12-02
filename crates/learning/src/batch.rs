@@ -1,5 +1,5 @@
 // SPEC: _spec/ml-runtime-architecture.puml
-pub const FEATURES: usize = 2271;
+pub const FEATURES: usize = 2660;
 pub const STATE_FEATURES: usize = 1679;
 pub const HIDDEN_UNITS: usize = 32;
 pub const MAX_CANDIDATES: usize = 512;

@@ -36,6 +36,7 @@ import { parseSquare, placementToMap, sq } from "../../board/placement";
 import type { ScPiece } from "../../board/placement";
 import { getSideVision } from "../../board/vision";
 import type { PieceColor, ScFenSnapshot } from "../../model/types";
+import { RUNNER_MEMORY_FLOOR } from "../../rules/constants";
 import { marineSingleTarget } from "../../rules/specials/stimStep";
 import type { AdjutantCtx } from "../context";
 import {
@@ -263,7 +264,7 @@ export type RunnerMemory = {
 /** Per unseen ply. Matches the CC posterior's 0.7 strength decay. */
 export const RUNNER_MEMORY_DECAY = 0.7;
 /** Below this a ghost is noise and is dropped — five plies of silence. */
-export const RUNNER_MEMORY_FLOOR = 0.2;
+export { RUNNER_MEMORY_FLOOR };
 /** Confidence a remembered runner needs before it can cancel the economy's plans. */
 export const RUNNER_URGENT_CONFIDENCE = 0.5;
 

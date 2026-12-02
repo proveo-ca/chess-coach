@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { observationShape } from "../../contracts/src/shape";
 import { decodeObservation } from "../../contracts/src/index";
+import { projectBeliefs, seedBeliefStates } from "../../contracts/src/beliefs";
 import { nativeBoundaryShape } from "../../contracts/src/native-protocol";
 import type { NativeBoundary } from "../../contracts/src/native-protocol";
 import { beginResolutionShape, endResolutionShape, nativeSnapshotShape } from "../../contracts/src/resolution";
@@ -16,7 +17,7 @@ const apiShape = z.strictObject({ parseScFen: call, initializeR3Session: call, s
   stageQueue: call, grantStoredIncome: call });
 export type ReferenceApi = z.infer<typeof apiShape>;
 const observation = observationShape.unwrap();
-const refSnapshot = observation.omit({ version: true, everLit: true, economy: true }).extend({ version: z.literal("challenge-observation-v2"),
+const refSnapshot = observation.omit({ version: true, everLit: true, economy: true, beliefs: true }).extend({ version: z.literal("challenge-observation-v2"),
   economicState: observation.shape.economy.unwrap().extend({ version: z.literal("challenge-economic-ledger-v1") }) });
 const sequence = z.int().min(1).max(372736);
 const refEvent = z.discriminatedUnion("kind", [
@@ -39,6 +40,9 @@ function fail(code: string): never { throw new Error(`Reference driver: ${code}`
 
 function normalize(snapshot: unknown, bank: unknown, batches: unknown, prior: NativeBoundary | null, kernel: unknown, kind: NativeBoundary["kind"]): NativeBoundary {
   const checkedBank = bankShape.parse(bank), checkedSnapshot = nativeSnapshotShape.parse(snapshot), checkedBatches = pair.parse(batches);
+  // The retained challenge protocol carries no cross-ply memories; the
+  // 1–2-ply reference game stays honest with seed-belief projections.
+  const seedStates = seedBeliefStates(checkedSnapshot);
   const projected = (side: "w" | "b") => {
     const batch = checkedBatches[side];
     if (kind === "initial" ? batch.events.some(event => event.kind === "own-income")
@@ -51,7 +55,7 @@ function normalize(snapshot: unknown, bank: unknown, batches: unknown, prior: Na
       ...batch.events.flatMap(event => event.kind === "vision-witness" ? event.changes.flatMap(cell => cell.visibility === "lit" ? [cell.square] : []) : []),
       ...batch.snapshot.cells.flatMap(cell => cell.visibility === "lit" ? [cell.square] : [])])].sort();
     return { version: "chess-coach.recipient-batch.v1", side, ordinal: batch.ordinal, phase: kind, planningOrdinal: batch.planningOrdinal, events: [],
-      observation: decodeObservation(JSON.stringify({ ...rest, version: "chess-coach.observation.v1", economy, everLit })) };
+      observation: decodeObservation(JSON.stringify({ ...rest, version: "chess-coach.observation.v2", economy, everLit, beliefs: projectBeliefs(seedStates, side) })) };
   };
   return nativeBoundaryShape.parse({ kind, snapshot: { ...checkedSnapshot, stored: checkedBank }, bank: checkedBank,
     batches: { w: projected("w"), b: projected("b") }, kernel });

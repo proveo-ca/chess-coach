@@ -19,23 +19,35 @@ async function closure(entry: string): Promise<string[]> {
 test("selected reference worker runtime closure cannot load the current resolver or producer as a reference", async () => {
   const paths = await closure("packages/runtime/src/reference-worker.ts");
   expect(paths).toContain(resolve(root, "packages/runtime/src/reference-driver.ts"));
+  // The belief-fold kernels (seeds, updates, witness) are canonical session
+  // code since observation v2; the planner around them never enters a worker.
   for (const forbidden of ["packages/runtime/src/current-driver.ts", "packages/contracts/src/game-session.ts", "packages/contracts/src/recipient.ts",
     "packages/game-core/src/resolve.ts", "packages/game-core/src/classical-resolution.ts", "packages/game-core/src/causal-producer.ts",
     "packages/starchess-core/src/resolve/submit-turn.ts", "packages/starchess-core/src/resolve/resolve-turn.ts",
     "packages/starchess-core/src/engine/resolve.ts", "packages/starchess-core/src/engine/classical-resolution.ts",
-    "packages/starchess-core/src/engine/causal-producer.ts", "packages/starchess-core/src/engine/causal-events.ts"]) {
+    "packages/starchess-core/src/engine/causal-producer.ts", "packages/starchess-core/src/engine/causal-events.ts",
+    "packages/starchess-core/src/ai/adjutant.ts", "packages/starchess-core/src/ai/plans", "packages/starchess-core/src/ai/strategies",
+    "packages/starchess-core/src/ai/strategic/orchestrator.ts", "packages/starchess-core/src/ai/strategic/strategies",
+    "packages/starchess-core/src/ai/strategic/deployLookahead.ts", "packages/starchess-core/src/ai/strategic/context.ts"]) {
     expect(paths).not.toContain(resolve(root, forbidden));
   }
 });
 
-test("current driver uses the canonical product kernels without compatibility, AI or replay implementations", async () => {
+test("current driver uses the canonical product kernels and belief folds without compatibility, planner or replay implementations", async () => {
   const paths = await closure("packages/runtime/src/current-driver.ts");
   for (const required of ["packages/starchess-core/src/resolve/submit-turn.ts", "packages/starchess-core/src/resolve/resolve-turn.ts",
-    "packages/starchess-core/src/engine/causal-producer.ts", "packages/starchess-core/src/engine/causal-events.ts"]) {
+    "packages/starchess-core/src/engine/causal-producer.ts", "packages/starchess-core/src/engine/causal-events.ts",
+    "packages/starchess-core/src/ai/strategic/folds.ts"]) {
     expect(paths).toContain(resolve(root, required));
   }
-  for (const excluded of ["packages/game-core/src", "packages/starchess-core/src/ai", "packages/starchess-core/src/replay"]) {
-    expect(paths.some(path => path.startsWith(resolve(root, excluded) + "/"))).toBe(false);
+  // The four strategic belief folds are canonical kernels the session threads;
+  // the planner that consumes them (adjutant entry, plans, strategies,
+  // orchestrator, deploy lookahead, strategic context) must stay out.
+  for (const excluded of ["packages/game-core/src", "packages/starchess-core/src/replay",
+    "packages/starchess-core/src/ai/adjutant.ts", "packages/starchess-core/src/ai/plans", "packages/starchess-core/src/ai/strategies",
+    "packages/starchess-core/src/ai/strategic/orchestrator.ts", "packages/starchess-core/src/ai/strategic/strategies",
+    "packages/starchess-core/src/ai/strategic/deployLookahead.ts", "packages/starchess-core/src/ai/strategic/context.ts"]) {
+    expect(paths.some(path => path === resolve(root, excluded) || path.startsWith(resolve(root, excluded) + "/"))).toBe(false);
   }
 });
 

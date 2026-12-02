@@ -89,8 +89,8 @@ impl AttemptInput {
         if value.version != "chess-coach.gpu-attempt-input.v1"
             || c.version != "chess-coach.model-config.v1"
             || c.architecture != "mlp-relu-32"
-            || c.feature_version != "chess-coach.features.v1"
-            || c.input_features != 2271
+            || c.feature_version != "chess-coach.features.v2"
+            || c.input_features != 2660
             || c.hidden_units != 32
             || value.record_ref.byte_length == 0
             || value.record_ref.byte_length > FRAME_BYTES as u64

@@ -220,7 +220,17 @@ export class MatchSession {
           this.game.snapshot, this.rng.opponent, this.input.strategic, this.input.clockNs, this.input.workDeadlineNs);
       } else if (this.input.corpus === null) throw new Error("Match session: CORPUS_REQUIRED");
       this.time(this.input.startupDeadlineNs);
-      if (this.input.onStarted) await this.bounded(this.input.onStarted, this.input.startupDeadlineNs);
+      if (this.input.onStarted) {
+        try {
+          await this.bounded(this.input.onStarted, this.input.startupDeadlineNs);
+        } catch (error) {
+          // Distinguish the owner's startup callback failing from any
+          // match-lifecycle failure: the coordinator releases model inputs
+          // only for the former and preserves scratch as evidence otherwise.
+          this.ownerStartupFailure = true;
+          throw error;
+        }
+      }
       reply = await this.exchange(this.request("accept"));
       let deadlineStop = false;
       while (reply !== null) {
@@ -290,6 +300,9 @@ export class MatchSession {
   private lastReceivedNs = 0n;
   private completed = false;
   private acceptedPermit: PlanPermit | null = null;
+  private ownerStartupFailure = false;
+  /** True iff the owner-provided onStarted callback itself failed. */
+  startupOwnerFailure(): boolean { return this.ownerStartupFailure; }
   private lastPermit(): PlanPermit { return this.acceptedPermit ?? (() => { throw new Error("Match session: MISSING_PERMIT"); })(); }
   diagnosticJson(): string {
     return JSON.stringify({ descriptor: this.input.descriptor, rng: this.rng, candidateIds: this.candidateIds, opponentIds: this.opponentIds,

@@ -145,7 +145,7 @@ fn sweep(device: Device, active: bool) {
         .chain((0..HIDDEN_UNITS).map(|index| (Layer::Bias, index)))
         .chain((0..HIDDEN_UNITS).map(|index| (Layer::Output, index)))
         .collect::<Vec<_>>();
-    assert_eq!(coordinates.len(), 2335);
+    assert_eq!(coordinates.len(), FEATURES + 2 * HIDDEN_UNITS);
     for (target, index) in coordinates {
         let expected = read
             .values
@@ -174,12 +174,12 @@ fn sweep(device: Device, active: bool) {
 }
 
 #[test]
-fn feature_complete_sweep_for_active_relu_checks_2335_coordinates() {
+fn feature_complete_sweep_for_active_relu_checks_2724_coordinates() {
     sweep(device(), true);
 }
 
 #[test]
-fn feature_complete_sweep_for_inactive_relu_checks_2335_coordinates() {
+fn feature_complete_sweep_for_inactive_relu_checks_2724_coordinates() {
     sweep(device(), false);
 }
 
@@ -201,13 +201,13 @@ fn cuda_device() -> Device {
 #[cfg(feature = "gpu-cuda")]
 #[test]
 #[ignore = "host-only CUDA F64 qualification; never run in sbx"]
-fn cuda_feature_complete_sweep_for_active_relu_checks_2335_coordinates() {
+fn cuda_feature_complete_sweep_for_active_relu_checks_2724_coordinates() {
     sweep(cuda_device(), true);
 }
 
 #[cfg(feature = "gpu-cuda")]
 #[test]
 #[ignore = "host-only CUDA F64 qualification; never run in sbx"]
-fn cuda_feature_complete_sweep_for_inactive_relu_checks_2335_coordinates() {
+fn cuda_feature_complete_sweep_for_inactive_relu_checks_2724_coordinates() {
     sweep(cuda_device(), false);
 }

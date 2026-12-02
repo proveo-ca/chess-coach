@@ -29,7 +29,7 @@ describe("standard recipient observation contract", () => {
   test("exports standard shape schema separately from semantic invariants", () => {
     expect(observationJsonSchema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
     expect(observationJsonSchema.additionalProperties).toBe(false);
-    expect(observationJsonSchema.properties?.version).toEqual({ type: "string", const: "chess-coach.observation.v1" });
+    expect(observationJsonSchema.properties?.version).toEqual({ type: "string", const: "chess-coach.observation.v2" });
   });
 
   test.each([

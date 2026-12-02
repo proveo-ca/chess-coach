@@ -5,7 +5,7 @@ import { currentGameDriver } from "../src/current-driver";
 import { referenceProofDriver } from "../src/reference-driver";
 import fixture from "./fixtures/native-reference-proof.json";
 
-test("current fixed init/open/pass data matches independently executed old-reference source fingerprints", () => {
+test("current fixed init/open/pass data matches pinned observation-v2 fingerprints", () => {
   const initialized = currentGameDriver.initialize(), opened = currentGameDriver.open(initialized.state), settled = currentGameDriver.settle(opened.state, { w: [], b: [] });
   for (const [index, result] of [initialized, opened, settled].entries()) {
     const json = JSON.stringify(result.boundary), expected = fixture.stages[index]!;

@@ -9,6 +9,7 @@ import { NativeLearner } from "../src/native-learner";
 import { ProcessTransport } from "../src/process-transport";
 import { PolicySession, PolicyWorker } from "../src/policy-session";
 import type { PolicyContext } from "../src/policy-session";
+import { FEATURE_VERSION, FEATURES } from "@chess-coach/policy";
 import { deriveStream } from "../src/rng";
 
 test("two actual fixed Burn children compare the full F64 synthetic proposal and reload digest", async () => {
@@ -17,7 +18,7 @@ test("two actual fixed Burn children compare the full F64 synthetic proposal and
   expect(initial.exitCode).toBe(0);
   const modelId = createHash("sha256").update(initial.stdout).digest("hex");
   writeFileSync(`${root}/initial.bpk`, initial.stdout, { flag: "wx", mode: 0o600 });
-  writeFileSync(`${root}/config.json`, JSON.stringify({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v1", inputFeatures: 2271, hiddenUnits: 32, recordSha256: modelId }), { flag: "wx", mode: 0o600 });
+  writeFileSync(`${root}/config.json`, JSON.stringify({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: FEATURE_VERSION, inputFeatures: FEATURES, hiddenUnits: 32, recordSha256: modelId }), { flag: "wx", mode: 0o600 });
   const clock = process.hrtime.bigint, start = clock(), ports: ProcessTransport[] = [];
   const spawn = (sessionId: string) => {
     const port = new ProcessTransport({ runtime: "native", executable: `${base}policy-channel`, arguments: [`${root}/config.json`, `${root}/initial.bpk`, sessionId], cwd: root },

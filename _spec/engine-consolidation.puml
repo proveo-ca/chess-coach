@@ -57,7 +57,7 @@ left to right direction
 
 component "apps/starchess" as UI <<app>>
 component "packages/contracts/src/game-session.ts\nGameSession" as SESSION <<app>>
-component "packages/policy/src\nrecipient-local candidates + 2271 features" as POLICY <<app>>
+component "packages/policy/src\nrecipient-local candidates + 2660 features" as POLICY <<app>>
 
 package "packages/starchess-core" {
   component "src/index.ts\nSCFEN / SAN / replay / AI / helpers" as ROOT <<app>>

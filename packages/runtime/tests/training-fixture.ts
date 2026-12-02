@@ -1,5 +1,6 @@
 // SPEC: _spec/checkpoint-runtime.puml
 import { createHash } from "node:crypto";
+import { FEATURE_VERSION, FEATURES } from "@chess-coach/policy";
 import { bindingsShape } from "../../contracts/src/training-state";
 import type { TrainingState } from "../../contracts/src/training-state";
 import { TrainingStore } from "../src/training-store";
@@ -14,8 +15,8 @@ export function bindings() {
 }
 export function syntheticRecord(label: string): NativeRecord {
   const record = Buffer.from(label);
-  return { record, config: { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v1",
-    inputFeatures: 2271, hiddenUnits: 32, recordSha256: createHash("sha256").update(record).digest("hex") } };
+  return { record, config: { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: FEATURE_VERSION,
+    inputFeatures: FEATURES, hiddenUnits: 32, recordSha256: createHash("sha256").update(record).digest("hex") } };
 }
 export function storeFixture() {
   const root = repositoryScratch("sqlite-fixture-"), path = `${root}/private.sqlite`, selected = syntheticRecord("synthetic-initial-record-not-a-burn-model");

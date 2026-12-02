@@ -9,6 +9,7 @@ import { NativeLearner } from "../src/native-learner";
 import { ProcessTransport } from "../src/process-transport";
 import { PolicySession, PolicyWorker } from "../src/policy-session";
 import type { PolicyContext } from "../src/policy-session";
+import { FEATURE_VERSION, FEATURES } from "@chess-coach/policy";
 import { deriveStream } from "../src/rng";
 
 function setup() {
@@ -16,7 +17,7 @@ function setup() {
   const native = Bun.spawnSync([`${base}examples/initial-record`], { env: { RAYON_NUM_THREADS: "2" }, stdout: "pipe", stderr: "pipe", timeout: 10_000 });
   if (native.exitCode !== 0) throw new Error(new TextDecoder().decode(native.stderr));
   const modelId = createHash("sha256").update(native.stdout).digest("hex"), config = { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32",
-    featureVersion: "chess-coach.features.v1", inputFeatures: 2271, hiddenUnits: 32, recordSha256: modelId };
+    featureVersion: FEATURE_VERSION, inputFeatures: FEATURES, hiddenUnits: 32, recordSha256: modelId };
   writeFileSync(`${root}/frozen.bpk`, native.stdout, { mode: 0o600, flag: "wx" });
   writeFileSync(`${root}/config.json`, JSON.stringify(config), { mode: 0o600, flag: "wx" });
   const start = process.hrtime.bigint(), clock = process.hrtime.bigint;
@@ -69,7 +70,7 @@ test("empty synthetic completion emits no record and native identity failure can
   const wrong = setup();
   try {
     await wrong.learner.begin(0);
-    const request = { version: "chess-coach.inference.v1" as const, featureVersion: "chess-coach.features.v1", requestId: "wrong", modelId: "0".repeat(64), rows: 1, values: Array(2271).fill(0) };
+    const request = { version: "chess-coach.inference.v1" as const, featureVersion: FEATURE_VERSION, requestId: "wrong", modelId: "0".repeat(64), rows: 1, values: Array(FEATURES).fill(0) };
     await expect(wrong.learner.score(encodeScoreRequest(request))).rejects.toThrow();
     await expect(wrong.learner.propose(1)).rejects.toThrow("FINISH_PHASE");
   } finally { await wrong.port.terminate(new Error("synthetic fixture cleanup")); }

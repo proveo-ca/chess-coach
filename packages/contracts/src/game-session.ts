@@ -6,6 +6,7 @@ import { AddScActionError, addScAction, applyStoredIncome, createCanonicalGame, 
 import type { ScActionInput, ScFenSnapshot, StarChessColor, BeginScTurnResult, EndScTurnResult } from "@chess-coach/starchess-core/engine";
 import { beginWithJournal, endWithJournal, seedCausalState } from "@chess-coach/starchess-core/causal-producer";
 import type { CausalState, Journaled } from "@chess-coach/starchess-core/causal-producer";
+import { foldBeliefStates, projectBeliefs, seedBeliefStates, type BeliefStates } from "./beliefs";
 import { decodeNativeIntents, nativeIntentsShape } from "./native-intents";
 import { decodeCausalState } from "./causal-journal";
 import { produceRecipient, seedRecipient } from "./recipient";
@@ -25,7 +26,7 @@ export type GameRecord = { version: "chess-coach.game-record.v1"; ordinal: numbe
   batches: Record<StarChessColor, RecipientBatch>; bank: Bank; snapshot: ScFenSnapshot };
 export type GameSession = { version: "chess-coach.game-session.v1"; phase: "unopened" | "opened" | "terminal";
   snapshot: ScFenSnapshot; bank: Bank; native: CausalState; recipients: Record<StarChessColor, RecipientState>;
-  batches: Record<StarChessColor, RecipientBatch>; history: string[] };
+  batches: Record<StarChessColor, RecipientBatch>; history: string[]; beliefs: BeliefStates };
 export type GameTransition = { session: GameSession; record: GameRecord;
   native: { kind: "opened"; value: Journaled<BeginScTurnResult> } | { kind: "settled"; value: Journaled<EndScTurnResult> } };
 const clone = <T>(value: T): T => structuredClone(value);
@@ -67,7 +68,7 @@ export function seedGame(snapshot: ScFenSnapshot, bank: Bank): GameSession {
   const w = seedRecipient(snapshot, native, "w", bank.w), b = seedRecipient(snapshot, native, "b", bank.b);
   return { version: "chess-coach.game-session.v1", phase: scOutcome(snapshot) ? "terminal" : "unopened",
     snapshot: { ...clone(snapshot), stored: clone(bank) }, bank: clone(bank), native,
-    recipients: { w: w.state, b: b.state }, batches: { w: w.batch, b: b.batch }, history: [] };
+    recipients: { w: w.state, b: b.state }, batches: { w: w.batch, b: b.batch }, history: [], beliefs: seedBeliefStates(snapshot) };
 }
 
 export function initializeGame(): GameSession {
@@ -89,10 +90,14 @@ export function openGame(parent: GameSession): GameTransition {
   if (parent.phase !== "unopened" || scOutcome(parent.snapshot)) fail("OPEN_PHASE");
   const native = beginWithJournal(parent.snapshot, parent.native);
   const snapshot = { ...native.result.next, stored: clone(parent.bank) };
-  const w = produceRecipient(parent.recipients.w, snapshot, native.state, native.journal, "opened", parent.bank.w);
-  const b = produceRecipient(parent.recipients.b, snapshot, native.state, native.journal, "opened", parent.bank.b);
+  // The four strategic folds, on a clone so the parent's beliefs stay intact:
+  // one transition, one fold, purely a function of the parent.
+  const beliefs: BeliefStates = { ...parent.beliefs };
+  foldBeliefStates(beliefs, { session: { snapshot }, native: { kind: "opened", value: { result: native.result } } });
+  const w = produceRecipient(parent.recipients.w, snapshot, native.state, native.journal, "opened", parent.bank.w, [], projectBeliefs(beliefs, "w"));
+  const b = produceRecipient(parent.recipients.b, snapshot, native.state, native.journal, "opened", parent.bank.b, [], projectBeliefs(beliefs, "b"));
   return complete(parent, { version: parent.version, phase: scOutcome(snapshot) ? "terminal" : "opened", snapshot,
-    bank: clone(parent.bank), native: native.state, recipients: { w: w.state, b: b.state }, batches: { w: w.batch, b: b.batch } }, { kind: "open" }, { kind: "opened", value: native });
+    bank: clone(parent.bank), native: native.state, recipients: { w: w.state, b: b.state }, batches: { w: w.batch, b: b.batch }, beliefs }, { kind: "open" }, { kind: "opened", value: native });
 }
 
 export function settleGame(parent: GameSession, requested: GamePlans): GameTransition {
@@ -122,10 +127,13 @@ export function settleGame(parent: GameSession, requested: GamePlans): GameTrans
   const native = endWithJournal(queued, parent.native, { skipTurnStartChecks: true });
   const bank = applyStoredIncome(debited, native.result.next.turn);
   const snapshot = { ...native.result.next, stored: clone(bank) };
-  const w = produceRecipient(parent.recipients.w, snapshot, native.state, native.journal, "settled", bank.w, queued.queue!.actions);
-  const b = produceRecipient(parent.recipients.b, snapshot, native.state, native.journal, "settled", bank.b, queued.queue!.actions);
+  // Same fold discipline as the open: the parent's beliefs are never touched.
+  const beliefs: BeliefStates = { ...parent.beliefs };
+  foldBeliefStates(beliefs, { session: { snapshot }, native: { kind: "settled", value: { result: native.result } } });
+  const w = produceRecipient(parent.recipients.w, snapshot, native.state, native.journal, "settled", bank.w, queued.queue!.actions, projectBeliefs(beliefs, "w"));
+  const b = produceRecipient(parent.recipients.b, snapshot, native.state, native.journal, "settled", bank.b, queued.queue!.actions, projectBeliefs(beliefs, "b"));
   return complete(parent, { version: parent.version, phase: scOutcome(snapshot) ? "terminal" : "unopened", snapshot, bank,
-    native: native.state, recipients: { w: w.state, b: b.state }, batches: { w: w.batch, b: b.batch } }, { kind: "settle", plans }, { kind: "settled", value: native });
+    native: native.state, recipients: { w: w.state, b: b.state }, batches: { w: w.batch, b: b.batch }, beliefs }, { kind: "settle", plans }, { kind: "settled", value: native });
 }
 
 export function replayGameRecord(parent: GameSession, json: string): GameSession {

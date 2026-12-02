@@ -1,5 +1,5 @@
 // SPEC: _spec/observations.puml
-import { UNIT_COST } from "@chess-coach/starchess-core/engine/constants";
+import { ATTACKER_MEMORY_TURNS, RUNNER_MEMORY_FLOOR, UNIT_COST } from "@chess-coach/starchess-core/engine/constants";
 import { sq } from "@chess-coach/starchess-core/engine/board";
 import type { Observation } from "./shape";
 
@@ -96,5 +96,33 @@ export function observationIssues(snapshot: Observation): SemanticIssue[] {
   snapshot.ownMineLineage.forEach((entry, index) => {
     if (!validId(entry.mineId, "mine") || (entry.mineId.includes(":opening:") && entry.mineId !== `${side}:mine:opening:${entry.square}`)) issue(["ownMineLineage", index], "Mine identity mismatch");
   });
+
+  const beliefs = snapshot.beliefs;
+  const ownSquares = new Set(own.pieces.map(entry => entry.square));
+  ordered(beliefs.cc.dist, entry => entry.square, ["beliefs", "cc", "dist"]);
+  if (Math.abs(beliefs.cc.dist.reduce((sum, entry) => sum + entry.p, 0) - 1) > 1e-6) issue(["beliefs", "cc", "dist"], "CC posterior must be a probability mass");
+  beliefs.cc.dist.forEach((entry, index) => {
+    if (entry.p <= 0) issue(["beliefs", "cc", "dist", index], "CC posterior mass must be positive");
+  });
+  beliefs.runners.forEach((ghost, index) => {
+    if (ghost.seenTurn > snapshot.turn) issue(["beliefs", "runners", index], "Runner sighting is from a future turn");
+    if (ghost.confidence < RUNNER_MEMORY_FLOOR) issue(["beliefs", "runners", index], "Runner confidence is below the memory floor");
+    if (ghost.possible.some((at, i) => i > 0 && ghost.possible[i - 1]! >= at)) issue(["beliefs", "runners", index, "possible"], "Expected unique sorted possibilities");
+    ghost.possible.forEach(at => {
+      if (ownSquares.has(at)) issue(["beliefs", "runners", index, "possible"], "Runner possibility stands on an own unit");
+      const cell = cells.get(at);
+      if (cell && cell.visibility !== "unknown" && cell.piece && cell.piece.color !== side && cell.piece.type !== "p") {
+        issue(["beliefs", "runners", index, "possible"], "Runner possibility is contradicted by a visible non-marine");
+      }
+    });
+  });
+  ordered(beliefs.attackers, entry => entry.at, ["beliefs", "attackers"]);
+  beliefs.attackers.forEach((attacker, index) => {
+    if (attacker.turn > snapshot.turn) issue(["beliefs", "attackers", index], "Attacker fact is from a future turn");
+    if (snapshot.turn - attacker.turn >= ATTACKER_MEMORY_TURNS) issue(["beliefs", "attackers", index], "Attacker memory has aged out");
+  });
+  if (beliefs.kvs.gap !== beliefs.kvs.known - (beliefs.kvs.scouted - beliefs.kvs.captured)) {
+    issue(["beliefs", "kvs"], "KVS gap is not the unaccounted enemy material");
+  }
   return issues;
 }

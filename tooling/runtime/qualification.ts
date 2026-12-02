@@ -19,8 +19,8 @@ const packages = { learning: "chess-coach-learning", "policy-io": "chess-coach-p
 export const gpuSelectors = [
   "cuda_f64_nonzero_native_scores_round_trip",
   "cuda_f64_direct_sgd_changes_policy_parameters",
-  "cuda_feature_complete_sweep_for_active_relu_checks_2335_coordinates",
-  "cuda_feature_complete_sweep_for_inactive_relu_checks_2335_coordinates",
+  "cuda_feature_complete_sweep_for_active_relu_checks_2724_coordinates",
+  "cuda_feature_complete_sweep_for_inactive_relu_checks_2724_coordinates",
   "cuda_f64_redundant_learning_channels_agree_and_reload",
   "cuda_f64_policy_channel_subprocesses_agree_and_reload",
 ] as const;

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts", "./ladder": "./src/ladder/index.ts" },
   "dependencies": {
     "@chess-coach/contracts": "workspace:*",
     "@chess-coach/starchess-core": "workspace:*",

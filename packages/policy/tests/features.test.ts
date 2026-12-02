@@ -26,12 +26,12 @@ describe("new recipient-local feature contract", () => {
     expect(Array.from(values.slice(STATE_FEATURES + 1, STATE_FEATURES + 8)).reduce((sum, value) => sum + value, 0)).toBe(1);
   });
   test("derives its dimensions from actual state and action layouts", () => {
-    expect(layout.boardChannels).toHaveLength(26);
-    expect(layout.scalars).toHaveLength(15);
-    expect(26 * 64 + 15).toBe(STATE_FEATURES);
+    expect(layout.boardChannels).toHaveLength(32);
+    expect(layout.scalars).toHaveLength(20);
+    expect(32 * 64 + 20).toBe(STATE_FEATURES);
     expect(1 + 7 + 3 + 64 + 64 + 5 + 4).toBe(layout.actionSlotDimension);
     expect(STATE_FEATURES + 4 * layout.actionSlotDimension).toBe(FEATURES);
-    expect(FEATURES).toBe(2271);
+    expect(FEATURES).toBe(2660);
     expect(Object.isFrozen(layout.boardChannels)).toBe(true);
   });
 
@@ -49,7 +49,9 @@ describe("new recipient-local feature contract", () => {
     expect(result.values[at("mine.own", "a4")]).toBe(1);
     expect(result.values[at("economic.ownPaidBasis", "f2")]).toBe(1 / 9);
     expect(result.values[at("economic.ownReplacement", "f2")]).toBe(1 / 9);
-    expect(Array.from(result.values).every(value => Number.isFinite(value) && value >= 0 && value <= 1)).toBe(true);
+    // kvsGap/576 is signed: a side that has scouted more than the ledger says
+    // accounts for can carry a negative unaccounted-material scalar.
+    expect(Array.from(result.values).every(value => Number.isFinite(value) && value >= -1 && value <= 1)).toBe(true);
     expect(result.values.slice(0, STATE_FEATURES)).toEqual(result.values.slice(FEATURES, FEATURES + STATE_FEATURES));
     expect(Array.from(result.values.slice(STATE_FEATURES, FEATURES)).every(value => value === 0)).toBe(true);
   });
@@ -96,6 +98,12 @@ describe("new recipient-local feature contract", () => {
     black.ownMineLineage = black.ownMineLineage.map(entry => ({ square: flip(entry.square), mineId: `b:mine:opening:${flip(entry.square)}` }));
     black.memory = black.memory.map(entry => ({ ...entry, square: flip(entry.square), piece: piece(entry.piece) })).sort((a, b) => a.square.localeCompare(b.square));
     black.everLit = black.everLit.map(flip).sort();
+    // The seed belief projection mirrors with the view: black's enemy-CC home
+    // prior stands on e1, and the known-vs-seen account is side-symmetric.
+    black.beliefs = {
+      cc: { focus: "e1", strength: 0, dist: [{ square: "e1", p: 1 }] },
+      runners: [], attackers: [], kvs: white.beliefs.kvs,
+    };
     expect(encodeFeatures(JSON.stringify(white), [candidate([move()])]).values).toEqual(
       encodeFeatures(JSON.stringify(black), [candidate([move("b", "d7", "d5")])]).values,
     );

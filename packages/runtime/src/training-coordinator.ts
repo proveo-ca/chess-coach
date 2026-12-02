@@ -103,7 +103,12 @@ export class TrainingCoordinator {
         const cleanup = await Promise.allSettled([dependencies.transport.terminate(error), dependencies.learners.abort(error)]);
         errors.push(...cleanup.flatMap(value => value.status === "rejected" && value.reason !== error ? [value.reason] : []));
       }
-      if (session === null && dependencies !== null && !inputsReleased) {
+      // The session owns transport/learner cleanup once constructed. Model
+      // inputs are coordinator-owned: release them when the attempt failed
+      // before the owner's startup callback completed (pre-session failures,
+      // or that callback itself failing); once startup succeeds, a failed
+      // match lifecycle preserves the scratch as evidence.
+      if (dependencies !== null && !inputsReleased && (session === null || session.startupOwnerFailure())) {
         inputsReleased = true;
         try { dependencies.releaseInputs?.(); } catch (release) { errors.push(release); }
       }

@@ -6,6 +6,7 @@ import type { CausalJournalData } from "@chess-coach/starchess-core/causal-types
 import type { Square } from "@chess-coach/starchess-core/engine";
 import { resolveTurnKernel } from "../../starchess-core/src/resolve/resolve-turn";
 import { causalJournalJsonSchema, causalStateJsonSchema, decodeCausalJournal, decodeCausalState, encodeCausalJournal, MAX_CAUSAL_JSON_BYTES } from "../src/causal-journal";
+import { projectBeliefs, seedBeliefStates } from "../src/beliefs";
 import { produceRecipient, seedRecipient } from "../src/recipient";
 import { causalBoard, causalRun } from "./causal-fixture";
 
@@ -52,7 +53,11 @@ test("actual stationary CC-shot journal round trips and projects both recipients
   expect(generated.result.moves).toEqual([{ piece: "r", color: "w", from: "a1", to: "a8" }]);
   for (const side of ["w", "b"] as const) {
     const initial = seedRecipient(generated.snapshot, generated.initial, side, 12);
-    const projected = produceRecipient(initial.state, generated.next, generated.state, decoded, "settled", 12, generated.actions);
+    // The kernel-level fixture has no EndScTurnResult to fold from, so the
+    // projection carries the canonical seed beliefs, exactly like the retained
+    // reference protocol frames.
+    const projected = produceRecipient(initial.state, generated.next, generated.state, decoded, "settled", 12, generated.actions,
+      projectBeliefs(seedBeliefStates(generated.next), side));
     expect(projected.batch.observation.own.ccLives).toBe(side === "w" ? 3 : 2);
     expect(projected.batch.observation.own.minerals).toBe(12);
     if (side === "w") {

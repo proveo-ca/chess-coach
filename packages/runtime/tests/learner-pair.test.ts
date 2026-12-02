@@ -6,6 +6,7 @@ import { LearnerPair } from "../src/learner-pair";
 import type { AckedDecision } from "../src/policy-session";
 import type { LearningReply, LearningRequest } from "../../contracts/src/learning-channel";
 import type { OwnedTransport } from "../src/native-session";
+import { FEATURE_VERSION, FEATURES } from "@chess-coach/policy";
 import { deriveStream, drawStream } from "../src/rng";
 import { cleanExit } from "./fixture";
 
@@ -21,11 +22,11 @@ class SyntheticLearnerPort implements OwnedTransport {
     let result: LearningReply["result"];
     switch (request.command.kind) {
       case "begin": result = { kind: "begun" }; break;
-      case "score": result = { kind: "scored", response: { version: "chess-coach.inference.v1", featureVersion: "chess-coach.features.v1", modelId: request.modelId, requestId: request.command.request.requestId, logits: Array(request.command.request.rows).fill(0) } }; break;
+      case "score": result = { kind: "scored", response: { version: "chess-coach.inference.v1", featureVersion: FEATURE_VERSION, modelId: request.modelId, requestId: request.command.request.requestId, logits: Array(request.command.request.rows).fill(0) } }; break;
       case "acknowledge": result = { kind: "acknowledged", journalDigest: request.command.journalDigest, sampledDecisions: ++this.samples }; break;
       case "finish": {
         const record = Array.from(Buffer.from("synthetic-record-not-a-burn-model")), recordSha256 = createHash("sha256").update(Uint8Array.from(record)).digest("hex");
-        result = this.samples ? { kind: "proposed", record, config: { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v1", inputFeatures: 2271, hiddenUnits: 32, recordSha256 },
+        result = this.samples ? { kind: "proposed", record, config: { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: FEATURE_VERSION, inputFeatures: FEATURES, hiddenUnits: 32, recordSha256 },
           parameterSha256: "b".repeat(64), sampledDecisions: this.samples, objective: 0.1, nonzeroPolicyGradient: true } : { kind: "diagnostic" };
         break;
       }
@@ -46,10 +47,10 @@ function setup() {
 function syntheticAck(): AckedDecision {
   const before = deriveStream(101, "policy-sampling"), draw = drawStream(before);
   const journal: AckedDecision["journal"] = { version: "chess-coach.decision.v1", attemptId: "synthetic", permitId: "synthetic:plan:0:w", planningOrdinal: 0,
-    side: "w", modelId: "a".repeat(64), historyDigest: "c".repeat(64), featureVersion: "chess-coach.features.v1", enumerationVersion: "chess-coach.enumeration.v1",
+    side: "w", modelId: "a".repeat(64), historyDigest: "c".repeat(64), featureVersion: FEATURE_VERSION, enumerationVersion: "chess-coach.enumeration.v1",
     orderedCandidateDigest: "d".repeat(64), mode: "sample", selectedIndex: 0, selectedKey: "[]", actions: [], requestedSpend: { minerals: 0, gas: 0 },
     uniform: draw.uniform, selectedLogProbability: -Math.log(2), samplingBefore: before, samplingAfter: draw.after };
-  return { journal, digest: createHash("sha256").update(JSON.stringify(journal)).digest("hex"), features: { featureVersion: "chess-coach.features.v1", rows: 2, values: new Float64Array(2 * 2271) } };
+  return { journal, digest: createHash("sha256").update(JSON.stringify(journal)).digest("hex"), features: { featureVersion: FEATURE_VERSION, rows: 2, values: new Float64Array(2 * FEATURES) } };
 }
 
 test("synthetic owned learner pair compares uncommitted proposals and closes both naturally", async () => {

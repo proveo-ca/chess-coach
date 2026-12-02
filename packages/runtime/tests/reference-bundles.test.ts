@@ -175,10 +175,22 @@ function pinnedReferenceRoot(value: string | undefined): string {
 }
 function auditReferenceInputs(root: string, outputs: Pick<ReturnType<typeof buildReferenceBundles>[number], "entry" | "inputs">[]) {
   const { tracked } = pinnedReferenceSource(root), entries = new Set(selected.entries);
+  // The six pinned entries statically import two external dependencies
+  // (fflate via the core, jssha/sha256 via the arena reducer chain), so their
+  // bundle inputs cannot be git-tracked at the pin — the retained build
+  // receipt (reference-prep-2/selected-reference.json) records the exact
+  // bytes. Pin them here: the audit stays fail-closed against any other or
+  // modified node_modules input.
+  const dependencies = new Map(
+    (expected.dependencies ?? []).map((dependency) => [dependency.path, {
+      byteLength: dependency.byteLength,
+      sha256: dependency.sha256,
+    }]),
+  );
   for (const output of outputs) {
     if (!entries.delete(output.entry) || !output.inputs.some(input => input.path === output.entry)) throw new Error("Reference source: BUNDLE_INPUT_NOT_PINNED");
     for (const input of output.inputs) {
-      const original = tracked.get(input.path);
+      const original = tracked.get(input.path) ?? dependencies.get(input.path);
       if (!original || input.byteLength !== original.byteLength || input.sha256 !== original.sha256) throw new Error("Reference source: BUNDLE_INPUT_NOT_PINNED");
     }
   }

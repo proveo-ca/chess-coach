@@ -176,7 +176,7 @@ test("source selectors, coordinate counts and CPU coverage match the unchanged R
   const gpu = await read("crates/policy-io/tests/gpu.rs");
   const finite = await read("crates/learning/tests/finite_difference.rs");
   for (const selector of gpuSelectors) expect(gpu + finite).toContain(`fn ${selector}()`);
-  expect(finite).toContain("assert_eq!(coordinates.len(), 2335);");
+  expect(finite).toContain("assert_eq!(coordinates.len(), FEATURES + 2 * HIDDEN_UNITS);");
   expect(finite).toContain("let tolerance = 1e-8 + 1e-5 * expected.abs().max(central.abs());");
   expect(finite).toContain("(plus - minus) / (2.0 * 1e-6)");
   for (const [id, count] of Object.entries(cpuCoverage)) {

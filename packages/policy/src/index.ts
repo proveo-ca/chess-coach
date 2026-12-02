@@ -2,6 +2,7 @@
 import { decodeCandidate, decodeObservation } from "@chess-coach/contracts";
 import type { Candidate, Observation } from "@chess-coach/contracts";
 import type { Square, StarChessColor } from "@chess-coach/starchess-core/engine";
+import { UNIT_COST } from "@chess-coach/starchess-core/engine/constants";
 import layout from "../../../schemas/feature-layout.json";
 
 export { ENUMERATION_VERSION, MAX_CANDIDATES, MAX_CANDIDATE_ACTIONS, MAX_CANDIDATE_EXTENSIONS, enumerateCandidates } from "./candidates";
@@ -43,6 +44,19 @@ function stateFeatures(observation: Observation): Float64Array {
     set("economic.ownPaidBasis", unit.square, unit.paidBasis / layout.ownUnitValueScale);
     set("economic.ownReplacement", unit.square, unit.replacementValue / layout.ownUnitValueScale);
   }
+  const beliefs = observation.beliefs;
+  for (const entry of beliefs.cc.dist) set("belief.ccDist", entry.square, entry.p);
+  set("belief.ccFocus", beliefs.cc.focus);
+  // Ghost density per square: summed confidence of every remembered runner that
+  // could stand there, clipped to the plane's unit range.
+  const ghostDensity = new Map<Square, number>();
+  for (const ghost of beliefs.runners) for (const at of ghost.possible) ghostDensity.set(at, Math.min(1, (ghostDensity.get(at) ?? 0) + ghost.confidence));
+  for (const [at, confidence] of ghostDensity) set("belief.runnerGhost", at, confidence);
+  for (const attacker of beliefs.attackers) {
+    set("belief.attacker", attacker.at);
+    set("belief.attackerAge", attacker.at, (observation.turn - attacker.turn) / layout.attackerAgeScale);
+    set("belief.attackerValue", attacker.at, UNIT_COST[attacker.piece] / layout.ownUnitValueScale);
+  }
   const own = observation.own;
   const economy = observation.economy;
   const scalars = [
@@ -51,6 +65,8 @@ function stateFeatures(observation: Observation): Float64Array {
     economy.ownReplacementDestroyed / 1152, economy.enemyLoss.confirmedUnitCount / 128, economy.enemyLoss.replacementLowerBound / 1152,
     economy.receipts.length / 64, economy.receipts.filter(receipt => receipt.disposition.kind === "unmaterialized").length / 64,
     economy.retiredOwnIds.length / 128,
+    beliefs.kvs.known / 128, beliefs.kvs.scouted / 576, beliefs.kvs.captured / 576, beliefs.kvs.gap / 576,
+    beliefs.cc.strength / 16384,
   ];
   if (scalars.length !== layout.scalars.length || layout.boardChannels.length * 64 + scalars.length !== STATE_FEATURES) throw new Error("State layout mismatch");
   state.set(scalars, layout.boardChannels.length * 64);

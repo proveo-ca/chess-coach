@@ -65,7 +65,7 @@ RECIPIENT ..> POLICY : recipient-local observation\nthrough packages/runtime
 RUN --> POLICY : enumerate / encode recipient candidates
 POLICY --> CONTRACT : standard validation
 POLICY ..> ENGINE : pure rules / recipient planning
-POLICY ..> IO : 2271 numeric coordinates / candidate\nthrough packages/runtime
+POLICY ..> IO : 2660 numeric coordinates / candidate\nthrough packages/runtime
 RUN --> IO : frozen scoring / learner sessions
 IO --> ML : frozen model / bounded feature batch
 ML --> STORE : Burn record API

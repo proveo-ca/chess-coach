@@ -1,4 +1,4 @@
-// SPEC: _spec/recipient-production.puml
+// SPEC: _spec/observations.puml
 import { UNIT_COST, getSideVision, placementToMap, sq } from "@chess-coach/starchess-core/engine";
 import type { ScAction, ScFenSnapshot, ScPiece, Square, StarChessColor } from "@chess-coach/starchess-core/engine";
 import type { CausalEvent, CausalJournalData, CausalState, EngineMineId, EngineUnitId } from "@chess-coach/starchess-core/causal-types";
@@ -6,6 +6,7 @@ import { decodeObservation } from "./index";
 import { decodeCausalJournal, encodeCausalJournal } from "./causal-journal";
 import type { Observation, ObservedCell } from "./shape";
 import { decodeRecipientBatch, encodeRecipientBatch } from "./recipient-codec";
+import { projectBeliefs, seedBeliefStates } from "./beliefs";
 
 type UnitLineage = Observation["ownUnitLineage"][number];
 type MineLineage = Observation["ownMineLineage"][number];
@@ -58,10 +59,11 @@ export function seedRecipient(snapshot: ScFenSnapshot, native: CausalState, side
   const mines: RecipientState["mines"] = native.entities.flatMap(entity => entity.kind === "mine" && entity.side === side ? [[entity.id,
     { mineId: `${side}:mine:opening:${entity.square}`, square: entity.square }] as RecipientState["mines"][number]] : []);
   const cells = actualCells(snapshot, side);
-  const observation = decodeObservation(JSON.stringify({ version: "chess-coach.observation.v1", side, turn: snapshot.turn, own: own(snapshot, side, minerals), cells,
+  const observation = decodeObservation(JSON.stringify({ version: "chess-coach.observation.v2", side, turn: snapshot.turn, own: own(snapshot, side, minerals), cells,
     memory: cells.flatMap(cell => cell.visibility !== "unknown" && cell.piece && cell.piece.color !== side ? [{ square: cell.square, piece: cell.piece, observedTurn: snapshot.turn }] : []),
     everLit: cells.flatMap(cell => cell.visibility === "lit" ? [cell.square] : []), ownUnitLineage: sorted(units.map(([, unit]) => unit), unit => unit.square),
-    ownMineLineage: sorted(mines.map(([, mine]) => mine), mine => `${mine.square}:${mine.mineId}`), economy: { side,
+    ownMineLineage: sorted(mines.map(([, mine]) => mine), mine => `${mine.square}:${mine.mineId}`), beliefs: projectBeliefs(seedBeliefStates(snapshot), side),
+    economy: { side,
       ownPaidDebits: 0, ownPaidSurviving: 0, ownPaidDestroyed: 0, ownPaidWasted: 0, ownReplacementDestroyed: 0,
       enemyLoss: { confirmedUnitCount: 0, replacementLowerBound: 0, paidLowerBound: 0, upper: "unknown", completeness: "witnessed-only" }, receipts: [], retiredOwnIds: [] } }));
   const state: RecipientState = { observation, units, mines, witnessed: [], callOrdinal: 0, batchOrdinal: 0, planningOrdinal: 0,
@@ -70,7 +72,7 @@ export function seedRecipient(snapshot: ScFenSnapshot, native: CausalState, side
 }
 
 export function produceRecipient(parent: RecipientState, snapshot: ScFenSnapshot, native: CausalState, raw: CausalJournalData,
-  phase: "opened" | "settled", minerals: number, actions: readonly ScAction[] = []): RecipientProduction {
+  phase: "opened" | "settled", minerals: number, actions: readonly ScAction[] = [], beliefs: ReturnType<typeof projectBeliefs>): RecipientProduction {
   const journal = decodeCausalJournal(encodeCausalJournal(raw)), next = clone(parent), side = parent.observation.side;
   if (journal.callOrdinal !== parent.callOrdinal + 1 || native.callOrdinal !== journal.callOrdinal || journal.turn !== parent.observation.turn ||
     snapshot.turn !== native.turn || JSON.stringify(journal.initialCells[side]) !== JSON.stringify(parent.observation.cells) ||
@@ -206,7 +208,7 @@ export function produceRecipient(parent: RecipientState, snapshot: ScFenSnapshot
   const observation = decodeObservation(JSON.stringify({ ...parent.observation, turn: snapshot.turn, own: own(snapshot, side, minerals),
     cells: journal.finalCells[side], memory: sorted([...memory.values()], value => value.square), everLit: [...everLit].sort(),
     ownUnitLineage: sorted([...units.values()], value => value.square), ownMineLineage: sorted([...mines.values()], value => `${value.square}:${value.mineId}`),
-    economy: { ...ledger, ownPaidDebits: receipts.reduce((sum, receipt) => sum + receipt.minerals, 0), ownPaidSurviving: [...units.values()].reduce((sum, unit) => sum + unit.paidBasis, 0),
+    beliefs, economy: { ...ledger, ownPaidDebits: receipts.reduce((sum, receipt) => sum + receipt.minerals, 0), ownPaidSurviving: [...units.values()].reduce((sum, unit) => sum + unit.paidBasis, 0),
       ownPaidDestroyed: paidDestroyed, ownPaidWasted: paidWasted, ownReplacementDestroyed: replacementDestroyed,
       enemyLoss: { ...ledger.enemyLoss, confirmedUnitCount: enemyCount, replacementLowerBound: enemyReplacement },
       receipts: sorted(receipts, receipt => receipt.receiptId), retiredOwnIds: [...retired].sort() } }));

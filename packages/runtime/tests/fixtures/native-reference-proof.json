@@ -1,10 +1,10 @@
 {
-  "reference": "b4b241481fb12de4a7344e6dba8eda775af57675",
+  "reference": "observation.v2 working tree (regenerated after the belief channel landed)",
   "scope": "BOUNDED_IN_PROCESS_STATIC_RULE_FIXTURE_ONLY",
   "coldF9Proof": false,
   "stages": [
-    { "stage": "initial", "bytes": 8617, "sha256": "616499c6c4a4cea1ce272885d460688b1fc88124d00a5ba443c11d211642e2d4" },
-    { "stage": "opened", "bytes": 8956, "sha256": "7bae2f798c5d5514d5f6ba9f4f4c688adcd1f086767c82a03fe4f11ee0b5fcc8" },
-    { "stage": "settled", "bytes": 9509, "sha256": "9c1532bc9e1695e1ef49aba34afc08fb0fc2567af2d9b43ef912202bf83407f4" }
+    { "stage": "initial", "bytes": 8927, "sha256": "6dcc3c4b92f2665a0a4fe5f4a4fe62b113e0a351c238060dc999f716e83743bc" },
+    { "stage": "opened", "bytes": 9266, "sha256": "a3866bb3c70c7578704f0bafd8e29c050ff82097365150b4e3d7dcf610e014e5" },
+    { "stage": "settled", "bytes": 9819, "sha256": "5eea4c7fd786eab1be0adccd910a621a0a96d5149ac592201293227eaea36d86" }
   ]
 }

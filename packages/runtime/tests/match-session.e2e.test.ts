@@ -9,6 +9,7 @@ import { TrainingCoordinator } from "../src/training-coordinator";
 import { NativeLearner } from "../src/native-learner";
 import { LearnerPair } from "../src/learner-pair";
 import { ProcessTransport } from "../src/process-transport";
+import { FEATURE_VERSION, FEATURES } from "@chess-coach/policy";
 import { bindings } from "./training-fixture";
 import { syntheticCorpus } from "./match-fixture";
 import { ModelInputs } from "../src/model-inputs";
@@ -18,7 +19,7 @@ test("actual whole synthetic child and two Burn learners commit retained complet
   const initial = Bun.spawnSync([`${base}policy-initialize`, "101"], { env: { RAYON_NUM_THREADS: "2" }, stdout: "pipe", stderr: "pipe", timeout: 10_000 });
   expect(initial.exitCode).toBe(0);
   const modelId = createHash("sha256").update(initial.stdout).digest("hex");
-  const modelConfig = { version: "chess-coach.model-config.v1" as const, architecture: "mlp-relu-32" as const, featureVersion: "chess-coach.features.v1", inputFeatures: 2271, hiddenUnits: 32 as const, recordSha256: modelId };
+  const modelConfig = { version: "chess-coach.model-config.v1" as const, architecture: "mlp-relu-32" as const, featureVersion: FEATURE_VERSION, inputFeatures: FEATURES, hiddenUnits: 32 as const, recordSha256: modelId };
   const inputs = new ModelInputs(root, "synthetic-match", { config: modelConfig, record: initial.stdout }), { config, record } = inputs;
   const coordinator = new TrainingCoordinator(`${root}/state`, bindings());
   coordinator.initializeMaster(101, { config: modelConfig, record: initial.stdout });

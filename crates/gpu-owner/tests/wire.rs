@@ -71,7 +71,7 @@ fn fixture() -> Fixture {
                 "generator":{"status":"unused","root":null,"state":null,"drawCount":0}},
             "control":{"corpusPermutation":p,"corpusCursor":1,"corpusEpoch":0,"scheduleCursor":1,"liveOrdinal":0,"dueBucket":0,"fulfilledBucket":0},
             "journalRef":{"byteLength":1,"sha256":"0".repeat(64),"lastRecordOrdinal":1},"historyRefs":[reference],"bindings":bindings}});
-    let embedded = json!({"version":"chess-coach.gpu-attempt-input.v1","bindings":bindings,"modelConfig":{"version":"chess-coach.model-config.v1","architecture":"mlp-relu-32","featureVersion":"chess-coach.features.v1","inputFeatures":2271,"hiddenUnits":32,"recordSha256":model},
+    let embedded = json!({"version":"chess-coach.gpu-attempt-input.v1","bindings":bindings,"modelConfig":{"version":"chess-coach.model-config.v1","architecture":"mlp-relu-32","featureVersion":"chess-coach.features.v2","inputFeatures":2660,"hiddenUnits":32,"recordSha256":model},
         "recordRef":{"byteLength":1,"sha256":model},"initialStateSha256":"0".repeat(64),"expectedDescriptorSha256":descriptor_sha,"initialModelId":model});
     let input_json = serde_json::to_string(&embedded).unwrap();
     let file = json!({"path":"/fixture/file","byteLength":0,"sha256":"0".repeat(64)});
@@ -623,7 +623,7 @@ fn typed_wire_integer_fields_reject_fraction_exponent_and_coercion_tokens() {
     let decimal_input = literal_at(
         &serde_json::from_str::<Value>(&f.input.job.job_input_json).unwrap(),
         "/modelConfig/inputFeatures",
-        "2271.0",
+        "2660.0",
     );
     let mut input = f.input.clone();
     input.job.job_input_json = decimal_input;

@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./engine": "./src/engine/index.ts",
     "./engine/*": "./src/engine/*.ts",
+    "./strategic-folds": "./src/ai/strategic/folds.ts",
     "./causal-producer": "./src/engine/causal-producer.ts",
     "./causal-types": "./src/engine/causal-types.ts"
   },

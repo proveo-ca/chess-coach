@@ -24,5 +24,9 @@
   "strategic": [
     { "side": "w", "digest": "8cf578c8efecaad82ccaa0b1da9976007f7f8a56a49dd742c5cb19052dc1eacd", "reportedMinSpend": 3, "drawCount": 10, "state": 2255165808 },
     { "side": "b", "digest": "3eb56369541c63573759914054839890b3c9d2823a9618f1546e4858830e0270", "reportedMinSpend": 3, "drawCount": 10, "state": 2255165808 }
+  ],
+  "dependencies": [
+    { "path": "node_modules/fflate/esm/index.mjs", "byteLength": 91765, "sha256": "8d75534a30a0580608e1271c13d70943ed4cd3589fddff7b1197748036a5116e" },
+    { "path": "node_modules/jssha/dist/sha256.mjs", "byteLength": 10033, "sha256": "4911466b7ab8e64e1030977aa3b07050d964d957d9e3abfa6a32d9097bde2e50" }
   ]
 }
