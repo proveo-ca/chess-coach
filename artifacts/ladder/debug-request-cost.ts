@@ -1,8 +1,13 @@
-// Bounded debug: measure `encodeScoreRequest` zod cost at observation v2
-// (512 enumerated rows x 2660 features, plus one injected row at 513) —
-// the deferred fast-path prerequisite (PLAN item 5).
+// Bounded debug: measure the v2 inference adapter round-trip —
+// `encodeScoreRequest` (fast path) and the response decode, identity pair vs
+// the defensive re-parsing path (PLAN item 5 prerequisite).
 import { performance } from "node:perf_hooks";
-import { encodeScoreRequest } from "../../packages/contracts/src/inference";
+import {
+  decodeScoreResponse,
+  decodeScoreResponseFor,
+  encodeScoreRequest,
+  encodeScoreRequestChecked,
+} from "../../packages/contracts/src/inference";
 import { encodeFeatures, enumerateCandidates } from "../../packages/policy/src/index";
 import { initializeGame, openGame } from "../../packages/contracts/src/game-session";
 
@@ -11,10 +16,7 @@ const observationJson = JSON.stringify(opened.session.recipients.w.observation);
 const enumerated = enumerateCandidates(observationJson).candidates;
 const rows = enumerated.map((candidate) => JSON.stringify(candidate));
 
-// One synthetic 513th row: a duplicate of the last candidate re-keyed by a
-// null promotion — identity is irrelevant for the cost measurement.
 const injected = { ...enumerated[0]!, actions: enumerated[0]!.actions };
-
 const measure = (candidateJsons: readonly string[], label: string): void => {
   const features = encodeFeatures(observationJson, candidateJsons);
   const request = {
@@ -25,14 +27,33 @@ const measure = (candidateJsons: readonly string[], label: string): void => {
     rows: features.rows,
     values: Array.from(features.values),
   };
-  const jsonBytes = (() => {
+  const json = (() => {
     const started = performance.now();
-    const json = encodeScoreRequest(request);
-    const ms = performance.now() - started;
-    process.stdout.write(`${label}: rows=${features.rows} values=${request.values.length} encodeMs=${ms.toFixed(0)} bytes=${json.length}\n`);
-    return json.length;
+    const out = encodeScoreRequest(request);
+    const encodeMs = performance.now() - started;
+    process.stdout.write(`${label}: rows=${features.rows} values=${request.values.length} encodeMs=${encodeMs.toFixed(0)} bytes=${out.length}\n`);
+    return out;
   })();
-  if (jsonBytes > 8 * 1024 * 1024) process.stdout.write(`${label}: EXCEEDS MAX_INFERENCE_BYTES\n`);
+  const encoded = encodeScoreRequestChecked(request);
+  const response = JSON.stringify({
+    version: request.version, featureVersion: request.featureVersion,
+    requestId: request.requestId, modelId: request.modelId,
+    logits: Array(request.rows).fill(0),
+  });
+  const fastDecode = () => {
+    const started = performance.now();
+    decodeScoreResponseFor(response, encoded.identity);
+    return performance.now() - started;
+  };
+  const defensiveDecode = () => {
+    const started = performance.now();
+    decodeScoreResponse(response, request);
+    return performance.now() - started;
+  };
+  process.stdout.write(
+    `${label}: identityDecodeMs=${fastDecode().toFixed(0)} defensiveDecodeMs=${defensiveDecode().toFixed(0)}\n`,
+  );
+  if (json.length > 8 * 1024 * 1024) process.stdout.write(`${label}: EXCEEDS MAX_INFERENCE_BYTES\n`);
 };
 
 measure(rows, "v2-512-enumerated");

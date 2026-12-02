@@ -1,6 +1,6 @@
 // SPEC: _spec/ladder-runtime.puml
 import { createHash } from "node:crypto";
-import { decodeObservation, decodeScoreResponse, encodeScoreRequest } from "@chess-coach/contracts";
+import { decodeObservation, decodeScoreResponseFor, encodeScoreRequestChecked } from "@chess-coach/contracts";
 import type { Candidate, ScoreRequest } from "@chess-coach/contracts";
 import { encodeFeatures, enumerateCandidates } from "@chess-coach/policy";
 import { selectedIndex } from "../policy-session";
@@ -73,13 +73,14 @@ export function mlScript(scriptId: string, options: MlScriptOptions): {
       };
 
       const internalBudgetMs = Math.max(1, Math.trunc(ctx.budgetMs * 0.9));
+      const encoded = encodeScoreRequestChecked(request);
       let timer: ReturnType<typeof setTimeout> | undefined;
       const expired = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new LadderTimeoutError(ctx.side)), internalBudgetMs);
       });
       let raw: { json: string; receivedNs: bigint };
       try {
-        raw = await Promise.race([port.score(encodeScoreRequest(request)), expired]);
+        raw = await Promise.race([port.score(encoded.json), expired]);
       } catch (error) {
         if (error instanceof LadderTimeoutError && fallback === "pass") {
           return { actions: [], fallback: true };
@@ -89,7 +90,7 @@ export function mlScript(scriptId: string, options: MlScriptOptions): {
         if (timer !== undefined) clearTimeout(timer);
       }
 
-      const response = decodeScoreResponse(raw.json, request);
+      const response = decodeScoreResponseFor(raw.json, encoded.identity);
       const uniform = mode === "sample" ? ctx.rng() : null;
       const index = selectedIndex(response.logits, keys, mode, uniform);
       return { actions: candidates[index]!.actions, injectedCount };

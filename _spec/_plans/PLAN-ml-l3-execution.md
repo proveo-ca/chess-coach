@@ -81,6 +81,18 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   validation) remains the prerequisite for real BC campaigns (item 5). The
   agreement CLI now takes `--budget` (default 10000) for the same reason the
   gate did.
+- **Adapter fast-path LANDED (2026-12-02):** `encodeScoreRequest` now
+  validates the header through zod and the 1.36M-value array through a tight
+  finite/bounds loop with `scoreRequestShape`-identical semantics (parity
+  test-pinned in `inference.test.ts`; the zod schema stays the canonical
+  contract); the new `encodeScoreRequestChecked` returns the wire bytes plus
+  a `ScoreRequestIdentity` handle, and `decodeScoreResponseFor` matches the
+  response against it with no second full request parse. All three hot
+  consumers migrated (mlScript, PolicySession, NativeLearner); the defensive
+  `decodeScoreResponse` remains for general callers. Receipt re-measured:
+  **encode ~19ms, identity decode ~1ms vs the old defensive re-parse
+  ~1.4s — a full-candidate window round-trip falls from ~2.8s to ~20ms**.
+  Real BC campaigns (item 5) are now adapter-feasible.
 
 ## Verification record (2026-12-02)
 

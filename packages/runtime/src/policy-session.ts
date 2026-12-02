@@ -2,7 +2,7 @@
 import type {} from "bun";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { MAX_INFERENCE_ROWS, decodeObservation, decodeScoreResponse, encodeScoreRequest } from "@chess-coach/contracts";
+import { MAX_INFERENCE_ROWS, decodeObservation, decodeScoreResponseFor, encodeScoreRequestChecked } from "@chess-coach/contracts";
 import type { Candidate, ScoreRequest } from "@chess-coach/contracts";
 import { specialGasCost, UNIT_COST } from "@chess-coach/starchess-core/engine";
 import { encodeFeatures, enumerateCandidates, ENUMERATION_VERSION, FEATURE_VERSION } from "@chess-coach/policy";
@@ -79,9 +79,10 @@ async function reconstruct(input: PolicyContext, scorer: FrozenScorePort, verifi
   checkTime(input, deadline);
   const request: ScoreRequest = Object.freeze({ version: "chess-coach.inference.v2", featureVersion: features.featureVersion,
     requestId: input.permit.permitId, modelId: input.modelId, rows: features.rows, values: Object.freeze(Array.from(features.values)) });
-  const issued = input.clockNs(), raw = await bounded(input, deadline, () => scorer.score(encodeScoreRequest(request)));
+  const encoded = encodeScoreRequestChecked(request);
+  const issued = input.clockNs(), raw = await bounded(input, deadline, () => scorer.score(encoded.json));
   if (raw.receivedNs < issued || raw.receivedNs >= deadline || raw.receivedNs > input.clockNs()) fail("SCORE_RECEIPT");
-  const response = decodeScoreResponse(raw.json, request), probabilities = distribution(response.logits);
+  const response = decodeScoreResponseFor(raw.json, encoded.identity), probabilities = distribution(response.logits);
   const draw = input.mode === "sample" ? drawStream(input.sampling) : { uniform: null, after: input.sampling };
   const index = selectedIndex(response.logits, keys, input.mode, draw.uniform), candidate = candidates[index]!;
   let minerals = 0, gas = 0;

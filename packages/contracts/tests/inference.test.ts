@@ -1,7 +1,8 @@
 // SPEC: _spec/policy-io.puml
 import { describe, expect, test } from "bun:test";
-import { decodeScoreResponse, encodeScoreRequest } from "../src";
+import { decodeScoreResponse, decodeScoreResponseFor, encodeScoreRequest, encodeScoreRequestChecked } from "../src";
 import type { ScoreRequest } from "../src";
+import { scoreRequestShape } from "../src/inference";
 import layout from "../../../schemas/feature-layout.json";
 
 const request = (): ScoreRequest => ({
@@ -42,5 +43,52 @@ describe("numeric inference contract", () => {
     for (const change of [
       { modelId: "b".repeat(64) }, { requestId: "other" }, { logits: [0, 0] }, { logits: [null] }, { hiddenState: {} },
     ]) expect(() => decodeScoreResponse(JSON.stringify({ ...base, ...change }), input)).toThrow();
+  });
+
+  test("the fast request path and the zod schema accept and reject identically", () => {
+    const input = request();
+    // Identical bytes for a valid request, with canonical key order whatever
+    // order the caller built the object in.
+    expect(encodeScoreRequest(input)).toBe(JSON.stringify(scoreRequestShape.parse(input)));
+    const reordered = {
+      values: input.values, rows: input.rows, modelId: input.modelId,
+      requestId: input.requestId, featureVersion: input.featureVersion, version: input.version,
+    } as ScoreRequest;
+    expect(encodeScoreRequest(reordered)).toBe(encodeScoreRequest(input));
+    // Negative zero stays valid on both paths (JSON normalizes it).
+    expect(encodeScoreRequest({ ...input, values: [-0, ...input.values.slice(1)] })).toBe(encodeScoreRequest(input));
+    for (const mutate of [
+      (v: ScoreRequest): ScoreRequest => ({ ...v, rows: 0 }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, rows: 514, values: Array(514 * layout.dimension).fill(0) }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, values: v.values.slice(0, -1) }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, values: [NaN, ...v.values.slice(1)] }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, values: [Infinity, ...v.values.slice(1)] }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, values: [-1_000_001, ...v.values.slice(1)] }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, values: ["0", ...v.values.slice(1)] } as unknown as ScoreRequest),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, requestId: "bad id" }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, version: "chess-coach.inference.v1" as unknown as ScoreRequest["version"] }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, featureVersion: "chess-coach.features.v1" as unknown as ScoreRequest["featureVersion"] }),
+      (v: ScoreRequest): ScoreRequest => ({ ...v, extra: 1 } as unknown as ScoreRequest),
+    ]) {
+      const mutated = mutate(input);
+      expect(() => encodeScoreRequest(mutated)).toThrow();
+      expect(() => scoreRequestShape.parse(mutated)).toThrow();
+    }
+  });
+
+  test("the checked pair validates once and the identity decode rejects mismatches", () => {
+    const input = request();
+    const encoded = encodeScoreRequestChecked(input);
+    expect(encoded.json).toBe(encodeScoreRequest(input));
+    expect(encoded.identity).toEqual({
+      version: input.version, featureVersion: input.featureVersion,
+      requestId: input.requestId, modelId: input.modelId, rows: input.rows,
+    });
+    const base = { version: input.version, featureVersion: input.featureVersion, requestId: input.requestId, modelId: input.modelId, logits: [0] };
+    expect(decodeScoreResponseFor(JSON.stringify(base), encoded.identity).logits).toEqual([0]);
+    for (const change of [
+      { requestId: "other" }, { modelId: "b".repeat(64) }, { logits: [0, 0] },
+      { version: "chess-coach.inference.v1" }, { featureVersion: "chess-coach.features.v1" },
+    ]) expect(() => decodeScoreResponseFor(JSON.stringify({ ...base, ...change }), encoded.identity)).toThrow();
   });
 });

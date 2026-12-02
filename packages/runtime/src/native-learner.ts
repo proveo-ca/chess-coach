@@ -1,7 +1,8 @@
 // SPEC: _spec/learning-runtime.puml, _spec/policy-runtime.puml
 import type {} from "bun";
 import { createHash } from "node:crypto";
-import { decodeScoreResponse, encodeScoreRequest, MAX_INFERENCE_BYTES } from "@chess-coach/contracts";
+import { decodeScoreResponseFor, encodeScoreRequest, MAX_INFERENCE_BYTES } from "@chess-coach/contracts";
+import type { ScoreRequestIdentity } from "@chess-coach/contracts";
 import type { ScoreRequest } from "@chess-coach/contracts";
 import { decodeLearningReply, learningRequestShape } from "../../contracts/src/learning-channel";
 import type { LearningReply, LearningRequest } from "../../contracts/src/learning-channel";
@@ -72,7 +73,12 @@ export class NativeLearner implements FrozenScorePort {
     this.alive();
     if (reply.result.kind !== "scored") return this.abort(new Error("Native learner: SCORE_ACK"));
     const json = JSON.stringify(reply.result.response);
-    try { decodeScoreResponse(json, request); }
+    // Contract: the caller sends `encodeScoreRequestChecked` output; the
+    // response matches its identity. Malformed input still fails at the
+    // native serde gate and the identity match.
+    const identity: ScoreRequestIdentity = { version: request.version, featureVersion: request.featureVersion,
+      requestId: request.requestId, modelId: request.modelId, rows: request.rows };
+    try { decodeScoreResponseFor(json, identity); }
     catch (error) { return this.abort(error); }
     return { json, receivedNs: reply.receivedNs };
   }
