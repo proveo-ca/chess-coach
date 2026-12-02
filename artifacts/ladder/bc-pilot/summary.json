@@ -1,0 +1,94 @@
+{
+  "version": "chess-coach.bc-campaign.v1",
+  "labelSource": "teacher-committed-plan",
+  "p1": {
+    "verdict": "fail",
+    "reason": "agreement CI upper bound 0.000 < 0.3",
+    "threshold": 0.3,
+    "ci": [
+      0,
+      0
+    ],
+    "statistic": 0
+  },
+  "p2": {
+    "verdict": "fail",
+    "reason": "CI upper bound -882.73 <= -100.00 (proven below the bar)",
+    "marginElo": 100,
+    "ci": [
+      -882.7303504127399,
+      -882.7303504127399
+    ],
+    "statistic": -882.7303504127399
+  },
+  "p3": {
+    "trigger": "off",
+    "reason": "P1 fail — BC data insufficient, REINFORCE withheld"
+  },
+  "untrainedEloDiff": -882.7303504127399,
+  "trainedEloDiff": -882.7303504127399,
+  "injectedDiagnostic": {
+    "eloDiff": -882.7303504127399,
+    "run": true
+  },
+  "corpus": {
+    "windows": 2054,
+    "coveredWindows": 636,
+    "notCoveredWindows": 1418
+  },
+  "episodes": 40,
+  "checkpoint": {
+    "recordSha256": "1187671bd7569520c1e30754b7827d7db4800f500584fdf26444568eef357e20",
+    "parameterSha256": "78ae5bb3ac74a0a5c31d252e7e67834d97d2aa3692d03f4ab4dde6ab41ae7d0d"
+  },
+  "exitCode": 1,
+  "wallMs": 2565508,
+  "phaseMs": {
+    "initialize": 93,
+    "untrained-gate": 169109,
+    "harvest": 51879,
+    "episode-0": 48551,
+    "episode-1": 56780,
+    "episode-2": 34204,
+    "episode-3": 56874,
+    "episode-4": 33601,
+    "episode-5": 31518,
+    "episode-6": 37451,
+    "episode-7": 37096,
+    "episode-8": 33584,
+    "episode-9": 56878,
+    "episode-10": 37114,
+    "episode-11": 34279,
+    "episode-12": 51097,
+    "episode-13": 71966,
+    "episode-14": 28298,
+    "episode-15": 70924,
+    "episode-16": 27346,
+    "episode-17": 53829,
+    "episode-18": 56376,
+    "episode-19": 31494,
+    "episode-20": 28514,
+    "episode-21": 31368,
+    "episode-22": 27940,
+    "episode-23": 56483,
+    "episode-24": 56472,
+    "episode-25": 53468,
+    "episode-26": 36544,
+    "episode-27": 38882,
+    "episode-28": 45049,
+    "episode-29": 36640,
+    "episode-30": 56111,
+    "episode-31": 50348,
+    "episode-32": 50584,
+    "episode-33": 56074,
+    "episode-34": 78117,
+    "episode-35": 30950,
+    "episode-36": 28226,
+    "episode-37": 51586,
+    "episode-38": 27543,
+    "episode-39": 55452,
+    "agreement-gate": 224043,
+    "strength-gate": 167141,
+    "injected-diagnostic": 167619
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": "chess-coach.bc-corpus.v1",
+  "labelSource": "teacher-committed-plan",
+  "games": 40,
+  "skippedGames": 0,
+  "windows": 2054,
+  "coveredWindows": 636,
+  "notCoveredWindows": 1418,
+  "wallMs": 51877
+}

@@ -17,7 +17,7 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
 | 2 | ML evaluation adapter (`mlScript`: frozen weights, `argmax`, fallback disabled while measuring, latency/rejection counters) | IMPLEMENTED — covered by `ladder-ml.test.ts` | — |
 | 3 | Teacher-plan coverage probe (Strategic candidates vs ML enumeration, by action family) | IMPLEMENTED — `coverageProbe`/`buildCoverageCorpus` + CLI receipt | — |
 | 4 | Belief-channel parity (observation/feature v2: runner ghosts + confidence, CC posterior, attacker facts, KVS gap) | COMMIT 1 DONE — `chess-coach.observation.v2` + `chess-coach.features.v2` (2,660) landed; the session owns the four folds (`contracts/src/beliefs.ts` + planner-free `@chess-coach/starchess-core/strategic-folds`); runner/coverage source `session.beliefs`; `ladder/memories.ts` deleted; semantics invariants + 5 new belief tests; Rust rebuilt at 2,660. COMMIT 2 DONE — action-space injection: `chess-coach.inference.v2` (rows ≤513) + `chess-coach.decision.v2` (`injectedCount`), hoisted teacher probe feeding the ML seat (`LadderRecipientContext.injectedActions`, key-deduped canonical row), runner `injectTeacherOn` reusing the probe for decisions, optional record provenance `actionSet`, committed-plan coverage stats, CLI `policy-argmax-synthetic-injected` + agreement `--budget`. Frozen `ladder-game.v1` records still decode (new fields optional). | — |
-| 5 | Small supervised L2 pilot (behaviour cloning) → held-out gate; REINFORCE only on improvement | IMPLEMENTED — architect plan executed: `bc-campaign.ts` (harvest train seeds ≥ 100 → covered-window labels → episode-batched cross-entropy through the frozen native channel with return +1 / baseline 0) + `checkpoint-port.ts` (per-window `policy-score` one-shot over the frozen record, fast identity decode) + CLI `bc`. P1 = held-out agreement of `policy-bc-argmax-injected` (bar 0.30); P2 = held-out strength of `policy-bc-argmax` enumerated-only vs `adjutant-strategic` (non-inferior, margin 100); P3 REINFORCE arms iff P1∧P2 and trained > untrained elo point estimate (the untrained floor gate runs first, same config). Micro e2e green (3 tests) + 6 pure tests; full `pnpm ml:test` **1074/0**; Rust zero-drift (learning + policy-io 18 ok, 0 failed). **Official campaign receipt run PENDING** (~85–125 min, predeclared defaults 40×≤32) | — |
+| 5 | Small supervised L2 pilot (behaviour cloning) → held-out gate; REINFORCE only on improvement | **RUN — official verdict: P1 fail / P2 fail / P3 off.** Receipt `artifacts/ladder/bc-pilot/` (predeclared 40×≤32, train seeds 100..139, held-out 0..19, ~1h wall). P1: agreement CI upper bound **0.000** < 0.30 — the trained argmax never picks the teacher's plan on held-out (statistic 0, CI [0,0]). P2: proven below the bar (CI upper -882.7 ≤ -100); trained = untrained = injected-diagnostic Elo **exactly** — the frozen-scale training is inert on play, while the machinery is provably sound (40/40 gate units finished, 636 covered labels, 0 refusals, intact record chain, nonzero gradients, 40 distinct checkpoints, 0/636 training argmax agreement). P3: REINFORCE withheld per the predeclaration. **A legitimate pilot fail — it gates REINFORCE and item 6 as designed. The bottleneck is the frozen learning hyperparameters (lr 1e-3, one summed SGD step/episode) vs a 513-way uniform baseline — not window count, not code.** OPERATOR FORK: accept the fail; or predeclare a new scale knowing only learning-rate/optimizer changes (the frozen `_spec/learning.md` contract) can matter; and/or take the deferred learning-channel fast-path (a protocol change) to make iteration cheap | fork: see below |
 | 6 | Checkpoint promotion by held-out strength (replace unconditional master-101 primary) | PENDING 5 | — |
 | 7 | Product path (`AdjutantKind "ml"`, third New Game row, shared adapter, fallback surfaced in diagnostics) | PENDING 1–6 | fork: browser transport |
 | 8 | Packaged-artifact proof (complete app match + held-out paired ladder, same model hash and feature/enumeration versions) | PENDING 7 | host: real-Chrome e2e |
@@ -190,6 +190,21 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   gate fix should return a DECISIVE P1/P2 fail on this evidence — a
   legitimate pilot outcome that blocks REINFORCE and item 6, per the
   predeclaration.
+- **Official BC campaign run 2 (2026-12-02) — THE PILOT VERDICT:** exit 1,
+  **P1 fail / P2 fail / P3 off**, all decisive. P1: held-out agreement CI
+  upper bound **0.000 < 0.30** (statistic 0 over 40 finished gate units —
+  the trained argmax picks the teacher plan on zero held-out windows,
+  mirroring the 0/636 training argmax). P2: CI upper -882.73 ≤ -100,
+  "proven below the bar" — and trained = untrained = injected-diagnostic
+  Elo **exactly** (-882.7303504127399 in all three runs): the trained
+  checkpoint plays indistinguishably from the initial record, hint or no
+  hint. The gates ran the full intended scale this time (40/40 finished
+  units; agreement gate 224s, strength gates ~167s each, ~1h total wall).
+  Receipts: `artifacts/ladder/bc-pilot/{summary,corpus,predeclaration}.json`
+  + `episodes/` + the three gate dirs + the diagnostic. The pilot did its
+  job: it measured honestly, failed its predeclared bars, and gates
+  REINFORCE (P3 off) and item 6.** The operator fork is now live — see the
+  item-5 row.
 
 ## Verification record (2026-12-02)
 
