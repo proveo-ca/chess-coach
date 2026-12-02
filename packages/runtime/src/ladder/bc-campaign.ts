@@ -426,7 +426,8 @@ const strengthPhase = async (options: {
     [options.candidate]: mlScript(options.candidate, { port: scorer, modelId: options.modelId }),
   };
   const plan = schedule([STRATEGIC_SCRIPT_ID, options.candidate], {
-    games: 1,
+    // One paired unit per held-out seed — `games` is the total unit count.
+    games: config.heldOutSeeds.length,
     seeds: config.heldOutSeeds.map((seedIndex) => ({ seedIndex, split: "heldOut" as const })),
   });
   const records = await runSchedule(plan, {
@@ -477,7 +478,8 @@ const agreementPhase = async (options: {
     [BC_INJECTED_SCRIPT_ID]: mlScript(BC_INJECTED_SCRIPT_ID, { port: scorer, modelId: options.modelId }),
   };
   const plan = schedule([BC_INJECTED_SCRIPT_ID, NAIVE_SCRIPT_ID], {
-    games: 1,
+    // One paired unit per held-out seed — `games` is the total unit count.
+    games: config.heldOutSeeds.length,
     seeds: config.heldOutSeeds.map((seedIndex) => ({ seedIndex, split: "heldOut" as const })),
   });
   const records = await runSchedule(plan, {
