@@ -1,0 +1,74 @@
+@startuml ladder-runtime
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' purpose: Ladder common-parent arbiter, drivers, and records — the Level 3 strength-gate runtime.
+' covers: packages/runtime/src/ladder/**
+' covers: packages/runtime/tests/ladder-schedule.test.ts
+' covers: packages/runtime/tests/ladder-runner.test.ts
+' covers: packages/runtime/tests/ladder-ml.test.ts
+' covers: packages/runtime/package.json
+
+title StarChess · Level 3 ladder runtime
+
+component "ladder schedule\npaired units · split-guarded seeds\nseed indexes never repeat" as SCHED <<app>>
+database "ladder record v1\nno timestamps · aborts never draws\ntimings excluded → exact rerun-equality" as REC <<db>>
+component "opening prologues\nseed 0 canonical · 1..6 naive windows\nreplayed through the same kernel — legal by construction\na terminal prologue falls back to the canonical opening" as OPEN <<app>>
+component "common-parent runner\nboth seats plan one queue-empty parent" as RUN <<app>>
+component "snapshot drivers\nnaive / strategic (shipped baselines)" as SNAP <<app>>
+component "mlScript recipient driver\nenumerate → encode → score → argmax" as ML <<app>>
+component "strategic memories fold\nkvs · ccIntel · runner · attacker" as MEM <<app>>
+
+SCHED ARROW_MAIN RUN : paired units\nboth colours, one opening
+OPEN ARROW_MAIN RUN : deterministic openings
+RUN ARROW_MAIN SNAP : parent snapshot clone\n+ memories + per-seat stream
+RUN ARROW_MAIN ML : recipient observation ONLY\nbudget + clock + selection stream
+SNAP ARROW_MAIN MEM : fold per chip ply and settle
+MEM ARROW_MAIN RUN : threaded per-seat context
+RUN ARROW_MAIN REC : finished | aborted\ntimeout · admission · crash · progress-cap
+ML ARROW_ERROR RUN : timeout / crash / admission\n= honest per-seat abort
+
+note bottom of MEM
+  Arena/app parity: a turn-open chip ply folds
+  immediately with its own witness; a settle folds
+  at the advanced snapshot; an opened window
+  without a chip ply folds nothing. Memories seed
+  at the canonical opening and fold through the
+  prologue, so the measured game starts with the
+  state a live host owns.
+end note
+
+note bottom of SNAP
+  Baselines are the shipped app scripts —
+  omniscient by design, the same omniscience the
+  app grants them. The strategic baseline commits
+  through its own first-legal retry inside
+  strategicAdjutant: part of the measured
+  algorithm, never granted to other drivers.
+  Plans cross the driver→runner boundary as
+  seq-less native intents, the exact shape the
+  app, the arena, and StrategicDriver hand the
+  engine. All randomness arrives through
+  per-seat streams, so the runner owns determinism.
+end note
+
+note bottom of RUN
+  The runner is the single admission authority:
+  plans replay through addScAction against a
+  clone of the common parent, mirroring
+  StrategicDriver's decode-then-replay, and
+  deploy spend must fit the side's bank.
+end note
+
+note bottom of ML
+  The recipient driver structurally receives no
+  snapshot, no opponent bank, and no hidden
+  placement: fog honesty is a type, not a habit.
+  Admission stays runner-side via addScAction.
+  The adapter mirrors the production PolicySession
+  reconstruct/admit split without permits or
+  journals; its internal deadline is 90% of the
+  harness budget so the smoke fallback can answer
+  before the runner's race aborts. A timed-out
+  plan is abandoned, not cancelled — a real
+  inference port must stop its own work.
+end note
+@enduml
