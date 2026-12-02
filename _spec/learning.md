@@ -6,11 +6,20 @@ For each sampled decision, compute F64 policy logits with the frozen episode mod
 
 ```text
 temperature = 1
-learning_rate = 0.001
+learning_rate = 0.05
 L2 = 0.0001
 advantage = return - frozen_baseline
 objective = -advantage * sum(selected_log_probability) + (L2/2) * sum(trainable_parameters^2)
 ```
+
+The learning rate moved from the original 0.001 to **0.05** by operator direction
+(2026-12-02) after the BC pilot measured that summed-gradient steps at 0.001
+leave a 513-way uniform softmax indistinguishable from its init (0/636
+training argmax agreement, uniform-level objectives). At 0.05 the summed
+per-episode step enters the nonlinear regime (~1.6e-3 logit shifts per
+6-window episode, measured in `artifacts/ladder/debug-bc-lr-probe.stdout`).
+Optimizer, temperature, L2 and the one-step-per-episode semantics are
+unchanged.
 
 Accept returns -1, 0 or 1 and finite baselines in [-1, 1]. Each selected index must belong to its validated 1–513-row batch (the injected row included). Bound sampled decisions to 64. An empty episode produces no objective and no L2-only update. A nonempty zero-advantage episode still includes L2.
 

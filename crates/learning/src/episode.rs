@@ -5,7 +5,7 @@ use burn::tensor::{Device, Tensor};
 use crate::{FeatureBatch, PolicyModel};
 
 pub const MAX_SAMPLED_DECISIONS: usize = 64;
-pub const LEARNING_RATE: f64 = 0.001;
+pub const LEARNING_RATE: f64 = 0.05;
 pub const L2: f64 = 0.0001;
 pub const POLICY_TEMPERATURE: f64 = 1.0;
 

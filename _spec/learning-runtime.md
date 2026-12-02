@@ -18,7 +18,7 @@ This is a tensor-coordinate count, not a measured memory/fit claim.
 
 At eligible completion, multiply the accumulated negative-log-probability gradient by the frozen advantage.
 Obtain L2 gradients through Burn autodiff once.
-Combine gradients through Burn's accumulator and execute one standard SGD step at .001.
+Combine gradients through Burn's accumulator and execute one standard SGD step at .05.
 Check logits, selected log probabilities, summed gradients, objective, combined gradients and proposed model for finite F64 values.
 An invalid operation closes the staged episode.
 An empty episode emits no model proposal, no L2-only update and no baseline insertion.

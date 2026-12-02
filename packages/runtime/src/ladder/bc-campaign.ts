@@ -39,6 +39,8 @@ export const BC_TRAIN_SEED_FLOOR = 100;
 export const BC_SCRIPT_ID = "policy-bc-argmax";
 export const BC_INJECTED_SCRIPT_ID = "policy-bc-argmax-injected";
 export const BC_LABEL_SOURCE = "teacher-committed-plan";
+/** Mirrors `pub const LEARNING_RATE` in crates/learning/src/episode.rs (pin-tested). */
+export const BC_LEARNING_RATE = 0.05;
 
 const sha256 = (value: string | Uint8Array): string => createHash("sha256").update(value).digest("hex");
 const writeJson = (path: string, value: unknown): void => {
@@ -347,6 +349,12 @@ export type BcCampaignConfig = {
 export type BcPredeclaration = {
   version: "chess-coach.bc-predeclaration.v1";
   labelSource: typeof BC_LABEL_SOURCE;
+  /** The learning contract this campaign trains under — disclosed before training. */
+  learningContract: {
+    optimizer: "sgd";
+    learningRate: number;
+    objective: "summed cross-entropy + L2 (one step per episode)";
+  };
   trainSeeds: readonly number[];
   heldOutSeeds: readonly number[];
   bars: BcBars;
@@ -367,6 +375,11 @@ export function bcPredeclaration(config: BcCampaignConfig): BcPredeclaration {
   return {
     version: "chess-coach.bc-predeclaration.v1",
     labelSource: BC_LABEL_SOURCE,
+    learningContract: {
+      optimizer: "sgd",
+      learningRate: BC_LEARNING_RATE,
+      objective: "summed cross-entropy + L2 (one step per episode)",
+    },
     trainSeeds: [...config.trainSeeds],
     heldOutSeeds: [...config.heldOutSeeds],
     bars: config.bars,

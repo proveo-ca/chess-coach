@@ -134,6 +134,14 @@ test("shared feature dimensions match Rust bindings", () => {
     expect(found, name).not.toBeNull();
     expect(Number(found![1]), name).toBe(expected);
   }
+  // The BC campaign's predeclared learning contract mirrors the Rust constant.
+  const episode = read("crates/learning/src/episode.rs");
+  const rate = /pub const LEARNING_RATE: f64 = ([0-9.]+);/.exec(episode);
+  expect(rate).not.toBeNull();
+  const ts = read("packages/runtime/src/ladder/bc-campaign.ts");
+  const mirrored = /export const BC_LEARNING_RATE = ([0-9.]+);/.exec(ts);
+  expect(mirrored).not.toBeNull();
+  expect(Number(mirrored![1])).toBe(Number(rate![1]));
 });
 
 test("consolidation does not enable GPU training", () => {
