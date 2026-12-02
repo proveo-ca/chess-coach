@@ -158,15 +158,15 @@ const MatchInner: Component<{
     if (snap.turn === foldedTurn) return;
     foldedTurn = snap.turn;
     ccIntel = updateCcIntelForSnap(ccIntel, snap);
-    kvs = updateKvsForSnap(kvs, snap);
   };
 
   /**
-   * The two folds that read the resolve's own account of a ply — a marine that
-   * only flew through our vision, and a shot fired from the dark — run off
-   * `settledResolves`, which the reducer appends to exactly once per settled
-   * ply (turn-open chip plies included). A cursor drains it so a re-render can
-   * never fold the same ply twice, and the arena folds at the same two points.
+   * The folds that read the resolve's own account of a ply — a marine that
+   * only flew through our vision, a shot fired from the dark, and the kills
+   * the kvs account may honestly count — run off `settledResolves`, which the
+   * reducer appends to exactly once per settled ply (turn-open chip plies
+   * included). A cursor drains it so a re-render can never fold the same ply
+   * twice, and the arena folds at the same two points.
    *
    * Declared *before* `<BaseScreen>` so it is created first and therefore runs
    * before the effect that asks the Adjutant to plan: a fold that landed after
@@ -184,6 +184,11 @@ const MatchInner: Component<{
     }
     for (const esr of settled.slice(foldedResolves)) {
       const witness = witnessFromEndTurn(esr);
+      // kvs folds here — where the resolve's own account of the ply exists —
+      // so `captured` counts witnessed kills only, the same discipline as the
+      // arena and the ladder runner.
+      if (!kvs) kvs = seedKvsForOpening(esr.next);
+      kvs = updateKvsForSnap(kvs, esr.next, witness);
       runnerMemory = updateRunnersForSnap(runnerMemory, esr.next, witness);
       attackerMemory = updateAttackersForSnap(attackerMemory, esr.next, witness);
     }

@@ -14,12 +14,15 @@ database "ladder record v1\nno timestamps · aborts never draws\ntimings exclude
 component "opening prologues\nseed 0 canonical · 1..6 naive windows\nreplayed through the same kernel — legal by construction\na terminal prologue falls back to the canonical opening" as OPEN <<app>>
 component "common-parent runner\nboth seats plan one queue-empty parent" as RUN <<app>>
 component "snapshot drivers\nnaive / strategic (shipped baselines)" as SNAP <<app>>
-component "mlScript recipient driver\nenumerate → encode → score → argmax" as ML <<app>>
+component "hoisted strategic probe\none shadow-teacher run per window\nvalidated → injectable row or none" as PROBE <<app>>
+component "mlScript recipient driver\nenumerate → inject → encode → score → argmax" as ML <<app>>
 component "strategic memories fold\nkvs · ccIntel · runner · attacker" as MEM <<app>>
 
 SCHED ARROW_MAIN RUN : paired units\nboth colours, one opening
 OPEN ARROW_MAIN RUN : deterministic openings
 RUN ARROW_MAIN SNAP : parent snapshot clone\n+ memories + per-seat stream
+RUN ARROW_MAIN PROBE : before the seat plans\ninjectTeacherOn script ids only
+PROBE ARROW_MAIN ML : committed plan as row 513\nparent-validated · key-deduped
 RUN ARROW_MAIN ML : recipient observation ONLY\nbudget + clock + selection stream
 SNAP ARROW_MAIN MEM : fold per chip ply and settle
 MEM ARROW_MAIN RUN : threaded per-seat context
@@ -70,5 +73,22 @@ note bottom of ML
   before the runner's race aborts. A timed-out
   plan is abandoned, not cancelled — a real
   inference port must stop its own work.
+  v2 action-space injection: the hoisted teacher
+  plan joins the enumerated rows (≤512 + 1) only
+  when its plan key is not already covered. The
+  row builder canonicalizes engine actions into
+  the strict candidate shape — optional engine
+  fields map to the same plan key whether
+  present-and-stripped or absent — and a plan
+  that cannot form a strict, key-preserving row
+  is a probe degradation: recorded in the
+  decision log, never offered, never a crash.
+  The runner pre-validates the row and the
+  script strict-validates it again — one
+  boundary, two gates. The runner reuses the
+  same probe run for decision entries (a hoisted
+  attempt, success or failure, is final), and
+  the record's actionSet is a per-record offered
+  fact, not a config echo.
 end note
 @enduml

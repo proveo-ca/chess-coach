@@ -381,7 +381,7 @@ describe("successful settlement evidence", () => {
 });
 
 function smallScore() {
-  return { version: "chess-coach.inference.v1", featureVersion: FEATURE_VERSION, requestId: "small:request", modelId: "a".repeat(64), rows: 1,
+  return { version: "chess-coach.inference.v2", featureVersion: FEATURE_VERSION, requestId: "small:request", modelId: "a".repeat(64), rows: 1,
     values: Array.from({ length: FEATURES }, (_, index): unknown => index === 0 ? -0 : index === 1 ? -1_000_000 : index === 2 ? 1_000_000 : 0) };
 }
 function learningEnvelope(command: unknown): Record<string, unknown> {
@@ -665,12 +665,12 @@ test("accepts 64 sampled native protocol steps but rejects their missing retaine
   const rows = Buffer.from(input.readback.attempts[1]!.artifacts.journal).toString().trimEnd().split("\n").map(line => JSON.parse(line));
   const journal = rows.find(row => row.event.kind === "decision-acked").event.value;
   journal.selectedIndex = 0; journal.selectedKey = "[]"; journal.actions = [];
-  const values = new Float64Array(2271), request = { version: "chess-coach.inference.v1", featureVersion: "chess-coach.features.v1",
+  const values = new Float64Array(FEATURES), request = { version: "chess-coach.inference.v2", featureVersion: FEATURE_VERSION,
     requestId: journal.permitId, modelId: descriptor.modelId, rows: 1, values: Array.from(values) };
   await pair.begin(descriptor.frozenBaseline);
   for (let index = 0; index < 64; index++) {
     await a.score(JSON.stringify(request));
-    await pair.accumulate({ journal, digest: sha(JSON.stringify(journal)), features: { featureVersion: "chess-coach.features.v1", rows: 1, values } });
+    await pair.accumulate({ journal, digest: sha(JSON.stringify(journal)), features: { featureVersion: FEATURE_VERSION, rows: 1, values } });
   }
   await pair.propose(-1); await pair.close();
   input.native = [...input.native.filter(event => event.attemptId !== id), ...events]; input.readback.attempts[1]!.completion.sampledDecisions = 64;

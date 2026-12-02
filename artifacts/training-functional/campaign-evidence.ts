@@ -189,7 +189,7 @@ function cleanExit(input: unknown, forced = false): void {
     (value.exitCode === null || typeof value.exitCode === "number" && Number.isInteger(value.exitCode)) && (forced || value.exitCode === 0), "JOURNAL_EXIT");
 }
 function checkSession(value: GameSession): void {
-  object(value, ["version", "phase", "snapshot", "bank", "native", "recipients", "batches", "history"]);
+  object(value, ["version", "phase", "snapshot", "bank", "native", "recipients", "batches", "history", "beliefs"]);
   requireValue(value.version === "chess-coach.game-session.v1" && ["unopened", "opened", "terminal"].includes(value.phase) &&
     Array.isArray(value.history) && value.history.length <= 91 && value.history.every(item => typeof item === "string" && /^[a-f0-9]{64}$/.test(item)), "JOURNAL_SESSION");
   decodeCausalState(JSON.stringify(value.native));

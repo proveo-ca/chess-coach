@@ -24,10 +24,7 @@ import type {
 } from "@chess-coach/starchess-core/engine";
 
 /**
- * The four cross-ply strategic belief states, owned by the game session and
- * folded once per transition — the same core folds every strategic host
- * threads. Teacher and learner consume projections of these same objects, so
- * observation/host parity holds by construction.
+ * The four cross-ply strategic belief states, owned by the game session and folded once per transition.
  */
 export type BeliefStates = {
   kvs: KvsState;
@@ -52,27 +49,22 @@ export const seedBeliefStates = (opening: ScFenSnapshot): BeliefStates => ({
   attacker: seedAttackerMemory(),
 });
 
-/**
- * The strategic fold, verbatim: a turn-open chip ply folds immediately with
- * its own witness; a settle folds at the advanced snapshot; an opened
- * transition without a chip ply folds nothing.
- */
 export const foldBeliefStates = (states: BeliefStates, transition: BeliefTransition): void => {
   const snapshot = transition.session.snapshot;
   if (transition.native.kind === "opened") {
     const asResolve = transition.native.value.result.asResolve;
     if (!asResolve) return;
-    states.kvs = updateKvsForSnap(states.kvs, snapshot);
-    states.ccIntel = updateCcIntelForSnap(states.ccIntel, snapshot);
     const witness = witnessFromEndTurn(asResolve);
+    states.kvs = updateKvsForSnap(states.kvs, snapshot, witness);
+    states.ccIntel = updateCcIntelForSnap(states.ccIntel, snapshot);
     states.runner = updateRunnersForSnap(states.runner, snapshot, witness);
     states.attacker = updateAttackersForSnap(states.attacker, snapshot, witness);
     return;
   }
   const result = transition.native.value.result;
-  states.kvs = updateKvsForSnap(states.kvs, snapshot);
-  states.ccIntel = updateCcIntelForSnap(states.ccIntel, snapshot);
   const witness = witnessFromEndTurn(result);
+  states.kvs = updateKvsForSnap(states.kvs, snapshot, witness);
+  states.ccIntel = updateCcIntelForSnap(states.ccIntel, snapshot);
   states.runner = updateRunnersForSnap(states.runner, snapshot, witness);
   states.attacker = updateAttackersForSnap(states.attacker, snapshot, witness);
 };
@@ -89,10 +81,10 @@ export const projectBeliefs = (
 } => {
   const cc = states.ccIntel.perSide[side];
   const kvs = states.kvs.perSide[side];
-  const dist = [...cc.dist.entries()]
-    .filter(([, p]) => p > 0)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([square, p]) => ({ square, p }));
+  const dist = cc.dist
+    .filter((entry) => entry.p > 0)
+    .sort((a, b) => (a.square < b.square ? -1 : a.square > b.square ? 1 : 0))
+    .map(({ square, p }) => ({ square, p }));
   const runners = states.runner.perSide[side].ghosts
     .map((ghost) => ({
       seenAt: ghost.seenAt,

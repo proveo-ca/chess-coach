@@ -18,7 +18,7 @@ else (no)
   :Discard buffers without PG / L2 / baseline insertion;
 endif
 note right
-  C7: 2,335 coordinates per active/inactive fixture.
+  C7: 2,724 coordinates per active/inactive fixture.
   eps=1e-6; atol=1e-8; rtol=1e-5.
   No claim of all-parameter coverage or training authorization.
 end note

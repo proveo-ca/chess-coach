@@ -5,7 +5,7 @@ import type { Observation } from "./shape";
 
 export type { Observation, ObservedCell } from "./shape";
 export { observationJsonSchema } from "./shape";
-export { MAX_INFERENCE_BYTES, decodeScoreResponse, encodeScoreRequest } from "./inference";
+export { MAX_INFERENCE_BYTES, MAX_INFERENCE_ROWS, decodeScoreResponse, encodeScoreRequest } from "./inference";
 export type { ScoreRequest, ScoreResponse } from "./inference";
 export { decodeCandidate } from "./candidate";
 export type { Candidate } from "./candidate";

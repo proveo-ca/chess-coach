@@ -13,12 +13,16 @@ import { NAIVE_SCRIPT_ID, STRATEGIC_SCRIPT_ID, naiveDriver, strategicDriver } fr
 
 const SYNTHETIC_SCRIPT_ID = "policy-argmax-synthetic";
 const SYNTHETIC_MODEL_ID = createHash("sha256").update(SYNTHETIC_SCRIPT_ID).digest("hex");
+/** v2 action-space variant: the hoisted strategic teacher's committed plan joins the ML action set. */
+const SYNTHETIC_INJECTED_SCRIPT_ID = "policy-argmax-synthetic-injected";
+const SYNTHETIC_INJECTED_MODEL_ID = createHash("sha256").update(SYNTHETIC_INJECTED_SCRIPT_ID).digest("hex");
+const syntheticScriptIds = new Set([SYNTHETIC_SCRIPT_ID, SYNTHETIC_INJECTED_SCRIPT_ID]);
 
 const USAGE = `usage: ladder <command> [options]
 
   gate        run a paired strength gate and write receipts
     --baseline <id>       opponent script id (adjutant-naive | adjutant-strategic)
-    --candidate <id>      script under test (adjutant-naive | adjutant-strategic | ${SYNTHETIC_SCRIPT_ID})
+    --candidate <id>      script under test (adjutant-naive | adjutant-strategic | ${SYNTHETIC_SCRIPT_ID} | ${SYNTHETIC_INJECTED_SCRIPT_ID})
     --games <n>           paired units (each unit = both colours on one opening)
     --seeds <n>           held-out opening seeds (seedIndex 0..n-1)
     --kind <superior|non-inferior>
@@ -27,22 +31,25 @@ const USAGE = `usage: ladder <command> [options]
     --max-abort-rate <r>  candidate abort ceiling 0..1 (default 0.10)
     --bootstrap <n>       CI iterations (default 2000)
     --max-windows <n>     defensive cap per game (default 64)
-    --budget <ms>         ML planning budget (default 10000; raised from the runner's 2000 because request validation dominates full-candidate cost)
+    --budget <ms>         ML planning budget (default 10000; full-candidate v2 request validation dominates window cost)
     --out <dir>           receipt directory
 
   agreement   run a behaviour-cloning agreement gate
-    --candidate <id>      probed script under test
+    --candidate <id>      probed script under test (${SYNTHETIC_INJECTED_SCRIPT_ID} injects the teacher plan as a candidate row)
     --threshold <r>      predeclared exact-agreement bar 0..1
     --baseline <id>       opponent (default adjutant-naive)
     --games <n> --seeds <n> --split <train|heldOut|all> (default heldOut)
     --min-windows <n>     (default 200) --bootstrap <n> --max-windows <n>
+    --budget <ms>         ML planning budget (default 10000, like the gate:
+                          request validation dominates full-candidate cost)
     --out <dir>
 
   coverage    measure strategic-plan coverage of the ML action space
     --games <n>          units per seed
     --seeds <n>          opening seeds
     --max-windows <n>    (default 64)
-    --out <dir>
+    --out <dir>           prints overall + committed-plan coverage
+                          (committed-with-injection is total by construction)
 
 exit codes: 0 pass · 1 fail · 2 inconclusive · 3 usage/config error`;
 
@@ -95,10 +102,22 @@ const buildScripts = (): Record<string, LadderSideDriver> => ({
     port: hashScorer(7),
     modelId: SYNTHETIC_MODEL_ID,
   }),
+  [SYNTHETIC_INJECTED_SCRIPT_ID]: mlScript(SYNTHETIC_INJECTED_SCRIPT_ID, {
+    port: hashScorer(7),
+    modelId: SYNTHETIC_INJECTED_MODEL_ID,
+  }),
 });
 
 const requireScript = (scripts: Record<string, LadderSideDriver>, id: string): string => {
   if (!scripts[id]) failUsage(`unknown script id: ${id}`);
+  return id;
+};
+
+/** Baselines are the shipped omniscient scripts; synthetic ML ids are candidates only. */
+const requireBaseline = (id: string): string => {
+  if (id !== NAIVE_SCRIPT_ID && id !== STRATEGIC_SCRIPT_ID) {
+    failUsage(`--baseline must be ${NAIVE_SCRIPT_ID} | ${STRATEGIC_SCRIPT_ID}, got ${id}`);
+  }
   return id;
 };
 
@@ -143,14 +162,16 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     });
     writeJson(`${out}/report.json`, report);
     process.stdout.write(
-      `coverage: positions=${report.positions} plans=${report.overall.plans} exact=${report.overall.exactCoverage.toFixed(3)} signature=${report.overall.signatureCoverage.toFixed(3)}\n`,
+      `coverage: positions=${report.positions} plans=${report.overall.plans} exact=${report.overall.exactCoverage.toFixed(3)} signature=${report.overall.signatureCoverage.toFixed(3)}` +
+        ` committed=${report.committed.plans} committed-exact=${(report.committed.plans === 0 ? 0 : report.committed.exactPresent / report.committed.plans).toFixed(3)} committed-with-injection=${(report.committed.plans === 0 ? 0 : report.committed.exactWithInjection / report.committed.plans).toFixed(3)}` +
+        ` committed-rows=${report.committed.injectableRows}/${report.committed.plans}\n`,
     );
     return 0;
   }
 
   if (command === "agreement") {
     const candidate = requireScript(scripts, flags.read("--candidate"));
-    const baseline = requireScript(scripts, flags.optional("--baseline", NAIVE_SCRIPT_ID));
+    const baseline = requireBaseline(requireScript(scripts, flags.optional("--baseline", NAIVE_SCRIPT_ID)));
     const threshold = flags.number("--threshold", 0);
     if (!(threshold >= 0 && threshold <= 1)) failUsage("--threshold must be within 0..1");
     const games = flags.int("--games", 1, 1);
@@ -159,6 +180,7 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     const minWindows = flags.int("--min-windows", 200, 1);
     const bootstrap = flags.int("--bootstrap", 2000, 1);
     const maxWindows = flags.int("--max-windows", 64, 1);
+    const budget = flags.int("--budget", 10_000, 1);
     // The "all" filter ignores labels, but every seed record still needs a
     // concrete split — default it to heldOut.
     const plan = schedule([candidate, baseline], {
@@ -168,10 +190,12 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     const records = await runSchedule(plan, {
       scripts,
       maxWindows,
+      mlBudgetMs: budget,
       probeTeacherOn: [candidate],
+      injectTeacherOn: candidate === SYNTHETIC_INJECTED_SCRIPT_ID ? [candidate] : [],
       provenance: {
-        modelId: candidate === SYNTHETIC_SCRIPT_ID ? SYNTHETIC_MODEL_ID : "none",
-        scorerKind: candidate === SYNTHETIC_SCRIPT_ID ? "synthetic" : "none",
+        modelId: syntheticScriptIds.has(candidate) ? (candidate === SYNTHETIC_INJECTED_SCRIPT_ID ? SYNTHETIC_INJECTED_MODEL_ID : SYNTHETIC_MODEL_ID) : "none",
+        scorerKind: syntheticScriptIds.has(candidate) ? "synthetic" : "none",
         policyMode: "argmax",
       },
     });
@@ -182,7 +206,7 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     return verdict.exitCode;
   }
 
-  const baseline = requireScript(scripts, flags.read("--baseline"));
+  const baseline = requireBaseline(requireScript(scripts, flags.read("--baseline")));
   const candidate = requireScript(scripts, flags.read("--candidate"));
   const kind = kindOf(flags.optional("--kind", "non-inferior"));
   const margin = flags.number("--margin", 40);
@@ -200,9 +224,10 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     scripts,
     maxWindows,
     mlBudgetMs: budget,
+    injectTeacherOn: candidate === SYNTHETIC_INJECTED_SCRIPT_ID ? [candidate] : [],
     provenance: {
-      modelId: candidate === SYNTHETIC_SCRIPT_ID ? SYNTHETIC_MODEL_ID : "none",
-      scorerKind: candidate === SYNTHETIC_SCRIPT_ID ? "synthetic" : "none",
+      modelId: syntheticScriptIds.has(candidate) ? (candidate === SYNTHETIC_INJECTED_SCRIPT_ID ? SYNTHETIC_INJECTED_MODEL_ID : SYNTHETIC_MODEL_ID) : "none",
+      scorerKind: syntheticScriptIds.has(candidate) ? "synthetic" : "none",
       policyMode: "argmax",
     },
   });

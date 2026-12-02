@@ -22,7 +22,7 @@ class SyntheticLearnerPort implements OwnedTransport {
     let result: LearningReply["result"];
     switch (request.command.kind) {
       case "begin": result = { kind: "begun" }; break;
-      case "score": result = { kind: "scored", response: { version: "chess-coach.inference.v1", featureVersion: FEATURE_VERSION, modelId: request.modelId, requestId: request.command.request.requestId, logits: Array(request.command.request.rows).fill(0) } }; break;
+      case "score": result = { kind: "scored", response: { version: "chess-coach.inference.v2", featureVersion: FEATURE_VERSION, modelId: request.modelId, requestId: request.command.request.requestId, logits: Array(request.command.request.rows).fill(0) } }; break;
       case "acknowledge": result = { kind: "acknowledged", journalDigest: request.command.journalDigest, sampledDecisions: ++this.samples }; break;
       case "finish": {
         const record = Array.from(Buffer.from("synthetic-record-not-a-burn-model")), recordSha256 = createHash("sha256").update(Uint8Array.from(record)).digest("hex");
@@ -46,9 +46,9 @@ function setup() {
 }
 function syntheticAck(): AckedDecision {
   const before = deriveStream(101, "policy-sampling"), draw = drawStream(before);
-  const journal: AckedDecision["journal"] = { version: "chess-coach.decision.v1", attemptId: "synthetic", permitId: "synthetic:plan:0:w", planningOrdinal: 0,
+  const journal: AckedDecision["journal"] = { version: "chess-coach.decision.v2", attemptId: "synthetic", permitId: "synthetic:plan:0:w", planningOrdinal: 0,
     side: "w", modelId: "a".repeat(64), historyDigest: "c".repeat(64), featureVersion: FEATURE_VERSION, enumerationVersion: "chess-coach.enumeration.v1",
-    orderedCandidateDigest: "d".repeat(64), mode: "sample", selectedIndex: 0, selectedKey: "[]", actions: [], requestedSpend: { minerals: 0, gas: 0 },
+    orderedCandidateDigest: "d".repeat(64), injectedCount: 0, mode: "sample", selectedIndex: 0, selectedKey: "[]", actions: [], requestedSpend: { minerals: 0, gas: 0 },
     uniform: draw.uniform, selectedLogProbability: -Math.log(2), samplingBefore: before, samplingAfter: draw.after };
   return { journal, digest: createHash("sha256").update(JSON.stringify(journal)).digest("hex"), features: { featureVersion: FEATURE_VERSION, rows: 2, values: new Float64Array(2 * FEATURES) } };
 }

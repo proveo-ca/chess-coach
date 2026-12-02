@@ -33,12 +33,20 @@ export type LadderRecipientContext = {
   budgetMs: number;
   clockNs: () => bigint;
   rng: () => number;
+  /**
+   * The hoisted strategic teacher's committed plan for this window, offered
+   * to the ML seat as one extra candidate row (v2 action-space injection).
+   * Absent on non-injected seats; already-validated against the parent.
+   */
+  injectedActions?: readonly ScActionInput[];
 };
 
 export type LadderPlan = {
   actions: readonly ScActionInput[];
   /** Set only by a driver's explicit smoke-mode fallback (never during strength measurement). */
   fallback?: boolean;
+  /** How many injected rows the driver actually appended (0 or 1). */
+  injectedCount?: 0 | 1;
 };
 
 export type LadderSideDriver =

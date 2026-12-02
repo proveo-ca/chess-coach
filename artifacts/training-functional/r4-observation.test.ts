@@ -33,8 +33,8 @@ const bindings = () => bindingsShape.parse(Object.fromEntries(["source", "tests"
   "corpusManifest", "corpusSource", "recipe", "featureLayout", "fixtureManifest", "hostConfiguration"].map(key => [key, byteRef(`injected-${key}`)])));
 function record(label: string): NativeRecord {
   const bytes = Buffer.from(`injected-not-a-native-model:${label}`);
-  return { record: bytes, config: { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v1",
-    inputFeatures: 2271, hiddenUnits: 32, recordSha256: bytesRef(bytes).sha256 } };
+  return { record: bytes, config: { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v2",
+    inputFeatures: 2660, hiddenUnits: 32, recordSha256: bytesRef(bytes).sha256 } };
 }
 
 function complete(previous: TrainingState, id: string, proposal: NativeRecord | null): TrainingState {

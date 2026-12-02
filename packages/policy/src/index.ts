@@ -1,5 +1,5 @@
 // SPEC: _spec/representation.puml
-import { decodeCandidate, decodeObservation } from "@chess-coach/contracts";
+import { MAX_INFERENCE_ROWS, decodeCandidate, decodeObservation } from "@chess-coach/contracts";
 import type { Candidate, Observation } from "@chess-coach/contracts";
 import type { Square, StarChessColor } from "@chess-coach/starchess-core/engine";
 import { UNIT_COST } from "@chess-coach/starchess-core/engine/constants";
@@ -89,7 +89,7 @@ function writeActions(output: Float64Array, offset: number, candidate: Candidate
 export type EncodedFeatures = { readonly featureVersion: string; readonly rows: number; readonly values: Float64Array };
 
 export function encodeFeatures(observationJson: string, candidateJsons: readonly string[]): EncodedFeatures {
-  if (candidateJsons.length < 1 || candidateJsons.length > 512) throw new RangeError("Expected 1..512 candidates");
+  if (candidateJsons.length < 1 || candidateJsons.length > MAX_INFERENCE_ROWS) throw new RangeError("Expected 1..513 candidates");
   const observation = decodeObservation(observationJson);
   const candidates = candidateJsons.map(json => decodeCandidate(json, observation.side));
   if (STATE_FEATURES + layout.actionSlots * ACTION_SLOT_FEATURES !== FEATURES) throw new Error("Feature layout mismatch");

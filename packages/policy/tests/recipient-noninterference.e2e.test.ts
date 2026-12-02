@@ -36,7 +36,7 @@ test("actual hidden-state twins preserve continuing planning, features and nativ
     featureVersion: features[0]!.featureVersion, inputFeatures: FEATURES, hiddenUnits: 32, recordSha256: modelId }), { mode: 0o600 });
   try {
     const scores = features.map(feature => {
-      const input: ScoreRequest = { version: "chess-coach.inference.v1", requestId: "recipient-twin", modelId,
+      const input: ScoreRequest = { version: "chess-coach.inference.v2", requestId: "recipient-twin", modelId,
         featureVersion: feature.featureVersion, rows: feature.rows, values: Array.from(feature.values) };
       const output = Bun.spawnSync([scorer, config, model], { stdin: new TextEncoder().encode(encodeScoreRequest(input)), stdout: "pipe", stderr: "pipe",
         timeout: 10_000, env: { ...process.env, RAYON_NUM_THREADS: "2" } });

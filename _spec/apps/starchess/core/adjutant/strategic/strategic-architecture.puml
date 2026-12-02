@@ -60,13 +60,23 @@ ARENA ARROW_MAIN CCIN : ccIntel via SideContext → adjCtx
 ARENA ARROW_MAIN RMEM : runnerMemory, same route
 ARENA ARROW_MAIN AMEM : attackerMemory, same route
 APP ARROW_MAIN AMEM : settledResolves cursor
-APP ARROW_MAIN KVS : foldTracking, once per turn
+APP ARROW_MAIN KVS : settledResolves cursor + witness
 APP ARROW_MAIN CCIN : foldTracking, once per turn
-APP ARROW_MAIN RMEM : foldTracking, once per turn
+APP ARROW_MAIN RMEM : settledResolves cursor
 STRAT ARROW_MAIN CTX : build once per turn
 CTX ARROW_MAIN BASE : buildAdjutantCtx (read-only)
 CTX ARROW_OPTIONAL INTEL : estimateKnownVsSeen\nwhen kvs absent
 CTX ARROW_MAIN INTEL : cheesePromotion · winning\nfrom kvs
+
+note as N_KVS
+  **The ledger's ""captured"" figure is witnessed-only.** An enemy death
+  counts when it is ours (our shot, our mine) or on a square we were
+  lighting or had revealed — the same evidence gate as the runner and
+  attacker folds. The opponent's true deployed-material deficit is
+  never read: an unwitnessed kill stays in the unseen gap, so the
+  account is a lower bound on enemy losses, never an exact count.
+end note
+INTEL .. N_KVS
 CTX ARROW_MAIN CCI : ccIntel from prior + vision + probe
 CTX ARROW_MAIN RUNI : scanEnemyRunners (fog-honest)\n+ seek damp while one is urgent
 RMEM ARROW_OPTIONAL RUNI : ghosts merged in as unseen runners
@@ -145,13 +155,14 @@ note as N_OPEN
   <color:#1A7F37>**RESOLVED — the script has an app consumer, and both hosts
   now thread all four folds.**</color> ""SingleScreen.tsx"" picks
   ""strategicAdjutant"" when the New Game modal's opponent is ""strategic"" and
-  hands it ""kvs"" · ""ccIntel"" · ""runnerMemory"" · ""attackerMemory"". The first two
-  come from ""foldTracking"" off the planning snapshot; the last two run off a
-  ""settledResolves"" cursor, which is one fold per settled ply and the better
-  cadence (""promotion-defense.puml""). The arena folds all four at its chip and
-  settle points (""run/runMatch.ts""), and ""players/strategic.ts"" forwards every
-  one of them into ""adjCtx"" — the ""ccIntel"" drop these diagrams used to record
-  is fixed. The folds are one module, ""ai/strategic/tracking.ts"", in the core.
+  hands it ""kvs"" · ""ccIntel"" · ""runnerMemory"" · ""attackerMemory"". Only
+  ""ccIntel"" comes from ""foldTracking"" off the planning snapshot; the other
+  three run off a ""settledResolves"" cursor with the resolve witness —
+  ""kvs"" folds there so ""captured"" counts witnessed kills only, the same
+  discipline the arena and session folds share. The arena folds all four at
+  its chip and settle points (""run/runMatch.ts""), and
+  ""players/strategic.ts"" forwards every one of them into ""adjCtx"". The
+  folds are one module, ""ai/strategic/tracking.ts"", in the core.
 
   <color:#CB2000>**OPEN — the Hoverbike probe channel is never fed.**</color>
   ""buildStrategicCtx"" and ""updateCcIntelForSnap"" both accept a

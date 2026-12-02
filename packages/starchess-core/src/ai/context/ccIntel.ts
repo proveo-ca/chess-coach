@@ -20,10 +20,15 @@ import type { CCFocusIntel } from "./types";
 
 export type CCIntel = CCFocusIntel & {
   /** Squares proven empty (lit empty + last Hoverbike probe that found empty). */
-  excluded: ReadonlySet<Square>;
-  /** Full posterior `P(CC=s)` over 64 squares (sums to 1 when strength>0). */
-  dist: ReadonlyMap<Square, number>;
+  excluded: readonly Square[];
+  /**
+   * Full posterior `P(CC=s)` over 64 squares (sums to 1 when strength>0).
+   * Sorted by square, positive mass only.
+   */
+  dist: readonly { square: Square; p: number }[];
 };
+
+const sortedSquares = (squares: Iterable<Square>): Square[] => [...squares].sort();
 
 const ADJ = (sq: Square): Square[] => {
   const { file, rank } = (() => {
@@ -63,6 +68,8 @@ export const getCCBestGuess = (
   }
   if (lastProbe?.empty) excluded.add(lastProbe.to);
 
+  const distAt = (square: Square): number => prior?.dist.find((entry) => entry.square === square)?.p ?? 0;
+
   // If the current focus is now excluded (e.g. e8 proven empty),
   // move focus to the highest-posterior Adj(focus) \ excluded
   let focus = base.focus;
@@ -75,7 +82,7 @@ export const getCCBestGuess = (
       let bestW = -1;
       for (const c of candidates) {
         const priorW = base.strength > 0 ? 1 / (1 + chebyshev(c, base.focus)) : 1;
-        const w = priorW * (1 + (prior?.dist.get(c) ?? 0));
+        const w = priorW * (1 + distAt(c));
         if (w > bestW) { bestW = w; best = c; }
       }
       focus = best;
@@ -87,9 +94,7 @@ export const getCCBestGuess = (
   // Build a simple posterior dist: prior mass spread over Adj(focus) when focus was excluded,
   // otherwise base dist (approx by reusing base.focus mass)
   const dist = new Map<Square, number>();
-  if (prior?.dist) {
-    for (const [sq, p] of prior.dist) if (!excluded.has(sq)) dist.set(sq, p);
-  }
+  for (const entry of prior?.dist ?? []) if (!excluded.has(entry.square)) dist.set(entry.square, entry.p);
   // Ensure focus has mass
   if (!dist.has(focus)) dist.set(focus, 1);
   // Normalize
@@ -97,12 +102,20 @@ export const getCCBestGuess = (
   for (const v of dist.values()) sum += v;
   if (sum > 0) for (const [k, v] of [...dist]) dist.set(k, v / sum);
 
-  return { focus, strength, excluded, dist };
+  return {
+    focus,
+    strength,
+    excluded: sortedSquares(excluded),
+    dist: [...dist.entries()]
+      .filter(([, p]) => p > 0)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([square, p]) => ({ square, p })),
+  };
 };
 
 export const emptyCCIntel = (enemy: PieceColor): CCIntel => ({
   focus: enemy === "w" ? "e1" as Square : "e8" as Square,
   strength: 0,
-  excluded: new Set(),
-  dist: new Map([[enemy === "w" ? "e1" as Square : "e8" as Square, 1]]),
+  excluded: [],
+  dist: [{ square: enemy === "w" ? "e1" as Square : "e8" as Square, p: 1 }],
 });

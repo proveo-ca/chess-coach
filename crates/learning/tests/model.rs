@@ -5,7 +5,7 @@ use burn::module::Module;
 use burn::optim::{GradientsParams, SgdConfig};
 use burn::store::ModuleRecord;
 use burn::tensor::{DType, Device, Tensor, TensorData};
-use chess_coach_learning::{BatchError, FEATURES, FeatureBatch, MAX_CANDIDATES, PolicyModel};
+use chess_coach_learning::{BatchError, FEATURES, FeatureBatch, MAX_CANDIDATES, MAX_INFERENCE_ROWS, PolicyModel};
 use common::{controlled_model, device};
 
 fn values<const D: usize>(tensor: Tensor<D>) -> Vec<f64> {
@@ -24,7 +24,7 @@ fn fixture() -> FeatureBatch {
 
 #[test]
 fn validates_shape_before_backend_work() {
-    for rows in [0, MAX_CANDIDATES + 1, usize::MAX] {
+    for rows in [0, MAX_INFERENCE_ROWS + 1, usize::MAX] {
         assert_eq!(FeatureBatch::new(vec![], rows), Err(BatchError::Shape));
     }
     assert_eq!(
@@ -36,6 +36,7 @@ fn validates_shape_before_backend_work() {
         Err(BatchError::Shape)
     );
     assert!(FeatureBatch::new(vec![0.0; FEATURES * MAX_CANDIDATES], MAX_CANDIDATES).is_ok());
+    assert!(FeatureBatch::new(vec![0.0; FEATURES * MAX_INFERENCE_ROWS], MAX_INFERENCE_ROWS).is_ok());
 }
 
 #[test]

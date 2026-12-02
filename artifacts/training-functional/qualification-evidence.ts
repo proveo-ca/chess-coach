@@ -72,13 +72,13 @@ function matchingString(input: unknown, pattern: RegExp): string {
 }
 function parseQualificationScoreRequest(input: unknown, freezeValues: boolean): ScoreRequest {
   const value = object(input, ["version", "featureVersion", "requestId", "modelId", "rows", "values"]);
-  requireValue(value.version === "chess-coach.inference.v1" && value.featureVersion === FEATURE_VERSION, "SCORE_REQUEST_VERSION");
+  requireValue(value.version === "chess-coach.inference.v2" && value.featureVersion === FEATURE_VERSION, "SCORE_REQUEST_VERSION");
   const requestId = matchingString(value.requestId, /^[A-Za-z0-9._:-]{1,64}$/), modelId = matchingString(value.modelId, /^[a-f0-9]{64}$/);
-  const rows = boundedNumber(value.rows, 1, 512, true), values = value.values;
+  const rows = boundedNumber(value.rows, 1, 513, true), values = value.values;
   requireValue(Array.isArray(values) && values.length === rows * FEATURES, "SCORE_REQUEST_DIMENSION");
   for (let index = 0; index < values.length; index++) boundedNumber(values[index], -1_000_000, 1_000_000);
   const checked: readonly number[] = freezeValues ? Object.freeze(values as number[]) : values as number[];
-  return Object.freeze({ version: "chess-coach.inference.v1", featureVersion: FEATURE_VERSION, requestId, modelId, rows, values: checked });
+  return Object.freeze({ version: "chess-coach.inference.v2", featureVersion: FEATURE_VERSION, requestId, modelId, rows, values: checked });
 }
 function decodeQualificationRequest(json: string, freezeValues: boolean): LearningRequest {
   requireValue(typeof json === "string" && json.length <= MAX_INFERENCE_BYTES && Buffer.byteLength(json) <= MAX_INFERENCE_BYTES, "NATIVE_FRAME_BOUND");
@@ -371,7 +371,7 @@ function decision(journal: DecisionJournal, permit: PlanPermit, game: GameSessio
     journal.featureVersion === FEATURE_VERSION && journal.enumerationVersion === ENUMERATION_VERSION, "DECISION_CONTEXT");
   const history = JSON.stringify(game.recipients[journal.side].observation), candidates = enumerateCandidates(history).candidates;
   const keys = candidates.map(candidate => JSON.stringify(candidate.actions)), features = encodeFeatures(history, candidates.map(candidate => JSON.stringify(candidate)));
-  const request: ScoreRequest = { version: "chess-coach.inference.v1", featureVersion: features.featureVersion, requestId: permit.permitId,
+  const request: ScoreRequest = { version: "chess-coach.inference.v2", featureVersion: features.featureVersion, requestId: permit.permitId,
     modelId: descriptor.modelId, rows: features.rows, values: Array.from(features.values) };
   requireValue(score && ackA && ackB && score.kind === "score" && ackA.kind === "acknowledge" && ackB.kind === "acknowledge" && score.logits !== null, "DECISION_NATIVE_MISSING");
   for (const exchange of [score, ackA, ackB]) {

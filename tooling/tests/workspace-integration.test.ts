@@ -96,7 +96,7 @@ test("product and ML commands coexist with pinned TypeScript and Bun types", () 
   }
   expect(manifest.devDependencies?.typescript).toBe("5.9.3");
   expect(manifest.devDependencies?.["@types/bun"]).toBe("1.4.0");
-  expect(manifest.scripts["ml:test"]).toBe("bun test packages/starchess-core/tests/native packages/contracts/tests packages/policy/tests packages/runtime/tests");
+  expect(manifest.scripts["ml:test"]).toBe("CHESS_COACH_REFERENCE_ROOT=\"${CHESS_COACH_REFERENCE_ROOT:-$PWD/.git/reference-worktrees/b4b24148}\" bun test packages/starchess-core/tests/native packages/contracts/tests packages/policy/tests packages/runtime/tests");
   const core = load<Manifest>("packages/starchess-core/package.json");
   expect(core.scripts.test).toBe("vitest run");
   expect(core.scripts["test:native"]).toBe("bun --no-env-file --no-install test ./tests/native");

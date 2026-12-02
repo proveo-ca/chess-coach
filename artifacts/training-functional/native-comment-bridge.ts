@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-export const NATIVE_MANIFEST_PATH = "_work/gpu-owner-recovery/runs/host-gpu-policy-record-correction-source-2/native-source-manifest.json";
-export const NATIVE_MANIFEST_SHA256 = "7e0aa13c178a77e01526d7fa02189c404c1ce3b44666914665cb9ca63a3521ec";
+export const NATIVE_MANIFEST_PATH = "_work/gpu-owner-recovery/runs/native-source-v2-features/native-source-manifest.json";
+export const NATIVE_MANIFEST_SHA256 = "b11dbb287d5cca10ee609c16babdae6dc16c2afa1aa6c864c99cd96713e9d6f2";
 export const SPEC_POINTER_DELTAS = [
   { path: "Cargo.toml", old: "# SPEC: _spec/architecture.puml", current: "# SPEC: _spec/ml-runtime-architecture.puml" },
   { path: "crates/learning/Cargo.toml", old: "# SPEC: _spec/architecture.puml", current: "# SPEC: _spec/ml-runtime-architecture.puml" },

@@ -1,10 +1,11 @@
 // SPEC: _spec/ladder-runtime.puml
 import { createHash } from "node:crypto";
 import { decodeObservation, decodeScoreResponse, encodeScoreRequest } from "@chess-coach/contracts";
-import type { ScoreRequest } from "@chess-coach/contracts";
+import type { Candidate, ScoreRequest } from "@chess-coach/contracts";
 import { encodeFeatures, enumerateCandidates } from "@chess-coach/policy";
 import { selectedIndex } from "../policy-session";
 import type { FrozenScorePort } from "../policy-session";
+import { injectedCandidateRow } from "./candidate-row";
 import { planKey } from "./coverage";
 import { LadderTimeoutError } from "./drivers";
 import type { LadderPlan, LadderRecipientContext, LadderSideDriver } from "./drivers";
@@ -43,15 +44,27 @@ export function mlScript(scriptId: string, options: MlScriptOptions): {
       const observation = decodeObservation(ctx.observationJson);
       if (observation.side !== ctx.side) throw new Error(`Ml script: SIDE ${observation.side}`);
 
-      const candidates = enumerateCandidates(ctx.observationJson).candidates;
-      const keys = candidates.map((candidate) => planKey(candidate.actions));
+      const enumerated = enumerateCandidates(ctx.observationJson).candidates;
+      const keys = enumerated.map((candidate) => planKey(candidate.actions));
+      let candidates: readonly Candidate[] = enumerated;
+      let injectedCount: 0 | 1 = 0;
+      if (ctx.injectedActions !== undefined) {
+        const injected = injectedCandidateRow(ctx.injectedActions, ctx.side);
+        if (injected === null) throw new Error("Ml script: INJECTED_ROW");
+        if (!keys.includes(injected.key)) {
+          const candidate: Candidate = { version: "chess-coach.candidate.v1", actions: [...injected.actions] };
+          candidates = [...enumerated, candidate];
+          keys.push(injected.key);
+          injectedCount = 1;
+        }
+      }
       const features = encodeFeatures(
         ctx.observationJson,
         candidates.map((candidate) => JSON.stringify(candidate)),
       );
       const observationDigest = createHash("sha256").update(ctx.observationJson).digest("hex");
       const request: ScoreRequest = {
-        version: "chess-coach.inference.v1",
+        version: "chess-coach.inference.v2",
         featureVersion: features.featureVersion,
         requestId: `ml:${ctx.side}:${observationDigest.slice(0, 16)}`,
         modelId,
@@ -79,7 +92,7 @@ export function mlScript(scriptId: string, options: MlScriptOptions): {
       const response = decodeScoreResponse(raw.json, request);
       const uniform = mode === "sample" ? ctx.rng() : null;
       const index = selectedIndex(response.logits, keys, mode, uniform);
-      return { actions: candidates[index]!.actions };
+      return { actions: candidates[index]!.actions, injectedCount };
     },
   };
 }

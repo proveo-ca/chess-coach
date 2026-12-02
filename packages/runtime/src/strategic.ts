@@ -52,7 +52,7 @@ export class StrategicDriver {
   private checkTime(deadline: bigint): void { if (this.clockNs() >= deadline) throw new Error("Strategic: DEADLINE"); }
   private fold(result: unknown, snapshot: ScFenSnapshot): void {
     const witness = this.api.witnessFromEndTurn(structuredClone(result));
-    this.memory = { kvs: this.api.updateKvsForSnap(this.memory.kvs, structuredClone(snapshot)),
+    this.memory = { kvs: this.api.updateKvsForSnap(this.memory.kvs, structuredClone(snapshot), structuredClone(witness)),
       ccIntel: this.api.updateCcIntelForSnap(this.memory.ccIntel, structuredClone(snapshot)),
       runner: this.api.updateRunnersForSnap(this.memory.runner, structuredClone(snapshot), structuredClone(witness)),
       attacker: this.api.updateAttackersForSnap(this.memory.attacker, structuredClone(snapshot), structuredClone(witness)) };

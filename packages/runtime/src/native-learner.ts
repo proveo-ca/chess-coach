@@ -79,7 +79,7 @@ export class NativeLearner implements FrozenScorePort {
   async accumulate(accepted: AckedDecision): Promise<void> {
     if (this.phase !== "active" || accepted.journal.mode !== "sample" || accepted.journal.modelId !== this.modelId ||
       createHash("sha256").update(JSON.stringify(accepted.journal)).digest("hex") !== accepted.digest) return this.abort(new Error("Native learner: ACK_BINDING"));
-    const request: ScoreRequest = { version: "chess-coach.inference.v1", featureVersion: accepted.features.featureVersion,
+    const request: ScoreRequest = { version: "chess-coach.inference.v2", featureVersion: accepted.features.featureVersion,
       requestId: accepted.journal.permitId, modelId: this.modelId, rows: accepted.features.rows, values: Array.from(accepted.features.values) };
     try { encodeScoreRequest(request); }
     catch (error) { return this.abort(error); }

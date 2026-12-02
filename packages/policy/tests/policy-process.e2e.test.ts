@@ -25,7 +25,7 @@ test("TypeScript JSON crosses the native Burn process boundary", () => {
     expect(generated.candidates.length).toBeGreaterThan(1);
     const features = encodeFeatures(observationJson, generated.candidates.slice(0, 8).map(candidate => JSON.stringify(candidate)));
     const input: ScoreRequest = {
-      version: "chess-coach.inference.v1", requestId: "typescript-e2e",
+      version: "chess-coach.inference.v2", requestId: "typescript-e2e",
       featureVersion: features.featureVersion,
       modelId: createHash("sha256").update(native.stdout).digest("hex"),
       rows: features.rows, values: Array.from(features.values),

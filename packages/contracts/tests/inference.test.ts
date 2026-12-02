@@ -5,7 +5,7 @@ import type { ScoreRequest } from "../src";
 import layout from "../../../schemas/feature-layout.json";
 
 const request = (): ScoreRequest => ({
-  version: "chess-coach.inference.v1", featureVersion: layout.version, requestId: "fixture-1", modelId: "a".repeat(64), rows: 1, values: Array(layout.dimension).fill(0),
+  version: "chess-coach.inference.v2", featureVersion: layout.version, requestId: "fixture-1", modelId: "a".repeat(64), rows: 1, values: Array(layout.dimension).fill(0),
 });
 
 describe("numeric inference contract", () => {
@@ -16,7 +16,7 @@ describe("numeric inference contract", () => {
     expect(output.values.slice(1, 3)).toEqual([Number.MIN_VALUE, 1 / 3]);
   });
 
-  test.each([0, 513])("rejects row count %i", rows => {
+  test.each([0, 514])("rejects row count %i", rows => {
     expect(() => encodeScoreRequest({ ...request(), rows })).toThrow();
   });
 
@@ -32,7 +32,7 @@ describe("numeric inference contract", () => {
   });
 
   test("accepts maximum candidate count", () => {
-    expect(JSON.parse(encodeScoreRequest({ ...request(), rows: 512, values: Array(512 * layout.dimension).fill(0) })).rows).toBe(512);
+    expect(JSON.parse(encodeScoreRequest({ ...request(), rows: 513, values: Array(513 * layout.dimension).fill(0) })).rows).toBe(513);
   });
 
   test("requires response identities and row count to match", () => {

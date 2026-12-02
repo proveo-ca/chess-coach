@@ -7,6 +7,7 @@ import {
   seedRunnerMemory,
 } from "@chess-coach/starchess-core";
 import { initializeGame, openGame } from "../../contracts/src/game-session";
+import { enumerateCandidates } from "@chess-coach/policy";
 import {
   actionKey,
   buildCoverageCorpus,
@@ -15,6 +16,7 @@ import {
   planKey,
   type PlanAction,
 } from "../src/ladder/coverage";
+import { strategicDriver } from "../src/ladder/strategic-script";
 
 test("plan keys are field-order independent (the false-zero trap)", () => {
   const coreLiteral = {
@@ -114,5 +116,54 @@ test("buildCoverageCorpus harvests real strategic positions and reports them", a
   for (const position of positions) {
     expect(typeof position.observationJson).toBe("string");
     expect(JSON.parse(position.observationJson)).toHaveProperty("cells");
+    expect(typeof position.committedKey).toBe("string");
+    // v2 injection contract: every committed strategic plan canonicalizes
+    // into a strict, key-preserving candidate row.
+    expect(position.committedInjectable).toBe(true);
   }
+  // Every committed plan becomes choosable under injection by construction.
+  expect(report.committed.plans).toBe(4);
+  expect(report.committed.exactWithInjection).toBe(4);
+  expect(report.committed.exactPresent).toBeLessThanOrEqual(4);
+  expect(report.committed.injectableRows).toBe(4);
+}, 30_000);
+
+test("committed coverage separates the enumerated shortfall from the injection closure", async () => {
+  const opened = openGame(initializeGame());
+  const side = "w" as const;
+  const observationJson = JSON.stringify(opened.session.recipients[side].observation);
+  const enumerated = enumerateCandidates(observationJson).candidates;
+  const base = {
+    snapshot: structuredClone(opened.session.snapshot),
+    side,
+    observationJson,
+    strategicCtx: {
+      color: side,
+      storedFor: (color: "w" | "b") => opened.session.bank[color],
+      kvs: seedKvsForOpening(opened.session.snapshot).perSide[side],
+      ccIntel: seedCcIntelForOpening().perSide[side],
+      runnerMemory: seedRunnerMemory().perSide[side],
+      attackerMemory: seedAttackerMemory().perSide[side],
+    },
+  };
+  if (strategicDriver.kind !== "snapshot") throw new Error("fixture: teacher driver kind");
+  const teacher = await strategicDriver.plan(structuredClone(opened.session.snapshot), {
+    side,
+    storedFor: opened.session.bank.w,
+    bank: opened.session.bank,
+    kvs: base.strategicCtx.kvs,
+    ccIntel: base.strategicCtx.ccIntel,
+    runnerMemory: base.strategicCtx.runnerMemory,
+    attackerMemory: base.strategicCtx.attackerMemory,
+    movetimeMs: 0,
+    rng: () => 0.5,
+  });
+  // The measured gap pin: the strategic opening plan is beyond the cut.
+  expect(enumerated.map((candidate) => planKey(candidate.actions))).not.toContain(planKey(teacher.actions));
+  const covered = planKey(enumerated[0]!.actions);
+  const report = coverageProbe([
+    { ...base, committedKey: planKey(teacher.actions) },
+    { ...base, committedKey: covered },
+  ]);
+  expect(report.committed).toEqual({ plans: 2, exactPresent: 1, exactWithInjection: 2, injectableRows: 0 });
 }, 30_000);

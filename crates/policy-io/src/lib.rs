@@ -63,8 +63,8 @@ impl ModelConfig {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub enum RequestVersion {
-    #[serde(rename = "chess-coach.inference.v1")]
-    V1,
+    #[serde(rename = "chess-coach.inference.v2")]
+    V2,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -157,7 +157,7 @@ impl FrozenPolicy {
             return Err(invalid("Policy produced a nonfinite logit"));
         }
         Ok(ScoreResponse {
-            version: RequestVersion::V1,
+            version: RequestVersion::V2,
             feature_version: FeatureVersion::V2,
             request_id: request.request_id,
             model_id: self.model_id.clone(),

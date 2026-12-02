@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use burn::module::Module;
 use burn::optim::{GradientsParams, SgdConfig};
 use burn::tensor::{Device, FloatDType, Tensor, TensorData};
-use chess_coach_learning::{FEATURES, FeatureBatch, HIDDEN_UNITS, PolicyModel};
+use chess_coach_learning::{FEATURES, FeatureBatch, HIDDEN_UNITS, MAX_INFERENCE_ROWS, PolicyModel};
 use chess_coach_policy_io::{
     FeatureVersion, FrozenPolicy, MAX_MESSAGE_BYTES, MAX_RECORD_BYTES, ModelConfig, RequestVersion,
     ScoreRequest, ScoreResponse,
@@ -94,7 +94,7 @@ fn rejects_nonfinite_record_parameters_and_output_overflow() {
 
 fn request(model_id: &str) -> ScoreRequest {
     ScoreRequest {
-        version: RequestVersion::V1,
+        version: RequestVersion::V2,
         feature_version: FeatureVersion::V2,
         request_id: "fixture-1".into(),
         model_id: model_id.into(),
@@ -197,10 +197,10 @@ fn rejects_oversize_unknown_fields_versions_and_trailing_messages() {
 fn accepts_the_maximum_candidate_count() {
     let policy = frozen(&native_record(), device()).unwrap();
     let mut input = request(policy.model_id());
-    input.rows = 512;
-    input.values = vec![0.0; 512 * FEATURES];
+    input.rows = MAX_INFERENCE_ROWS;
+    input.values = vec![0.0; MAX_INFERENCE_ROWS * FEATURES];
     let result = policy.score(input).unwrap();
-    assert_eq!(result.logits.len(), 512);
+    assert_eq!(result.logits.len(), MAX_INFERENCE_ROWS);
     assert!(
         result
             .logits

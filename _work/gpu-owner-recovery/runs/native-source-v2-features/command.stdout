@@ -1,0 +1,4 @@
+native-source-v2-features: regenerated at observation-v2 + inference-v2 sources
+members=65 deltaMembers=6
+manifestSha256=b11dbb287d5cca10ee609c16babdae6dc16c2afa1aa6c864c99cd96713e9d6f2
+changedFromCorrectionRun2=crates/gpu-owner/src/wire.rs,crates/gpu-owner/tests/wire.rs,crates/learning/src/batch.rs,crates/learning/src/lib.rs,crates/learning/tests/finite_difference.rs,crates/learning/tests/model.rs,crates/policy-io/src/channel.rs,crates/policy-io/src/lib.rs,crates/policy-io/tests/channel.rs,crates/policy-io/tests/gpu.rs,crates/policy-io/tests/initialize.rs,crates/policy-io/tests/score.rs,schemas/feature-layout.json,tooling/runtime/qualification.ts

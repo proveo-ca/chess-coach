@@ -14,6 +14,8 @@ export const ladderDecisionShape = z.strictObject({
   side: z.enum(["w", "b"]),
   observationDigest: digest,
   enumeratedCount: z.int().min(1).max(512),
+  /** v2 action-space injection: injected rows the ML seat appended this window. */
+  injectedCount: z.int().min(0).max(1).optional(),
   enumeratedKeysDigest: digest,
   learnerKey: z.string().min(2).max(4096).nullable(),
   learnerFamily: z.string().min(1).max(256).nullable(),
@@ -74,6 +76,8 @@ export const ladderGameShape = z
       modelId: z.string().min(1).max(64),
       scorerKind: z.enum(["none", "synthetic", "native"]),
       policyMode: z.enum(["argmax", "sample"]),
+      /** v2 action-space policy of this record's ML seats. Absent on frozen v1 records. */
+      actionSet: z.enum(["enumerated", "enumerated+injected"]).optional(),
     }),
     integrity: z.strictObject({
       historyCount: z.int().min(0).max(91),

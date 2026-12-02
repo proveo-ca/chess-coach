@@ -46,7 +46,7 @@ See [readiness.md](readiness.md) and [learning-runtime.md](learning-runtime.md).
 The full policy transaction fixture retains all 512 candidates and uses an explicit 15-second test-harness limit for child planning plus independent owner reconstruction.
 This test-harness bound does not change either original 10-second planning permit.
 Transaction negatives use smaller valid zero-resource observations with the same real enumerator/encoder and schema assertions.
-Development profiling attributed most reconstruction time to repeated validation of the 1,162,752-number inference request, not enumeration.
+Development profiling (on the retired 512×2271 v1 wire) attributed most reconstruction time to repeated validation of the 1,162,752-number inference request, not enumeration; the current full-candidate v2 request is 1,361,920 numbers.
 No runtime-fit or qualified timing result follows from this profile or the synthetic clocks.
 
 `packages/runtime/tests/fixtures/rng-reference.json` freezes all 20 roots and 256-draw fingerprints per root from the pinned reference `mulberry32` export.

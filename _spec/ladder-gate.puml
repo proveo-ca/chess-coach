@@ -4,6 +4,7 @@
 ' covers: packages/runtime/src/ladder/rating.ts
 ' covers: packages/runtime/src/ladder/gate.ts
 ' covers: packages/runtime/src/ladder/coverage.ts
+' covers: packages/runtime/src/ladder/plan-key.ts
 ' covers: packages/runtime/src/ladder/decisions.ts
 ' covers: packages/runtime/src/ladder/cli.ts
 ' covers: packages/runtime/src/ladder/index.ts
@@ -21,8 +22,8 @@ database "ladder records" as REC <<db>>
 component "Bradley–Terry fit\ndraws = ½ · virtual prior keeps a 2–0 sweep finite" as BT <<app>>
 component "paired-unit bootstrap\nfixed-seed CI · canonical unit order\nsame records in any input order ⇒ same interval" as BOOT <<app>>
 component "gate / agreementGate\npredeclared bar + config digest" as GATE <<app>>
-component "coverage probe\nstrategic ranked list vs ML action set" as COV <<app>>
-component "decisions log\nlearner input digest · shadow teacher plan\nteacher rank = live coverage rate" as DEC <<app>>
+component "coverage probe\nstrategic ranked list vs ML action set\ncommitted-plan rollup: enumerated-exact\nvs closed by the injected row" as COV <<app>>
+component "decisions log\nlearner input digest · shadow teacher plan\nteacher rank = live coverage rate\ninjectedCount = v2 action-set provenance" as DEC <<app>>
 component "ladder CLI\nreceipts · exit codes\n0/1/2 verdict · 3 usage" as CLI <<app>>
 
 REC ARROW_MAIN BT : finished games only
@@ -62,5 +63,12 @@ note bottom of COV
   closure is consumed after the game ends, and
   reading session.bank then would price the
   teacher with the end-of-game bank.
+  The v2 committed rollup is a receipt:
+  exactWithInjection is total by construction
+  (the injected row is the committed plan
+  itself), injectableRows proves every
+  harvested committed plan forms a strict,
+  key-preserving row, and exactPresent is the
+  enumerated-only shortfall it closes.
 end note
 @enduml

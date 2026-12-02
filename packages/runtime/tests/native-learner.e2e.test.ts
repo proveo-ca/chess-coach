@@ -50,7 +50,7 @@ test("synthetic policy ACK crosses the fixed Burn process, accumulates once and 
     writeFileSync(`${env.root}/proposed.bpk`, Uint8Array.from(proposal.record), { mode: 0o600, flag: "wx" });
     writeFileSync(`${env.root}/proposed.json`, JSON.stringify(proposal.config), { mode: 0o600, flag: "wx" });
     await env.learner.close();
-    const request = { version: "chess-coach.inference.v1" as const, featureVersion: accepted.features.featureVersion, requestId: "reload",
+    const request = { version: "chess-coach.inference.v2" as const, featureVersion: accepted.features.featureVersion, requestId: "reload",
       modelId: proposal.config.recordSha256, rows: accepted.features.rows, values: Array.from(accepted.features.values) };
     const scored = Bun.spawnSync([`${env.base}policy-score`, `${env.root}/proposed.json`, `${env.root}/proposed.bpk`], {
       env: { RAYON_NUM_THREADS: "2" }, stdin: Buffer.from(encodeScoreRequest(request)), stdout: "pipe", stderr: "pipe", timeout: 10_000 });
@@ -70,7 +70,7 @@ test("empty synthetic completion emits no record and native identity failure can
   const wrong = setup();
   try {
     await wrong.learner.begin(0);
-    const request = { version: "chess-coach.inference.v1" as const, featureVersion: FEATURE_VERSION, requestId: "wrong", modelId: "0".repeat(64), rows: 1, values: Array(FEATURES).fill(0) };
+    const request = { version: "chess-coach.inference.v2" as const, featureVersion: FEATURE_VERSION, requestId: "wrong", modelId: "0".repeat(64), rows: 1, values: Array(FEATURES).fill(0) };
     await expect(wrong.learner.score(encodeScoreRequest(request))).rejects.toThrow();
     await expect(wrong.learner.propose(1)).rejects.toThrow("FINISH_PHASE");
   } finally { await wrong.port.terminate(new Error("synthetic fixture cleanup")); }

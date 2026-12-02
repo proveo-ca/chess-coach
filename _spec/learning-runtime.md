@@ -13,7 +13,7 @@ After a candidate decision receives its trusted ACK, differentiate its negative 
 Accumulate those framework-owned parameter gradients without averaging.
 Do not retain all candidate feature tensors or backward graphs across decisions.
 Retain bounded compact ACK journals and one model-sized gradient set.
-The model has 72,736 trainable F64 coordinates: 72,672 hidden weights, 32 hidden biases and 32 output weights.
+The model has 85,184 trainable F64 coordinates: 85,120 hidden weights, 32 hidden biases and 32 output weights.
 This is a tensor-coordinate count, not a measured memory/fit claim.
 
 At eligible completion, multiply the accumulated negative-log-probability gradient by the frozen advantage.
@@ -39,15 +39,15 @@ gFD = (L(theta + eps*e_i) - L(theta - eps*e_i)) / (2*eps)
 abs(gBurn - gFD) <= atol + rtol * max(abs(gBurn), abs(gFD))
 ```
 
-For each active/inactive ReLU fixture, check exactly 2,335 distinct parameter coordinates:
+For each active/inactive ReLU fixture, check exactly 2,724 distinct parameter coordinates:
 
-- For every input `i=0..2270`, hidden weight `[i, i mod 32]`.
+- For every input `i=0..2659`, hidden weight `[i, i mod 32]`.
 - Every hidden bias `j=0..31`.
 - Every output weight `[j,0]`, `j=0..31`.
 
 Use nonzero fixture weights and dense, candidate-distinct inputs.
 Keep the active/inactive fixtures away from the ReLU nondifferentiable zero boundary.
-Cover all input coordinates and hidden/output channels without claiming all 72,736 parameters received coordinate-wise checks.
+Cover all input coordinates and hidden/output channels without claiming all 85,184 parameters received coordinate-wise checks.
 Add separate extrema, single-candidate, zero-advantage, empty, bound, failure and native-record reload fixtures.
 Compare accumulated updates with the existing whole-episode Burn objective.
 

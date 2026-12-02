@@ -94,6 +94,7 @@
         "packages/runtime/src/ladder/rating.ts",
         "packages/runtime/src/ladder/gate.ts",
         "packages/runtime/src/ladder/coverage.ts",
+        "packages/runtime/src/ladder/plan-key.ts",
         "packages/runtime/src/ladder/decisions.ts",
         "packages/runtime/src/ladder/cli.ts",
         "packages/runtime/src/ladder/index.ts",

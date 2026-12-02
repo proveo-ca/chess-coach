@@ -32,8 +32,8 @@ Hardware and runtime qualification retain their separately recorded scope; this 
 | `packages/starchess-core` | Canonical StarChess geometry and B/C/F physics; distinct product/native admission; optional per-game effects | Product root preserves SCFEN, SAN, replay, AI and helpers; all 153 source files stay unchanged during this layout task |
 | `packages/starchess-core/tests/native` | Retained Bun native admission, physics and journal regressions | All 37 files retained; seven fixture bytes/modes preserved; fresh layout Bun checks passed |
 | `packages/contracts` | Recipient-local observations, economic data ownership and deterministic source replay | Standard journal/batch/observation schemas, continuing producer, explicit banks/receipts, atomic BOTH data successors and replay implemented |
-| `packages/policy` | Recipient-local candidate enumeration and observation/action encoding | New bounded enumerator and 2,271-coordinate encoder implemented |
-| `crates/learning` | Burn model, episodic objective, gradients, optimizers and native model records | Standard 2271->32->1 MLP; synthetic tests pass |
+| `packages/policy` | Recipient-local candidate enumeration and observation/action encoding | New bounded enumerator and 2,660-coordinate encoder implemented |
+| `crates/learning` | Burn model, episodic objective, gradients, optimizers and native model records | Standard 2660->32->1 MLP; synthetic tests pass |
 | `crates/policy-io` | Frozen native-checkpoint scoring through standard JSON/Serde process I/O | Native and cross-language synthetic e2e verified with actual versioned encoding |
 | `packages/runtime` | Match orchestration, bounded policy sessions, frozen scoring and learner coordination | Runtime code and synthetic e2e fixtures exist; actual game-corpus qualification and production training remain unestablished |
 | `apps/chess`, `apps/starchess` | Existing game/coaching interactions and platform entrypoints | Applications coexist with the ML packages; product policy integration remains pending |
@@ -46,7 +46,7 @@ The target instruments actual mutations through optional per-game `ResolutionEff
 
 ## Model contract
 
-- 2,271 input coordinates, `f64`, 1–512 candidate rows.
+- 2,660 input coordinates, `f64`, 1–513 candidate rows.
 - Finite input values with absolute value at most 1,000,000.
 - Seeded standard hidden initialization and a zero, bias-free output head in a Burn Linear -> ReLU -> Linear model.
 - Burn owns module parameters, differentiation, optimizer updates and record encoding.
@@ -74,7 +74,7 @@ The operator selected a small Burn MLP because a plain linear scorer of concaten
 
 The operator separately approved replacing legacy candidate-selection quotas with a new bounded deterministic enumerator. `chess-coach.enumeration.v1` uses depth-cyclic FIFO expansion and per-prefix round-robin action generators, retaining pass, at most four actions, 512 candidates and 4,096 attempted extensions. This explicitly changes selection coverage without changing game legality. See [candidate-generation.md](candidate-generation.md).
 
-The operator selected a new TypeScript/Zod causal-event journal rather than preserving old engine-provenance companion shapes. Preserve stable identities, action references, deployment dispositions, causal recipient visibility and `v1` state/journal identities through consolidation. Continuing side-local projection retains paid basis, explicit banks, target-only native consumption and causal casualty-memory ordering. Source-bound replay recomputes both recipients without a bespoke authorization registry. `packages/contracts`' `GameSession` remains the mineral-bank, paid-receipt and recipient-projection owner. Its approved target calls `starchess-core/causal-producer` begin/end wrappers around the same kernel as the product. Policy keeps recipient-local candidates and 2,271 features; Rust scoring and learning remain unchanged. See [causal-journal.md](causal-journal.md), [recipient-production.md](recipient-production.md), [provenance.md](provenance.md) and [resolution-primitives.md](resolution-primitives.md). Independent reference qualification remains separate.
+The operator selected a new TypeScript/Zod causal-event journal rather than preserving old engine-provenance companion shapes. Preserve stable identities, action references, deployment dispositions, causal recipient visibility and `v1` state/journal identities through consolidation. Continuing side-local projection retains paid basis, explicit banks, target-only native consumption and causal casualty-memory ordering. Source-bound replay recomputes both recipients without a bespoke authorization registry. `packages/contracts`' `GameSession` remains the mineral-bank, paid-receipt and recipient-projection owner. Its approved target calls `starchess-core/causal-producer` begin/end wrappers around the same kernel as the product. Policy keeps recipient-local candidates and 2,660 features; Rust scoring and learning remain unchanged. See [causal-journal.md](causal-journal.md), [recipient-production.md](recipient-production.md), [provenance.md](provenance.md) and [resolution-primitives.md](resolution-primitives.md). Independent reference qualification remains separate.
 
 This consolidation does not rerun or extend GPU qualification. Keep GPU mains disabled, masters 101–105, the v1 master-101 ordinal-0 identity, F64/C12, epsilon `1e-6`, absolute tolerance `1e-8`, relative tolerance `1e-5`, all 4,670 coordinates and the frozen Source23/seal6-derived records unchanged. No source/test pass establishes game-data training readiness or authorizes native execution, training or publication.
 

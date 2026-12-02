@@ -112,7 +112,8 @@ describe("new recipient-local feature contract", () => {
   test("bounds rows, rejects malformed candidates and returns caller-owned buffers", () => {
     const json = JSON.stringify(fixture());
     expect(() => encodeFeatures(json, [])).toThrow();
-    expect(() => encodeFeatures(json, Array(513).fill(candidate()))).toThrow();
+    // v2 action space: 512 enumerated rows plus one injected row; 514 is the rejection bound.
+    expect(() => encodeFeatures(json, Array(514).fill(candidate()))).toThrow();
     expect(() => encodeFeatures(json, [candidate([move("b")])])).toThrow();
     expect(() => encodeFeatures(json, [candidate([move(), move()])])).toThrow();
     expect(() => encodeFeatures(json, [candidate(Array(5).fill(move()))])).toThrow();
@@ -123,6 +124,6 @@ describe("new recipient-local feature contract", () => {
     const second = encodeFeatures(json, [candidate()]);
     first.values[0] = 99;
     expect(second.values[0]).not.toBe(99);
-    expect(encodeFeatures(json, Array(512).fill(candidate())).values).toHaveLength(512 * FEATURES);
+    expect(encodeFeatures(json, Array(513).fill(candidate())).values).toHaveLength(513 * FEATURES);
   });
 });

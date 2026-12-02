@@ -225,3 +225,92 @@ test("the hash scorer plays a deterministic window without crashes", async () =>
   expect(first.perSide.w.rejections).toBe(0);
   expect(deterministicCore(second)).toEqual(deterministicCore(first));
 }, 30_000);
+
+test("an injected teacher plan becomes the 513th row and argmax can choose it", async () => {
+  const { observationJson, opened } = await canonicalObservation();
+  const enumerated = enumerateCandidates(observationJson);
+  if (strategicDriver.kind !== "snapshot") throw new Error("fixture: teacher driver kind");
+  const teacher = await strategicDriver.plan(structuredClone(opened.session.snapshot), {
+    side: "w",
+    storedFor: opened.session.bank.w,
+    bank: opened.session.bank,
+    kvs: seedKvsForOpening(opened.session.snapshot).perSide.w,
+    ccIntel: seedCcIntelForOpening().perSide.w,
+    runnerMemory: seedRunnerMemory().perSide.w,
+    attackerMemory: seedAttackerMemory().perSide.w,
+    movetimeMs: 0,
+    rng: () => 0.5,
+  });
+  // The measured gap pin: this plan is beyond the capacity cut.
+  expect(enumerated.candidates.map((candidate) => planKey(candidate.actions))).not.toContain(planKey(teacher.actions));
+  const captured: number[] = [];
+  const port = portFromScorerFn((request) => {
+    captured.push(request.rows);
+    return Array.from({ length: request.rows }, (_, index) => (index === request.rows - 1 ? 1 : -1));
+  });
+  const driver = mlScript("a-ml", { port, modelId: MODEL_ID });
+  const plan = await driver.plan({
+    side: "w",
+    observationJson,
+    budgetMs: 10_000,
+    clockNs: () => 0n,
+    rng: () => 0.5,
+    injectedActions: teacher.actions,
+  });
+  expect(plan.injectedCount).toBe(1);
+  expect(captured).toEqual([513]);
+  expect(planKey(plan.actions)).toBe(planKey(teacher.actions));
+}, 30_000);
+
+test("an injected plan already covered by the enumeration adds no row", async () => {
+  const observationJson = zeroResourceObservation();
+  const candidates = enumerateCandidates(observationJson).candidates;
+  const covered = candidates[3]!.actions;
+  const captured: number[] = [];
+  const port = portFromScorerFn((request) => {
+    captured.push(request.rows);
+    return Array.from({ length: request.rows }, () => 0);
+  });
+  const driver = mlScript("a-ml", { port, modelId: MODEL_ID });
+  const plan = await driver.plan({
+    side: "w",
+    observationJson,
+    budgetMs: 10_000,
+    clockNs: () => 0n,
+    rng: () => 0.5,
+    injectedActions: covered,
+  });
+  expect(plan.injectedCount).toBe(0);
+  expect(captured).toEqual([candidates.length]);
+}, 30_000);
+
+test("the runner hoists the teacher probe, injects the seat and stamps the record", async () => {
+  // Favoring the last row selects the injected teacher plan — the only case
+  // where an extra row exists. Receipt artifacts/ladder/debug-injection-window0.stdout
+  // pins this window: capacity-stopped enumeration (512), teacher plan absent,
+  // agreement reached through the injected row.
+  const port = portFromScorerFn((request) =>
+    Array.from({ length: request.rows }, (_, index) => (index === request.rows - 1 ? 1 : -1)),
+  );
+  const config: LadderRunnerConfig = {
+    scripts: { "a-ml": mlScript("a-ml", { port, modelId: MODEL_ID }), "b-pass": passDriver("b-pass") },
+    maxWindows: 1,
+    probeTeacherOn: ["a-ml"],
+    injectTeacherOn: ["a-ml"],
+  };
+  const record = await runLadderGame(oneUnit("a-ml", "b-pass"), 0, config);
+  expect(record.provenance.actionSet).toBe("enumerated+injected");
+  const decision = record.decisions.find((entry) => entry.side === "w");
+  expect(decision).toBeDefined();
+  expect(decision!.enumeratedCount).toBe(512);
+  expect(decision!.injectedCount).toBe(1);
+  expect(decision!.teacherRank).toBeNull();
+  expect(decision!.exactAgreement).toBe(true);
+  expect(decision!.learnerKey).toBe(decision!.teacherKey);
+  // The control run without injection stays enumerated-only.
+  const control = await runLadderGame(oneUnit("a-ml", "b-pass"), 0, { ...config, injectTeacherOn: [] });
+  expect(control.provenance.actionSet).toBe("enumerated");
+  const controlDecision = control.decisions.find((entry) => entry.side === "w");
+  expect(controlDecision!.injectedCount).toBe(0);
+  expect(controlDecision!.exactAgreement).toBe(false);
+}, 60_000);

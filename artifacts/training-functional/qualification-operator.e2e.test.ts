@@ -91,7 +91,7 @@ function worker() {
     createFactory: (_corpus, _strategic, layout, tap) => { factoryCalls++; expect(layout).toBeUndefined(); observer = tap; return { create }; },
     createCoordinator: (root, bindings) => { coordinatorCalls++; expect(root).toBe("/state/run"); expect(Object.keys(bindings).sort()).toEqual([...BINDING_ROLES].sort()); return coordinator; },
     observeR4: async input => { sequence.push("r4"); observed = input; expect(input.coordinator).toBe(coordinator); expect(input.createOwned).toBe(create);
-      expect(input.initialRecord.config).toEqual({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v1", inputFeatures: 2271, hiddenUnits: 32, recordSha256: sha(Uint8Array.from([0, 255, 0, 7])) });
+      expect(input.initialRecord.config).toEqual({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v2", inputFeatures: 2660, hiddenUnits: 32, recordSha256: sha(Uint8Array.from([0, 255, 0, 7])) });
       observer!({ kind: "reply", attemptId: "r4-m101-a0000", channel: "a", json: '{"result":{"kind":"scored","logits":[0]}}', receivedNs: 23n });
       await input.coordinator.close(); return r4; },
     readback: root => { expect(root).toBe("/state/run"); expect(closeCalls).toBe(1); sequence.push("readback"); return {} as ReturnType<WorkerIO["readback"]>; },
@@ -351,8 +351,8 @@ test("MOCK one-GiB trace bounds count serialized UTF-8 bigint and NDJSON framing
   const serialized = Buffer.from(JSON.stringify({ ...event, receivedNs: String(event.receivedNs) }) + "\n"), trace = createQualificationTrace({ events: 800, bytes: serialized.byteLength * 2 });
   expect(trace.observe(event)).toBeUndefined(); trace.observe(event); expect(trace.bytes()).toBe(serialized.byteLength * 2); expect(() => trace.observe(event)).toThrow("TRACE_BOUND"); expect(trace.events).toHaveLength(2);
   const prefix = createQualificationTrace({ events: 800, bytes: serialized.byteLength * 2 - 1 }); prefix.observe(event); expect(() => prefix.observe(event)).toThrow("TRACE_BOUND"); expect(prefix.events).toHaveLength(1); expect(prefix.bytes()).toBe(serialized.byteLength);
-  expect(QUALIFICATION_LIMITS.nativeBytes).toBe(1024 ** 3); expect(QUALIFICATION_LIMITS.nativeEvents).toBe(800); expect(512 * 2271 * 2 * 3 * 64).toBeGreaterThan(256 * 1048576);
-  expect(512 * 2271 * 2 * 3 * 64).toBeLessThan(QUALIFICATION_LIMITS.nativeBytes); expect(createQualificationTrace({ events: 800, bytes: 1024 ** 3 }).events).toHaveLength(0);
+  expect(QUALIFICATION_LIMITS.nativeBytes).toBe(1024 ** 3); expect(QUALIFICATION_LIMITS.nativeEvents).toBe(800); expect(513 * 2660 * 2 * 3 * 64).toBeGreaterThan(256 * 1048576);
+  expect(513 * 2660 * 2 * 3 * 64).toBeLessThan(QUALIFICATION_LIMITS.nativeBytes); expect(createQualificationTrace({ events: 800, bytes: 1024 ** 3 }).events).toHaveLength(0);
   expect(() => createQualificationTrace({ events: 800, bytes: 1024 ** 3 + 1 })).toThrow("TRACE_LIMIT");
 });
 test("MOCK overflow streams only the retained native prefix and reports incomplete evidence without readiness", async () => {

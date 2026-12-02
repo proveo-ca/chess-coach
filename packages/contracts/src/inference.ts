@@ -3,16 +3,18 @@ import { z } from "zod";
 import layout from "../../../schemas/feature-layout.json";
 
 export const MAX_INFERENCE_BYTES = 8 * 1024 * 1024;
-const version = z.literal("chess-coach.inference.v1");
+/** v2: one injected teacher-plan row may join the 512 enumerated candidates. */
+export const MAX_INFERENCE_ROWS = 513;
+const version = z.literal("chess-coach.inference.v2");
 const featureVersion = z.literal(layout.version);
 const requestId = z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/);
 const modelId = z.string().regex(/^[a-f0-9]{64}$/);
 const request = z.strictObject({
   version, featureVersion, requestId, modelId,
-  rows: z.int().min(1).max(512),
-  values: z.array(z.number().min(-1_000_000).max(1_000_000)).min(layout.dimension).max(512 * layout.dimension).readonly(),
+  rows: z.int().min(1).max(MAX_INFERENCE_ROWS),
+  values: z.array(z.number().min(-1_000_000).max(1_000_000)).min(layout.dimension).max(MAX_INFERENCE_ROWS * layout.dimension).readonly(),
 }).readonly().refine(value => value.values.length === value.rows * layout.dimension, { message: "Feature dimension mismatch" });
-const response = z.strictObject({ version, featureVersion, requestId, modelId, logits: z.array(z.number()).min(1).max(512).readonly() }).readonly();
+const response = z.strictObject({ version, featureVersion, requestId, modelId, logits: z.array(z.number()).min(1).max(MAX_INFERENCE_ROWS).readonly() }).readonly();
 export { request as scoreRequestShape, response as scoreResponseShape };
 
 export type ScoreRequest = z.infer<typeof request>;

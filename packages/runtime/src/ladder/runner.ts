@@ -9,6 +9,8 @@ import type { GameSession, GameTransition } from "../../../contracts/src/game-se
 import type { StreamState } from "../../../contracts/src/episode";
 import { drawStream } from "../rng";
 import { ENUMERATION_VERSION, FEATURE_VERSION, enumerateCandidates } from "@chess-coach/policy";
+import { injectedCandidateRow } from "./candidate-row";
+import type { InjectedCandidateRow } from "./candidate-row";
 import { familyKey, planKey } from "./coverage";
 import {
   LadderPlanRejection,
@@ -45,11 +47,17 @@ export type LadderRunnerConfig = {
   scripts: Readonly<Record<LadderScriptId, LadderSideDriver>>;
   /** Defensive window cap (the 45-turn engine cap decides real games). Default 64. */
   maxWindows?: number;
-  /** Per-window planning budget for recipient drivers. Default 2000ms. */
+  /** Per-window planning budget for recipient drivers. Default 10000ms. */
   mlBudgetMs?: number;
   clockNs?: () => bigint;
   /** Shadow-teacher decisions are recorded for seats playing these script ids. */
   probeTeacherOn?: readonly LadderScriptId[];
+  /**
+   * v2 action-space injection: for recipient seats playing these script ids the
+   * strategic teacher's committed plan (hoisted before the seat plans) joins
+   * the enumerated action set as one extra candidate row.
+   */
+  injectTeacherOn?: readonly LadderScriptId[];
   /** Model identity stamped into every record's provenance. */
   provenance?: {
     modelId: string;
@@ -79,7 +87,7 @@ export async function runLadderGame(
 ): Promise<LadderGameRecord> {
   const clockNs = config.clockNs ?? process.hrtime.bigint;
   const maxWindows = config.maxWindows ?? 64;
-  const mlBudgetMs = Math.max(1, Math.trunc(config.mlBudgetMs ?? 2000));
+  const mlBudgetMs = Math.max(1, Math.trunc(config.mlBudgetMs ?? 10_000));
   const provenance = {
     // The package-boundary import widens this constant's literal type here;
     // the record shape's z.literal pins the runtime value regardless.
@@ -98,6 +106,7 @@ export async function runLadderGame(
     b: driverFor(config, scriptOf("b")),
   };
   const probeSides = new Set(config.probeTeacherOn ?? []);
+  const injectSides = new Set(config.injectTeacherOn ?? []);
 
   const purposeOf = (side: Side): LadderStreamPurpose =>
     drivers[side].kind === "snapshot" ? "strategic" : "selection";
@@ -126,8 +135,6 @@ export async function runLadderGame(
     return rng;
   };
 
-  // The session's own belief folds carry the prologue and every live transition;
-  // the teacher probe and the observation projection read the same objects.
   const opening = openingForSeed(unit.seed.seedIndex);
   let session: GameSession = opening.session;
 
@@ -135,6 +142,8 @@ export async function runLadderGame(
     w: { fallbacks: 0, rejections: 0, timeouts: 0, scoreCalls: 0 },
     b: { fallbacks: 0, rejections: 0, timeouts: 0, scoreCalls: 0 },
   };
+  /** Per-record fact: whether each seat actually received an injectable row this game. */
+  const offered: Record<Side, boolean> = { w: false, b: false };
   const timing: Record<Side, { calls: number; totalMs: number; maxMs: number }> = {
     w: { calls: 0, totalMs: 0, maxMs: 0 },
     b: { calls: 0, totalMs: 0, maxMs: 0 },
@@ -164,7 +173,35 @@ export async function runLadderGame(
     rng: makeRng(side),
   });
 
-  const recordDecision = async (side: Side, plan: LadderPlan, window: number): Promise<void> => {
+  /** One shadow-teacher run: the committed plan, validated against the parent. */
+  type TeacherProbe = {
+    key: string;
+    family: string;
+    actions: readonly ScActionInput[];
+    /** The plan forms a strict, key-preserving candidate row — injectable. */
+    row: InjectedCandidateRow | null;
+  } | null;
+
+  const probeTeacher = async (side: Side): Promise<TeacherProbe> => {
+    try {
+      if (strategicDriver.kind !== "snapshot") throw new Error("Ladder probe: TEACHER_DRIVER");
+      const teacher = await strategicDriver.plan(structuredClone(session.snapshot), {
+        ...snapshotContext(side),
+        rng: makeProbeRng(side),
+      });
+      const actions = validatePlanAgainstParent(session.snapshot, side, session.bank, teacher.actions).actions;
+      return { key: planKey(actions), family: familyKey(actions), actions, row: injectedCandidateRow(actions, side) };
+    } catch {
+      return null;
+    }
+  };
+
+  const recordDecision = async (
+    side: Side,
+    plan: LadderPlan,
+    window: number,
+    hoisted: TeacherProbe | undefined,
+  ): Promise<void> => {
     const observationJson = JSON.stringify(session.recipients[side].observation);
     const enumerated = enumerateCandidates(observationJson);
     const keys = enumerated.candidates.map((candidate) => planKey(candidate.actions));
@@ -173,28 +210,21 @@ export async function runLadderGame(
     let teacherRank: number | null = null;
     let exactAgreement = false;
     let familyAgreement = false;
-    try {
-      if (strategicDriver.kind !== "snapshot") throw new Error("Ladder probe: TEACHER_DRIVER");
-      const teacher = await strategicDriver.plan(structuredClone(session.snapshot), {
-        ...snapshotContext(side),
-        rng: makeProbeRng(side),
-      });
-      teacherKey = planKey(teacher.actions);
-      teacherFamily = familyKey(teacher.actions);
-      teacherRank = keys.indexOf(teacherKey);
+    const teacher = hoisted !== undefined ? hoisted : await probeTeacher(side);
+    if (teacher !== null) {
+      teacherKey = teacher.key;
+      teacherFamily = teacher.family;
+      teacherRank = keys.indexOf(teacher.key);
       if (teacherRank === -1) teacherRank = null;
-      exactAgreement = planKey(plan.actions) === teacherKey;
-      familyAgreement = familyKey(plan.actions) === teacherFamily;
-    } catch {
-      teacherKey = null;
-      teacherFamily = "error";
-      teacherRank = null;
+      exactAgreement = planKey(plan.actions) === teacher.key;
+      familyAgreement = familyKey(plan.actions) === teacher.family;
     }
     decisions.push({
       window,
       side,
       observationDigest: sha256(observationJson),
       enumeratedCount: keys.length,
+      injectedCount: plan.injectedCount ?? 0,
       enumeratedKeysDigest: sha256(JSON.stringify(keys)),
       learnerKey: planKey(plan.actions),
       learnerFamily: familyKey(plan.actions),
@@ -231,15 +261,22 @@ export async function runLadderGame(
       const driver = drivers[side];
       try {
         let plan: LadderPlan;
+        let hoisted: Awaited<ReturnType<typeof probeTeacher>> | undefined;
         if (driver.kind === "snapshot") {
           plan = await driver.plan(structuredClone(session.snapshot), snapshotContext(side));
         } else {
+          if (injectSides.has(scriptOf(side))) {
+            hoisted = await probeTeacher(side);
+          }
+          const injectable = hoisted?.row ?? null;
+          if (injectable !== null) offered[side] = true;
           const recipientContext: LadderRecipientContext = {
             side,
             observationJson: JSON.stringify(session.recipients[side].observation),
             budgetMs: mlBudgetMs,
             clockNs,
             rng: makeRng(side),
+            ...(injectable !== null ? { injectedActions: injectable.actions } : {}),
           };
           const startedNs = clockNs();
           let timer: ReturnType<typeof setTimeout> | undefined;
@@ -261,7 +298,7 @@ export async function runLadderGame(
           counters[side].fallbacks += 1;
           usedFallback = true;
         }
-        if (probeSides.has(scriptOf(side))) await recordDecision(side, plan, windows);
+        if (probeSides.has(scriptOf(side))) await recordDecision(side, plan, windows, hoisted);
         plans[side] = validatePlanAgainstParent(
           session.snapshot,
           side,
@@ -330,7 +367,7 @@ export async function runLadderGame(
     usedFallback,
     perSide: counters,
     decisions,
-    provenance,
+    provenance: { ...provenance, actionSet: SIDES.some((side) => offered[side]) ? "enumerated+injected" : "enumerated" },
     integrity: { historyCount: session.history.length, historyTailDigest },
     timings: {
       w: {

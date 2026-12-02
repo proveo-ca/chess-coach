@@ -127,6 +127,48 @@ test("the CLI agreement command writes a verdict receipt", async () => {
   expect(verdict.finishedUnits).toBe(2);
 }, 60_000);
 
+test("the CLI agreement command injects the teacher plan for the injected script id", async () => {
+  const out = "artifacts/ladder/agreement-injected-e2e";
+  rmSync(out, { recursive: true, force: true });
+  const code = await ladderCli([
+    "agreement",
+    "--candidate",
+    "policy-argmax-synthetic-injected",
+    "--threshold",
+    "0",
+    "--games",
+    "1",
+    "--seeds",
+    "1",
+    "--min-windows",
+    "1",
+    "--bootstrap",
+    "20",
+    "--max-windows",
+    "2",
+    "--budget",
+    "30000",
+    "--out",
+    out,
+  ]);
+  expect([0, 1, 2]).toContain(code);
+  const lines = readFileSync(`${out}/records.jsonl`, "utf8").trim().split("\n");
+  expect(lines.length).toBeGreaterThanOrEqual(1);
+  let sawInjectedDecision = false;
+  for (const line of lines) {
+    const record = decodeLadderGame(line);
+    expect(record.provenance.actionSet).toBe("enumerated+injected");
+    expect(record.provenance.modelId).not.toBe("none");
+    for (const decision of record.decisions) {
+      expect(decision.injectedCount).toBeDefined();
+      if (decision.injectedCount === 1) sawInjectedDecision = true;
+    }
+  }
+  // The canonical opening windows enumerate to capacity, so the teacher plan
+  // lands as the injected row at least once across both colour halves.
+  expect(sawInjectedDecision).toBe(true);
+}, 60_000);
+
 test("the CLI coverage command writes a report receipt", async () => {
   const out = "artifacts/ladder/coverage-e2e";
   rmSync(out, { recursive: true, force: true });
@@ -146,4 +188,8 @@ test("the CLI coverage command writes a report receipt", async () => {
   expect(report.version).toBe("chess-coach.ladder-coverage.v1");
   expect(report.positions).toBe(4);
   expect(report.enumerationVersion).toBe("chess-coach.enumeration.v1");
+  expect(report.committed.plans).toBe(4);
+  expect(report.committed.exactWithInjection).toBe(4);
+  expect(report.committed.exactPresent).toBeLessThanOrEqual(4);
+  expect(report.committed.injectableRows).toBe(4);
 }, 30_000);

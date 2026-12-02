@@ -8,7 +8,7 @@ mod model;
 
 pub use accumulation::{AccumulatedEpisode, AccumulationError, UpdateProposal};
 pub use batch::{
-    BatchError, FEATURES, FeatureBatch, HIDDEN_UNITS, MAX_ABS_VALUE, MAX_CANDIDATES, STATE_FEATURES,
+    BatchError, FEATURES, FeatureBatch, HIDDEN_UNITS, MAX_ABS_VALUE, MAX_CANDIDATES, MAX_INFERENCE_ROWS, STATE_FEATURES,
 };
 pub use episode::{
     Episode, EpisodeError, L2, LEARNING_RATE, MAX_SAMPLED_DECISIONS, POLICY_TEMPERATURE,

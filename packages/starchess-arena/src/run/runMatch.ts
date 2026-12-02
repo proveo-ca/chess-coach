@@ -154,10 +154,10 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
         resolves.push(opened.asResolve);
         scfens.push(formatScFen(normalizeSnapGas(postChip)));
         bankTrail.push({ ...bank });
-        kvs = updateKvsForSnap(kvs, postChip);
-        ccIntel = updateCcIntelForSnap(ccIntel, postChip);
         // The chip's own account of itself: a turn-open shot names its shooter.
         const chipWitness = witnessFromEndTurn(opened.asResolve);
+        kvs = updateKvsForSnap(kvs, postChip, chipWitness);
+        ccIntel = updateCcIntelForSnap(ccIntel, postChip);
         runnerMemory = updateRunnersForSnap(runnerMemory, postChip, chipWitness);
         attackerMemory = updateAttackersForSnap(attackerMemory, postChip, chipWitness);
         snap = postChip;
@@ -207,9 +207,9 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
       resolves.push(esr);
       scfens.push(formatScFen(normalizeSnapGas(esr.next)));
       bankTrail.push({ ...bank });
-      kvs = updateKvsForSnap(kvs, esr.next);
-      ccIntel = updateCcIntelForSnap(ccIntel, esr.next);
       const witness = witnessFromEndTurn(esr);
+      kvs = updateKvsForSnap(kvs, esr.next, witness);
+      ccIntel = updateCcIntelForSnap(ccIntel, esr.next);
       runnerMemory = updateRunnersForSnap(runnerMemory, esr.next, witness);
       attackerMemory = updateAttackersForSnap(attackerMemory, esr.next, witness);
       snap = esr.next;

@@ -19,4 +19,13 @@ note bottom of DTO
   A valid DTO does not authenticate the producer.
   Supervised native/reference runtime remains pending.
 end note
+note bottom of BELIEFS
+  JSON-native by construction: every fold
+  state crosses as sorted arrays (no Map or
+  Set), so the session journals beliefs
+  verbatim and the zod shape owns the order.
+  KVS captured counts witnessed enemy deaths
+  only — a lower bound on enemy losses, never
+  an exact count.
+end note
 @enduml

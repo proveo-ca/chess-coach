@@ -2,7 +2,7 @@
 import type {} from "bun";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { decodeObservation, decodeScoreResponse, encodeScoreRequest } from "@chess-coach/contracts";
+import { MAX_INFERENCE_ROWS, decodeObservation, decodeScoreResponse, encodeScoreRequest } from "@chess-coach/contracts";
 import type { Candidate, ScoreRequest } from "@chess-coach/contracts";
 import { specialGasCost, UNIT_COST } from "@chess-coach/starchess-core/engine";
 import { encodeFeatures, enumerateCandidates, ENUMERATION_VERSION, FEATURE_VERSION } from "@chess-coach/policy";
@@ -19,7 +19,7 @@ const key = (candidate: Candidate): string => JSON.stringify(candidate.actions);
 function fail(code: string): never { throw new Error(`Policy session: ${code}`); }
 
 export function distribution(logits: readonly number[]): { probabilities: number[]; logProbabilities: number[] } {
-  if (!logits.length || logits.length > 512 || logits.some(value => !Number.isFinite(value))) fail("NONFINITE_LOGITS");
+  if (!logits.length || logits.length > MAX_INFERENCE_ROWS || logits.some(value => !Number.isFinite(value))) fail("NONFINITE_LOGITS");
   const maximum = Math.max(...logits), shifted = logits.map(value => value - maximum);
   if (shifted.some(value => !Number.isFinite(value))) fail("DISTRIBUTION");
   const exponentials = shifted.map(value => Math.exp(value)), sum = exponentials.reduce((total, value) => total + value, 0), logSum = Math.log(sum);
@@ -77,7 +77,7 @@ async function reconstruct(input: PolicyContext, scorer: FrozenScorePort, verifi
   const history = JSON.stringify(observation), candidates = enumerateCandidates(history).candidates;
   const keys = candidates.map(key), features = encodeFeatures(history, candidates.map(candidate => JSON.stringify(candidate)));
   checkTime(input, deadline);
-  const request: ScoreRequest = Object.freeze({ version: "chess-coach.inference.v1", featureVersion: features.featureVersion,
+  const request: ScoreRequest = Object.freeze({ version: "chess-coach.inference.v2", featureVersion: features.featureVersion,
     requestId: input.permit.permitId, modelId: input.modelId, rows: features.rows, values: Object.freeze(Array.from(features.values)) });
   const issued = input.clockNs(), raw = await bounded(input, deadline, () => scorer.score(encodeScoreRequest(request)));
   if (raw.receivedNs < issued || raw.receivedNs >= deadline || raw.receivedNs > input.clockNs()) fail("SCORE_RECEIPT");
@@ -89,9 +89,9 @@ async function reconstruct(input: PolicyContext, scorer: FrozenScorePort, verifi
     if (action.kind === "deploy") minerals += UNIT_COST[action.unit];
     if (action.kind !== "classical") gas += specialGasCost(action.kind);
   }
-  const journal = decisionJournalShape.parse({ version: "chess-coach.decision.v1", attemptId: input.permit.attemptId, permitId: input.permit.permitId,
+  const journal = decisionJournalShape.parse({ version: "chess-coach.decision.v2", attemptId: input.permit.attemptId, permitId: input.permit.permitId,
     planningOrdinal: input.permit.planningOrdinal, side: input.permit.side, modelId: input.modelId, historyDigest: sha(history), featureVersion: FEATURE_VERSION,
-    enumerationVersion: ENUMERATION_VERSION, orderedCandidateDigest: sha(JSON.stringify(keys)), mode: input.mode, selectedIndex: index, selectedKey: keys[index],
+    enumerationVersion: ENUMERATION_VERSION, orderedCandidateDigest: sha(JSON.stringify(keys)), injectedCount: 0, mode: input.mode, selectedIndex: index, selectedKey: keys[index],
     actions: candidate.actions, requestedSpend: { minerals, gas }, uniform: draw.uniform, selectedLogProbability: probabilities.logProbabilities[index],
     samplingBefore: input.sampling, samplingAfter: draw.after });
   checkTime(input, deadline);

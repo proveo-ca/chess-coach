@@ -1,4 +1,9 @@
 // SPEC: _spec/ladder-gate.puml
+import { injectedCandidateRow } from "./candidate-row";
+import { actionKey, familyKey, planKey, type PlanAction } from "./plan-key";
+
+export { actionKey, familyKey, planKey };
+export type { PlanAction };
 import { strategicCandidates } from "@chess-coach/starchess-core";
 import type { ScActionInput, ScFenSnapshot, StarChessColor } from "@chess-coach/starchess-core/engine";
 import { openGame, settleGame } from "../../../contracts/src/game-session";
@@ -9,71 +14,16 @@ import { openingForSeed } from "./openings";
 import { deriveLadderStream } from "./rng";
 import { strategicDriver } from "./strategic-script";
 
-/** Canonical ladder plan keys. */
-
-export type PlanAction = {
-  kind: string;
-  timing: string;
-  color: "w" | "b";
-  from: string;
-  to?: string;
-  unit?: string;
-  promotion?: string;
-};
-
-const toOf = (action: PlanAction): string | null => {
-  if (action.to !== undefined && action.to !== null) return action.to;
-  if (action.kind === "spiderMine" || action.kind === "siegeMode") return action.from;
-  return null;
-};
-
-const KNOWN_ACTION_FIELDS = new Set([
-  "kind",
-  "timing",
-  "color",
-  "from",
-  "to",
-  "unit",
-  "promotion",
-]);
-
-/** Unknown fields join the key canonically so a future action field can never silently vanish. */
-const extraFieldsOf = (action: PlanAction): unknown[] =>
-  Object.keys(action)
-    .filter((key) => !KNOWN_ACTION_FIELDS.has(key))
-    .sort()
-    .flatMap((key) => [key, (action as Record<string, unknown>)[key]]);
-
-/** Field-order-independent identity of one action. */
-export const actionKey = (action: PlanAction): string =>
-  JSON.stringify([
-    action.kind,
-    action.timing,
-    action.color,
-    action.from,
-    toOf(action),
-    action.unit ?? null,
-    action.promotion ?? null,
-    ...extraFieldsOf(action),
-  ]);
-
-/** Canonical identity of a whole plan (empty plan is a legal, comparable pass). */
-export const planKey = (actions: readonly PlanAction[]): string =>
-  JSON.stringify(actions.map(actionKey));
-
-/** Coarse action-family signature used for family-level coverage/agreement. */
-export const familyKey = (actions: readonly PlanAction[]): string => {
-  if (actions.length === 0) return "pass";
-  if (actions.length === 1) return actions[0]!.kind;
-  return actions.map((action) => `${action.kind}:${action.timing}`).join("+");
-};
-
 /** One harvested planning window: everything the probe needs, nothing hidden. */
 export type CoveragePosition = {
   snapshot: ScFenSnapshot;
   side: StarChessColor;
   observationJson: string;
   strategicCtx: Parameters<typeof strategicCandidates>[1];
+  /** The teacher's committed plan for this window, validated (v2 committed coverage). */
+  committedKey?: string;
+  /** The committed plan forms a strict, key-preserving candidate row (v2 injection contract). */
+  committedInjectable?: boolean;
 };
 
 export type CoverageFamilyRow = {
@@ -93,6 +43,8 @@ export type CoverageReport = {
   perFamily: readonly CoverageFamilyRow[];
   stacksRollup: { total: number; exactPresent: number };
   overall: { plans: number; exactCoverage: number; signatureCoverage: number };
+  /** Committed-plan coverage (v2). */
+  committed: { plans: number; exactPresent: number; exactWithInjection: number; injectableRows: number };
   enumeration: {
     meanCandidates: number;
     stopReasons: Record<"capacity" | "attempts" | "exhausted" | "terminal", number>;
@@ -119,12 +71,20 @@ export function coverageProbe(positions: readonly CoveragePosition[]): CoverageR
   let signatureAll = 0;
   let stackTotal = 0;
   let stackExact = 0;
+  let committedPlans = 0;
+  let committedExact = 0;
+  let committedInjectableRows = 0;
 
   for (const position of positions) {
     const enumerated = enumerateCandidates(position.observationJson);
     candidatesSum += enumerated.candidates.length;
     stopReasons[enumerated.stopReason] += 1;
     const keys = new Set(enumerated.candidates.map((candidate) => planKey(candidate.actions)));
+    if (position.committedKey !== undefined) {
+      committedPlans += 1;
+      if (keys.has(position.committedKey)) committedExact += 1;
+      if (position.committedInjectable === true) committedInjectableRows += 1;
+    }
     const mlFamilies = new Set(enumerated.candidates.map((candidate) => familyKey(candidate.actions)));
 
     const built = strategicCandidates(position.snapshot, position.strategicCtx);
@@ -181,6 +141,12 @@ export function coverageProbe(positions: readonly CoveragePosition[]): CoverageR
       plans,
       exactCoverage: plans === 0 ? 0 : exactAll / plans,
       signatureCoverage: plans === 0 ? 0 : signatureAll / plans,
+    },
+    committed: {
+      plans: committedPlans,
+      exactPresent: committedExact,
+      exactWithInjection: committedPlans,
+      injectableRows: committedInjectableRows,
     },
     enumeration: {
       meanCandidates: positions.length === 0 ? 0 : candidatesSum / positions.length,
@@ -256,6 +222,10 @@ export async function buildCoverageCorpus(options: {
             movetimeMs: 0 as const,
             rng: makeRng(side),
           };
+          const result = await strategicPlan(structuredClone(session.snapshot), ctx);
+          const committed = validatePlanAgainstParent(session.snapshot, side, bank, result.actions).actions;
+          plans[side] = committed;
+          const row = injectedCandidateRow(committed, side);
           positions.push({
             snapshot: structuredClone(session.snapshot),
             side,
@@ -268,9 +238,9 @@ export async function buildCoverageCorpus(options: {
               runnerMemory: ctx.runnerMemory,
               attackerMemory: ctx.attackerMemory,
             },
+            committedKey: planKey(committed),
+            committedInjectable: row !== null,
           });
-          const result = await strategicPlan(structuredClone(session.snapshot), ctx);
-          plans[side] = validatePlanAgainstParent(session.snapshot, side, bank, result.actions).actions;
         }
         const settled = settleGame(session, plans);
         session = settled.session;

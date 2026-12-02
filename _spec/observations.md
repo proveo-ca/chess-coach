@@ -2,7 +2,7 @@
 
 ## Decision
 
-The operator selected a new standard schema, not exact V2 wire compatibility. The new version is `chess-coach.observation.v1`. Preserve recipient-local visibility, own lineage, paid receipts and economic conservation. Do not migrate the old canonical serializer, reflective DTO walker, version adapters or authorization runtime.
+The operator selected a new standard schema, not exact V2 wire compatibility. The new version is `chess-coach.observation.v2`, which adds the required `beliefs` block — CC posterior, runner ghosts, attacker facts and the known-vs-seen account — projected from the session-owned folds. Preserve recipient-local visibility, own lineage, paid receipts and economic conservation. Do not migrate the old canonical serializer, reflective DTO walker, version adapters or authorization runtime.
 
 Zod 4.6.7 owns shape validation, TypeScript inference, parsing copies, readonly output and JSON Schema 2020-12 conversion. `JSON.parse` / `JSON.stringify` own serialization. The untrusted entrypoint accepts bounded JSON text, not executable JavaScript objects or arbitrary host references. Whitespace and object-key order do not carry meaning. Legacy canonical bytes and duplicate-key rejection are not promised; standard JSON parsing retains the last duplicate key.
 
@@ -19,6 +19,7 @@ Zod 4.6.7 owns shape validation, TypeScript inference, parsing copies, readonly 
 - One paid receipt per planning turn records the action reference and canonical mineral cost. Materialized receipts map to live or retired created identities; unmaterialized receipts remain wasted paid spend.
 - `paidDebits = paidSurviving + paidDestroyed + paidWasted`, with totals derived from receipts and live/retired lineage.
 - Replacement values use the current unit type, excluding CC value. Enemy loss remains witnessed-only with unknown upper bound and zero paid lower bound.
+- Belief invariants: `beliefs.cc.dist` is sorted by square, positive and sums to 1; runner `possible` squares are unique and sorted; attackers are ordered; `kvs.gap = kvs.known − (kvs.scouted − kvs.captured)`.
 - Own mine lineage matches the own mine set with side-local identities.
 - Arrays, counters, strings and JSON input have explicit bounds. The byte cap remains 1,048,576; it is an input-size bound, not a runtime economic meter.
 

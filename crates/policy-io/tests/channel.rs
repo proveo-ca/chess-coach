@@ -44,7 +44,7 @@ fn score_request(id: &str) -> Value {
     let mut values = vec![0.0; FEATURES * 2];
     values[0] = 1.0;
     values[FEATURES] = -1.0;
-    json!({ "version": "chess-coach.inference.v1", "featureVersion": "chess-coach.features.v2", "requestId": "test:plan:0:w", "modelId": id,
+    json!({ "version": "chess-coach.inference.v2", "featureVersion": "chess-coach.features.v2", "requestId": "test:plan:0:w", "modelId": id,
         "rows": 2, "values": values })
 }
 

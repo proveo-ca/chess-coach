@@ -13,12 +13,15 @@ export const planPermitShape = z.strictObject({ version: z.literal("chess-coach.
   permitId: z.string().min(1).max(64), planningOrdinal: z.int().min(0).max(63), turn: z.int().min(0).max(44), side: z.enum(["w", "b"]),
   role: z.enum(["candidate", "strategic"]), issuedNs: ns, deadlineNs: ns });
 export type PlanPermit = z.infer<typeof planPermitShape>;
-export const decisionJournalShape = z.strictObject({ version: z.literal("chess-coach.decision.v1"), attemptId: id, permitId: z.string().min(1).max(64),
+export const decisionJournalShape = z.strictObject({ version: z.literal("chess-coach.decision.v2"), attemptId: id, permitId: z.string().min(1).max(64),
   planningOrdinal: z.int().min(0).max(63), side: z.enum(["w", "b"]), modelId: digest, historyDigest: digest,
   featureVersion: z.literal(layout.version), enumerationVersion: z.literal("chess-coach.enumeration.v1"), orderedCandidateDigest: digest,
-  mode: z.enum(["sample", "argmax"]), selectedIndex: z.int().min(0).max(511), selectedKey: z.string().min(2).max(4096),
+  /** Injected candidate rows appended after the enumerated set (v2). */
+  injectedCount: z.int().min(0).max(1),
+  mode: z.enum(["sample", "argmax"]), selectedIndex: z.int().min(0).max(512), selectedKey: z.string().min(2).max(4096),
   actions: candidateShape.unwrap().shape.actions, requestedSpend: z.strictObject({ minerals: z.int().min(0).max(12), gas: z.int().min(0).max(3) }),
-  uniform: z.number().min(0).lt(1).nullable(), selectedLogProbability: z.number().max(0), samplingBefore: streamStateShape, samplingAfter: streamStateShape });
+  uniform: z.number().min(0).lt(1).nullable(), selectedLogProbability: z.number().max(0), samplingBefore: streamStateShape, samplingAfter: streamStateShape })
+  .refine(value => value.selectedIndex <= 511 + value.injectedCount, { message: "Selected index outside enumerated+injected rows" });
 export type DecisionJournal = z.infer<typeof decisionJournalShape>;
 export const MAX_DECISION_BYTES = 1024 * 1024;
 export function decodeDecisionJournal(json: string): DecisionJournal {

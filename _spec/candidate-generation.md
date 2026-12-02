@@ -24,7 +24,7 @@ These are eligible planning alternatives, not a promise that every action succee
 
 ## Compatibility and authority
 
-Keep `chess-coach.candidate.v1`, `chess-coach.features.v1`, and the existing Burn model architecture unchanged. The new enumeration version identifies selection behavior independently. The reference eight-lane generator and its 2,048-extension cap do not migrate. No game-data collection, training, further Docker execution, production host operations, deployment or publication follows from this source decision.
+Keep `chess-coach.candidate.v1`, and the existing Burn model architecture unchanged. The new enumeration version identifies selection behavior independently. The reference eight-lane generator and its 2,048-extension cap do not migrate. No game-data collection, training, further Docker execution, production host operations, deployment or publication follows from this source decision.
 
 ## Verification scope
 
