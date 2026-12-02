@@ -166,6 +166,30 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   Post-fix verification: `ml:test` **1075/0**, e2e micro campaign green
   (receipts regenerated under the engine-gated teacher), `ml:typecheck`
   PASS, `plantuml -checkonly` exit 0.
+- **Official BC campaign run 1 (2026-12-02, superseded by a machinery bug,
+  then rerun):** exit 2 with P1/P2 INCONCLUSIVE — the gate phases had passed
+  `games: 1` with the 20-seed table, but `schedule()` treats `games` as the
+  TOTAL paired-unit count, so each gate played one unit on seed 0 (2 records:
+  P1 22 < 200 decision windows, P2 1 < 20 finished units). Fixed
+  (`28b15d17c`: `games: heldOutSeeds.length`) and rerun. The training phase
+  itself ran clean and is provably sound: 40 episodes, 636 covered windows, 0
+  label refusals, intact record chain, nonzero gradients, 40 distinct
+  checkpoints.
+- **BC measured result at the predeclared scale (2026-12-02):** **the
+  training does not move the policy meaningfully.** Every episode objective
+  sits at uniform level (windows × ln 513 + L2 — e.g. 18 windows → 112.23),
+  and **argmax agreement with the teacher is 0/636 across all 40 episodes**.
+  The learning is real (distinct parameter hashes, nonzero PG) but tiny: the
+  frozen learning contract (lr 1e-3, ONE summed-gradient SGD step per
+  episode, ≤64 windows) is calibrated for REINFORCE-scale returns, not for
+  513-way cross-entropy — 40 steps at that size leave the softmax
+  indistinguishable from uniform, so the predeclared P1 bar (0.30) is
+  unreachable at this scale no matter the window count (even the 64×64 CLI
+  ceiling is ~6× data at the same lr). The verdict machinery is working
+  honestly; the bottleneck is hyperparameters, not code. The rerun with the
+  gate fix should return a DECISIVE P1/P2 fail on this evidence — a
+  legitimate pilot outcome that blocks REINFORCE and item 6, per the
+  predeclaration.
 
 ## Verification record (2026-12-02)
 
