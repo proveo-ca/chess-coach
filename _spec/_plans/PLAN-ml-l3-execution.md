@@ -17,7 +17,7 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
 | 2 | ML evaluation adapter (`mlScript`: frozen weights, `argmax`, fallback disabled while measuring, latency/rejection counters) | IMPLEMENTED — covered by `ladder-ml.test.ts` | — |
 | 3 | Teacher-plan coverage probe (Strategic candidates vs ML enumeration, by action family) | IMPLEMENTED — `coverageProbe`/`buildCoverageCorpus` + CLI receipt | — |
 | 4 | Belief-channel parity (observation/feature v2: runner ghosts + confidence, CC posterior, attacker facts, KVS gap) | COMMIT 1 DONE — `chess-coach.observation.v2` + `chess-coach.features.v2` (2,660) landed; the session owns the four folds (`contracts/src/beliefs.ts` + planner-free `@chess-coach/starchess-core/strategic-folds`); runner/coverage source `session.beliefs`; `ladder/memories.ts` deleted; semantics invariants + 5 new belief tests; Rust rebuilt at 2,660. COMMIT 2 DONE — action-space injection: `chess-coach.inference.v2` (rows ≤513) + `chess-coach.decision.v2` (`injectedCount`), hoisted teacher probe feeding the ML seat (`LadderRecipientContext.injectedActions`, key-deduped canonical row), runner `injectTeacherOn` reusing the probe for decisions, optional record provenance `actionSet`, committed-plan coverage stats, CLI `policy-argmax-synthetic-injected` + agreement `--budget`. Frozen `ladder-game.v1` records still decode (new fields optional). | — |
-| 5 | Small supervised L2 pilot (behaviour cloning) → held-out gate; REINFORCE only on improvement | APPROVED — BC first | fork resolved 2026-12-02 |
+| 5 | Small supervised L2 pilot (behaviour cloning) → held-out gate; REINFORCE only on improvement | IMPLEMENTED — architect plan executed: `bc-campaign.ts` (harvest train seeds ≥ 100 → covered-window labels → episode-batched cross-entropy through the frozen native channel with return +1 / baseline 0) + `checkpoint-port.ts` (per-window `policy-score` one-shot over the frozen record, fast identity decode) + CLI `bc`. P1 = held-out agreement of `policy-bc-argmax-injected` (bar 0.30); P2 = held-out strength of `policy-bc-argmax` enumerated-only vs `adjutant-strategic` (non-inferior, margin 100); P3 REINFORCE arms iff P1∧P2 and trained > untrained elo point estimate (the untrained floor gate runs first, same config). Micro e2e green (3 tests) + 6 pure tests; full `pnpm ml:test` **1074/0**; Rust zero-drift (learning + policy-io 18 ok, 0 failed). **Official campaign receipt run PENDING** (~85–125 min, predeclared defaults 40×≤32) | — |
 | 6 | Checkpoint promotion by held-out strength (replace unconditional master-101 primary) | PENDING 5 | — |
 | 7 | Product path (`AdjutantKind "ml"`, third New Game row, shared adapter, fallback surfaced in diagnostics) | PENDING 1–6 | fork: browser transport |
 | 8 | Packaged-artifact proof (complete app match + held-out paired ladder, same model hash and feature/enumeration versions) | PENDING 7 | host: real-Chrome e2e |
@@ -93,6 +93,43 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   **encode ~19ms, identity decode ~1ms vs the old defensive re-parse
   ~1.4s — a full-candidate window round-trip falls from ~2.8s to ~20ms**.
   Real BC campaigns (item 5) are now adapter-feasible.
+- **BC pilot architecture notes (2026-12-02, per the architect's ruling):**
+  the learning channel's `acknowledge` pins `selected ≤ 511`
+  (`learning-channel.ts:14`) — the frozen protocol cannot acknowledge a label
+  on the injected 513th row, so **BC labels are covered windows only**
+  (~50% of the corpus, skipped-not-covered windows receipted; the injected
+  row remains an evaluation-only mechanism). Training logits come from a
+  per-window `policy-score` one-shot (bit-identical forward to the channel,
+  ~6× faster than a channel exchange); the journal's `uniform` is engineered
+  as the midpoint of the teacher row's CDF interval so every `mode: "sample"`
+  field is a fact (disclosed in the predeclaration, test-pinned via
+  `selectedIndex`); `samplingBefore = samplingAfter` marks that no draw
+  occurred. One `NativeLearner` per episode (no LearnerPair — nothing to
+  cross-verify in a single trusted driver), fresh process per episode,
+  ≤64 windows each. Seed discipline: train `100..139` (hard floor guard),
+  held-out `0..19`. The learning-channel frame's ~1.4s zod tax per exchange
+  is the campaign's dominant cost; the remedy (fast-path the learning frame
+  like inference was) is a **protocol change — deferred, flagged as the
+  single highest-leverage follow-up if BC passes**.
+- **BC pilot measured findings (2026-12-02):**
+  1. **Burn record bytes are not spawn-deterministic**: two
+     `initial-record` spawns with the same seeded device produce different
+     bytes while the parameters are identical (identical training
+     objective, identical `parameterSha256`, identical logits through
+     `policy-score`). Record SHA identity pins within a run only;
+     **parameter identity (`parameterSha256`) is the durable cross-run
+     identity** — the e2e rerun-equality asserts on it, and receipts carry
+     both. Every existing consumer compares a record to itself, which is
+     why this was never observed before.
+  2. The micro e2e campaign (4 covered windows, 1 episode) trains honestly
+     and barely moves the zero output head — untrained and trained Elo are
+     identical; P1/P2 fail at the default bars as expected at that scale.
+     The official run is the predeclared 40×≤32.
+  3. **Disk housekeeping**: the dedicated project volume (49G) filled to
+     100% from ~36G of gitignored `_work/gpu-owner-recovery/scratch/`
+     accumulated across closure/reference battery runs — an ENOSPC cascade
+     through the coordinator/gpu-job/closure suites. Cleared; re-run green.
+     Clear that scratch between heavy battery runs.
 
 ## Verification record (2026-12-02)
 

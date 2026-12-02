@@ -1,7 +1,9 @@
 // SPEC: _spec/ladder-gate.puml
 import { mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { buildCoverageCorpus } from "./coverage";
+import { BC_TRAIN_SEED_FLOOR, bcCampaign } from "./bc-campaign";
 import type { LadderSideDriver } from "./drivers";
 import { agreementGate, gate } from "./gate";
 import type { LadderGateKind } from "./gate";
@@ -50,6 +52,20 @@ const USAGE = `usage: ladder <command> [options]
     --max-windows <n>    (default 64)
     --out <dir>           prints overall + committed-plan coverage
                           (committed-with-injection is total by construction)
+
+  bc           run the BC pilot: predeclare → untrained floor → harvest → train → held-out gates
+    --train-seeds <n>    train seed count, seedIndex 100..100+n-1 (default 40)
+    --units <n>          games per train seed (default 1)
+    --windows-per-episode <n>  covered windows per episode, 1..64 (default 32)
+    --episodes <n>       episode cap, 1..64 (default 40)
+    --max-windows <n>     harvest cap per game (default 45)
+    --heldout-seeds <n>   held-out seed count, seedIndex 0..n-1 (default 20)
+    --agreement-bar <r>  predeclared agreement CI lower bound (default 0.30)
+    --strength-margin <elo>  predeclared non-inferior margin (default 100)
+    --min-units <n>      (default 20)   --min-windows <n> (default 200)
+    --bootstrap <n>      (default 2000) --budget <ms> (default 10000)
+    --skip-diagnostic    skip the injected-strength diagnostic run
+    --out <dir>          (default artifacts/ladder/bc-pilot)
 
 exit codes: 0 pass · 1 fail · 2 inconclusive · 3 usage/config error`;
 
@@ -143,13 +159,67 @@ const writeJson = (path: string, value: unknown): void => {
 
 export const ladderCli = async (argv: readonly string[]): Promise<number> => {
   const command = argv[0];
-  if (command !== "gate" && command !== "agreement" && command !== "coverage") {
+  if (command !== "gate" && command !== "agreement" && command !== "coverage" && command !== "bc") {
     failUsage("unknown command");
   }
   const flags = new FlagReader(argv.slice(1));
   const out = flags.optional("--out", "artifacts/ladder");
   mkdirSync(out, { recursive: true });
   const scripts = buildScripts();
+
+  if (command === "bc") {
+    const trainSeedCount = flags.int("--train-seeds", 40, 1);
+    const units = flags.int("--units", 1, 1);
+    const windowsPerEpisode = flags.int("--windows-per-episode", 32, 1);
+    if (windowsPerEpisode > 64) failUsage("--windows-per-episode must be <= 64");
+    const episodeCount = flags.int("--episodes", 40, 1);
+    if (episodeCount > 64) failUsage("--episodes must be <= 64");
+    const maxWindows = flags.int("--max-windows", 45, 1);
+    if (maxWindows > 64) failUsage("--max-windows must be <= 64");
+    const heldOutCount = flags.int("--heldout-seeds", 20, 1);
+    const agreementBar = flags.number("--agreement-bar", 0.30);
+    if (!(agreementBar >= 0 && agreementBar <= 1)) failUsage("--agreement-bar must be within 0..1");
+    const strengthMargin = flags.number("--strength-margin", 100);
+    if (!(strengthMargin >= 0)) failUsage("--strength-margin must be >= 0");
+    const minUnits = flags.int("--min-units", 20, 1);
+    const minWindows = flags.int("--min-windows", 200, 1);
+    const bootstrap = flags.int("--bootstrap", 2000, 1);
+    const budget = flags.int("--budget", 10_000, 1);
+    const baseDir = fileURLToPath(new URL("../../../../target/debug/", import.meta.url));
+    const bcOut = flags.has("--out") ? flags.read("--out") : "artifacts/ladder/bc-pilot";
+    const receipt = await bcCampaign({
+      trainSeeds: Array.from({ length: trainSeedCount }, (_, index) => BC_TRAIN_SEED_FLOOR + index),
+      units,
+      maxWindows,
+      windowsPerEpisode,
+      episodes: episodeCount,
+      heldOutSeeds: Array.from({ length: heldOutCount }, (_, index) => index),
+      bins: {
+        channel: `${baseDir}policy-channel`,
+        score: `${baseDir}policy-score`,
+        initialize: `${baseDir}examples/initial-record`,
+      },
+      bars: {
+        agreementThreshold: agreementBar,
+        strengthMarginElo: strengthMargin,
+        minFinishedUnits: minUnits,
+        minWindows,
+        bootstrap,
+        level: 0.95,
+        maxCandidateAbortRate: 0.10,
+      },
+      budgetMs: budget,
+      skipInjectedDiagnostic: flags.has("--skip-diagnostic"),
+      out: bcOut,
+    });
+    process.stdout.write(
+      `bc: p1=${receipt.p1.verdict} p2=${receipt.p2.verdict} p3=${receipt.p3.trigger}` +
+        ` covered=${receipt.corpus.coveredWindows}/${receipt.corpus.windows}` +
+        ` eloDiff untrained=${receipt.untrainedEloDiff ?? "n/a"} trained=${receipt.trainedEloDiff ?? "n/a"}` +
+        ` checkpoint=${receipt.checkpoint.recordSha256.slice(0, 16)}\n`,
+    );
+    return receipt.exitCode;
+  }
 
   if (command === "coverage") {
     const games = flags.int("--games", 1, 1);

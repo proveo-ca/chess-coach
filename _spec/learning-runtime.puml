@@ -22,5 +22,25 @@ note right
   eps=1e-6; atol=1e-8; rtol=1e-5.
   No claim of all-parameter coverage or training authorization.
 end note
+note left
+  BC pilot (item 5) reuses this exact loop:
+  return +1 with baseline 0 makes the
+  summed objective plain cross-entropy on
+  the strategic teacher's committed plan.
+  Labels are covered windows only — the
+  frozen learning channel acknowledges
+  selected <= 511, so a plan reachable
+  only through the injected 513th row is
+  skipped and receipted, never relabeled.
+  The training-time logits come from a
+  per-window policy-score one-shot over
+  the same frozen record; the journal's
+  uniform is the midpoint of the teacher
+  row's CDF interval, so every sampled
+  event is a fact. Burn record BYTES are
+  not spawn-deterministic — parameter
+  identity (parameterSha256) is the
+  cross-run identity.
+end note
 stop
 @enduml

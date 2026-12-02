@@ -35,3 +35,30 @@ export { actionKey, buildCoverageCorpus, coverageProbe, familyKey, planKey } fro
 export type { CoverageFamilyRow, CoveragePosition, CoverageReport, PlanAction } from "./coverage";
 export { summarizeDecisions } from "./decisions";
 export type { DecisionSummary, DecisionSummaryOptions } from "./decisions";
+export { CheckpointScorer } from "./checkpoint-port";
+export type { CheckpointScorerOptions } from "./checkpoint-port";
+export {
+  BC_CAMPAIGN_VERSION,
+  BC_INJECTED_SCRIPT_ID,
+  BC_LABEL_SOURCE,
+  BC_SCRIPT_ID,
+  BC_TRAIN_SEED_FLOOR,
+  bcCampaign,
+  bcPredeclaration,
+  buildBcDecision,
+  groupBcEpisodes,
+  harvestBcWindows,
+  planBcDecision,
+} from "./bc-campaign";
+export type {
+  BcBars,
+  BcCampaignConfig,
+  BcCampaignReceipt,
+  BcCorpusReport,
+  BcDecision,
+  BcEpisodeReceipt,
+  BcEpisodeSlice,
+  BcPredeclaration,
+  BcRequestPlan,
+  BcWindow,
+} from "./bc-campaign";

@@ -5,6 +5,8 @@
 ' covers: packages/runtime/src/ladder/gate.ts
 ' covers: packages/runtime/src/ladder/coverage.ts
 ' covers: packages/runtime/src/ladder/plan-key.ts
+' covers: packages/runtime/src/ladder/bc-campaign.ts
+' covers: packages/runtime/src/ladder/checkpoint-port.ts
 ' covers: packages/runtime/src/ladder/decisions.ts
 ' covers: packages/runtime/src/ladder/cli.ts
 ' covers: packages/runtime/src/ladder/index.ts
@@ -70,5 +72,19 @@ note bottom of COV
   harvested committed plan forms a strict,
   key-preserving row, and exactPresent is the
   enumerated-only shortfall it closes.
+end note
+note bottom of CLI
+  BC pilot (item 5): predeclare, untrained
+  floor, harvest train seeds >= 100,
+  episode-batched cross-entropy, then
+  held-out gates. P1 = agreement of the
+  injected script (imitation); P2 = strength
+  of the enumerated-only script vs the
+  strategic baseline (the seat's own
+  fogged ability); the injected strength
+  run is a diagnostic receipt, never a
+  bar. REINFORCE arms only when P1 and P2
+  pass and the trained elo point estimate
+  beats the untrained floor's.
 end note
 @enduml
