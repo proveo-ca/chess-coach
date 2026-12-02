@@ -67,7 +67,7 @@ const USAGE = `usage: ladder <command> [options]
     --skip-diagnostic    skip the injected-strength diagnostic run
     --out <dir>          (default artifacts/ladder/bc-pilot)
 
-exit codes: 0 pass · 1 fail · 2 inconclusive · 3 usage/config error`;
+exit codes: 0 pass · 1 fail · 2 inconclusive · 3 usage/config/campaign error`;
 
 export class LadderUsageError extends Error {
   constructor(message: string) {
@@ -169,7 +169,9 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
 
   if (command === "bc") {
     const trainSeedCount = flags.int("--train-seeds", 40, 1);
+    if (trainSeedCount > 1000) failUsage("--train-seeds must be <= 1000");
     const units = flags.int("--units", 1, 1);
+    if (units > 64) failUsage("--units must be <= 64");
     const windowsPerEpisode = flags.int("--windows-per-episode", 32, 1);
     if (windowsPerEpisode > 64) failUsage("--windows-per-episode must be <= 64");
     const episodeCount = flags.int("--episodes", 40, 1);
@@ -177,6 +179,7 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     const maxWindows = flags.int("--max-windows", 45, 1);
     if (maxWindows > 64) failUsage("--max-windows must be <= 64");
     const heldOutCount = flags.int("--heldout-seeds", 20, 1);
+    if (heldOutCount > BC_TRAIN_SEED_FLOOR) failUsage(`--heldout-seeds must be <= ${BC_TRAIN_SEED_FLOOR} (held-out lives below the train floor)`);
     const agreementBar = flags.number("--agreement-bar", 0.30);
     if (!(agreementBar >= 0 && agreementBar <= 1)) failUsage("--agreement-bar must be within 0..1");
     const strengthMargin = flags.number("--strength-margin", 100);

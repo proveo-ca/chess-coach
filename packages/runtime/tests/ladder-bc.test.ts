@@ -7,6 +7,7 @@ import {
   BC_LABEL_SOURCE,
   BC_SCRIPT_ID,
   BC_TRAIN_SEED_FLOOR,
+  bcCampaign,
   bcPredeclaration,
   buildBcDecision,
   groupBcEpisodes,
@@ -69,7 +70,8 @@ test("harvestBcWindows is deterministic, guards the train-seed floor and reconci
   expect(report.version).toBe("chess-coach.bc-corpus.v1");
   expect(report.labelSource).toBe(BC_LABEL_SOURCE);
   expect(report.games).toBe(2);
-  expect(report.coveredWindows + report.notCoveredWindows + report.teacherNullWindows).toBe(report.windows);
+  expect(report.skippedGames).toBe(0);
+  expect(report.coveredWindows + report.notCoveredWindows).toBe(report.windows);
   expect(windows.length).toBe(report.windows);
   expect(windows.every((window) => window.seedIndex >= BC_TRAIN_SEED_FLOOR)).toBe(true);
   // Every covered window re-enumerates to its recorded rank, and the teacher
@@ -81,6 +83,14 @@ test("harvestBcWindows is deterministic, guards the train-seed floor and reconci
     expect(injectedCandidateRow(window.teacherActions, window.side)).not.toBeNull();
   }
 }, 60_000);
+
+test("bcCampaign refuses held-out seeds at or above the train floor, duplicates and non-empty out dirs", async () => {
+  const config = campaignConfig;
+  await expect(bcCampaign({ ...config(), heldOutSeeds: [BC_TRAIN_SEED_FLOOR] })).rejects.toThrow("HELD_OUT_SEED");
+  await expect(bcCampaign({ ...config(), heldOutSeeds: [0, 0] })).rejects.toThrow("HELD_OUT_SEED_DUPLICATE");
+  // A non-empty receipt directory from another generation must never interleave.
+  await expect(bcCampaign({ ...config(), out: "artifacts/ladder" })).rejects.toThrow("OUT_DIR_NOT_EMPTY");
+}, 30_000);
 
 test("groupBcEpisodes slices covered windows per game in deterministic order with overflow counted", () => {
   const window = (seedIndex: number, unit: number, windowOrdinal: number, rank: number | null): BcWindow => ({
@@ -128,7 +138,6 @@ test("buildBcDecision journals a true sampled event for the teacher row, at edge
     expect(journal.permitId).toBe(decision.request.requestId);
     // The engineered uniform really does select the teacher row under the sample rule.
     expect(selectedIndex(makeLogits(), plan.keys, "sample", journal.uniform)).toBe(rank);
-    expect(decision.digest).toBe(decision.digest);
     const rerun = buildBcDecision({ window, episodeIndex: 7, ordinal: 3, modelId: "a".repeat(64), logits: makeLogits(), plan: planBcDecision({ window, episodeIndex: 7, ordinal: 3, modelId: "a".repeat(64) }) });
     expect(rerun.digest).toBe(decision.digest);
   }

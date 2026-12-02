@@ -105,6 +105,8 @@
         "packages/runtime/tests/ladder-agreement.test.ts",
         "packages/runtime/tests/ladder-coverage.test.ts",
         "packages/runtime/tests/ladder.e2e.test.ts",
+        "packages/runtime/tests/ladder-bc.e2e.test.ts",
+        "packages/runtime/tests/ladder-bc.test.ts",
         "packages/runtime/tests/ladder-fixture.ts",
         "package.json"
       ],

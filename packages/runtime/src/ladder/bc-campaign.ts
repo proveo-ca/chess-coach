@@ -1,6 +1,6 @@
 // SPEC: _spec/learning-runtime.puml, _spec/ladder-gate.puml
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ScActionInput } from "@chess-coach/starchess-core/engine";
 import { specialGasCost, UNIT_COST } from "@chess-coach/starchess-core/engine";
@@ -10,6 +10,7 @@ import { ENUMERATION_VERSION, FEATURE_VERSION, FEATURES, encodeFeatures, enumera
 import { decisionJournalShape } from "../../../contracts/src/episode";
 import type { DecisionJournal } from "../../../contracts/src/episode";
 import { openGame, settleGame } from "../../../contracts/src/game-session";
+import { GameAdmissionError } from "../../../contracts/src/game-session";
 import type { GameSession } from "../../../contracts/src/game-session";
 import { NativeLearner } from "../native-learner";
 import { ProcessTransport } from "../process-transport";
@@ -21,7 +22,7 @@ import type { LadderAgreementVerdict, LadderGateVerdict } from "./gate";
 import { mlScript } from "./ml-script";
 import { NAIVE_SCRIPT_ID, STRATEGIC_SCRIPT_ID, naiveDriver, strategicDriver } from "./strategic-script";
 import type { LadderSideDriver } from "./drivers";
-import { validatePlanAgainstParent } from "./drivers";
+import { LadderPlanRejection, validatePlanAgainstParent } from "./drivers";
 import { openingForSeed } from "./openings";
 import { planKey } from "./plan-key";
 import { rate } from "./rating";
@@ -60,10 +61,11 @@ export type BcCorpusReport = {
   version: "chess-coach.bc-corpus.v1";
   labelSource: typeof BC_LABEL_SOURCE;
   games: number;
+  /** Games dropped mid-harvest by an admission failure (teacher plan or settle) — skipped like the runner aborts one game, receipted here. */
+  skippedGames: number;
   windows: number;
   coveredWindows: number;
   notCoveredWindows: number;
-  teacherNullWindows: number;
   wallMs: number;
 };
 
@@ -95,6 +97,7 @@ export async function harvestBcWindows(options: {
   let coveredWindows = 0;
   let notCoveredWindows = 0;
   let games = 0;
+  let skippedGames = 0;
 
   for (const seedIndex of options.seeds) {
     for (let unit = 0; unit < options.units; unit += 1) {
@@ -114,38 +117,48 @@ export async function harvestBcWindows(options: {
         return rng;
       };
       games += 1;
+      const gameWindows: BcWindow[] = [];
       let windowOrdinal = 0;
-      while (session.phase !== "terminal" && windowOrdinal < maxWindows) {
-        const opened = openGame(session);
-        session = opened.session;
-        if (session.phase === "terminal") break;
-        const plans: { w: readonly ScActionInput[]; b: readonly ScActionInput[] } = { w: [], b: [] };
-        const bank = structuredClone(session.bank);
-        for (const side of ["w", "b"] as const) {
-          const result = await strategicDriver.plan(structuredClone(session.snapshot), {
-            side,
-            storedFor: bank[side],
-            bank,
-            kvs: session.beliefs.kvs.perSide[side],
-            ccIntel: session.beliefs.ccIntel.perSide[side],
-            runnerMemory: session.beliefs.runner.perSide[side],
-            attackerMemory: session.beliefs.attacker.perSide[side],
-            movetimeMs: 0,
-            rng: makeRng(side),
-          });
-          const committed = validatePlanAgainstParent(session.snapshot, side, bank, result.actions).actions;
-          const observationJson = JSON.stringify(session.recipients[side].observation);
-          const keys = enumerateCandidates(observationJson).candidates.map((candidate) => planKey(candidate.actions));
-          const teacherKey = planKey(committed);
-          const rank = keys.indexOf(teacherKey);
-          if (rank === -1) notCoveredWindows += 1;
-          else coveredWindows += 1;
-          windows.push({ seedIndex, unit, window: windowOrdinal, side, observationJson, teacherActions: committed, teacherKey, teacherRank: rank === -1 ? null : rank });
-          plans[side] = committed;
+      try {
+        while (session.phase !== "terminal" && windowOrdinal < maxWindows) {
+          const opened = openGame(session);
+          session = opened.session;
+          if (session.phase === "terminal") break;
+          const plans: { w: readonly ScActionInput[]; b: readonly ScActionInput[] } = { w: [], b: [] };
+          const bank = structuredClone(session.bank);
+          for (const side of ["w", "b"] as const) {
+            const result = await strategicDriver.plan(structuredClone(session.snapshot), {
+              side,
+              storedFor: bank[side],
+              bank,
+              kvs: session.beliefs.kvs.perSide[side],
+              ccIntel: session.beliefs.ccIntel.perSide[side],
+              runnerMemory: session.beliefs.runner.perSide[side],
+              attackerMemory: session.beliefs.attacker.perSide[side],
+              movetimeMs: 0,
+              rng: makeRng(side),
+            });
+            const committed = validatePlanAgainstParent(session.snapshot, side, bank, result.actions).actions;
+            const observationJson = JSON.stringify(session.recipients[side].observation);
+            const keys = enumerateCandidates(observationJson).candidates.map((candidate) => planKey(candidate.actions));
+            const teacherKey = planKey(committed);
+            const rank = keys.indexOf(teacherKey);
+            if (rank === -1) notCoveredWindows += 1;
+            else coveredWindows += 1;
+            gameWindows.push({ seedIndex, unit, window: windowOrdinal, side, observationJson, teacherActions: committed, teacherKey, teacherRank: rank === -1 ? null : rank });
+            plans[side] = committed;
+          }
+          session = settleGame(session, plans).session;
+          windowOrdinal += 1;
         }
-        session = settleGame(session, plans).session;
-        windowOrdinal += 1;
+      } catch (error) {
+        // Same tolerance as the runner: an admission failure kills ONE game,
+        // receipted — never the campaign. (With the engine-gated teacher
+        // commit this should stay at zero; the guard is defense in depth.)
+        if (!(error instanceof LadderPlanRejection) && !(error instanceof GameAdmissionError)) throw error;
+        skippedGames += 1;
       }
+      windows.push(...gameWindows);
     }
   }
 
@@ -155,10 +168,10 @@ export async function harvestBcWindows(options: {
       version: "chess-coach.bc-corpus.v1",
       labelSource: BC_LABEL_SOURCE,
       games,
+      skippedGames,
       windows: windows.length,
       coveredWindows,
       notCoveredWindows,
-      teacherNullWindows: 0,
       wallMs: Date.now() - startedMs,
     },
   };
@@ -194,7 +207,11 @@ export function groupBcEpisodes(
     else games.set(key, owned);
   }
   const slices: BcEpisodeSlice[] = [];
-  for (const [key, owned] of [...games.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  for (const [key, owned] of [...games.entries()].sort((a, b) => {
+    const [seedA, unitA] = a[0].split(":").map(Number) as [number, number];
+    const [seedB, unitB] = b[0].split(":").map(Number) as [number, number];
+    return seedA - seedB || unitA - unitB || (a[0] < b[0] ? -1 : 1);
+  })) {
     const [seedIndex, unit] = key.split(":").map(Number) as [number, number];
     slices.push({ episodeIndex: slices.length, seedIndex, unit, windows: owned.slice(0, cap), overflow: Math.max(0, owned.length - cap) });
   }
@@ -342,7 +359,7 @@ export type BcPredeclaration = {
   };
   p1: { gate: "agreement"; candidate: typeof BC_INJECTED_SCRIPT_ID; threshold: number; minWindows: number };
   p2: { gate: "non-inferior strength"; baseline: typeof STRATEGIC_SCRIPT_ID; candidate: typeof BC_SCRIPT_ID; marginElo: number };
-  p3: { reinforseTrigger: "P1 && P2 && trained elo point estimate > untrained elo point estimate" };
+  p3: { reinforceTrigger: "P1 && P2 && trained elo point estimate > untrained elo point estimate" };
 };
 
 /** Pure: the predeclared bars and seed tables, written before any training. */
@@ -362,7 +379,7 @@ export function bcPredeclaration(config: BcCampaignConfig): BcPredeclaration {
     },
     p1: { gate: "agreement", candidate: BC_INJECTED_SCRIPT_ID, threshold: config.bars.agreementThreshold, minWindows: config.bars.minWindows },
     p2: { gate: "non-inferior strength", baseline: STRATEGIC_SCRIPT_ID, candidate: BC_SCRIPT_ID, marginElo: config.bars.strengthMarginElo },
-    p3: { reinforseTrigger: "P1 && P2 && trained elo point estimate > untrained elo point estimate" },
+    p3: { reinforceTrigger: "P1 && P2 && trained elo point estimate > untrained elo point estimate" },
   };
 }
 
@@ -386,6 +403,8 @@ const strengthPhase = async (options: {
   phaseDir: string;
   candidate: LadderScriptId;
   injected: boolean;
+  /** Diagnostic phases are receipts, never bars — the verdict file must say so. */
+  diagnostic?: boolean;
   modelId: string;
   configPath: string;
   recordPath: string;
@@ -400,6 +419,7 @@ const strengthPhase = async (options: {
     modelId: options.modelId,
     clockNs: options.clockNs,
     workDeadlineNs: options.clockNs() + 3_600_000_000_000n,
+    windowBudgetMs: config.budgetMs,
   });
   const scripts: Record<LadderScriptId, LadderSideDriver> = {
     [STRATEGIC_SCRIPT_ID]: strategicDriver,
@@ -429,7 +449,7 @@ const strengthPhase = async (options: {
   });
   writeFileSync(join(options.phaseDir, "records.jsonl"), records.map((record) => JSON.stringify(record)).join("\n") + "\n", "utf8");
   writeJson(join(options.phaseDir, "rating.json"), rating);
-  writeJson(join(options.phaseDir, "verdict.json"), verdict);
+  writeJson(join(options.phaseDir, "verdict.json"), options.diagnostic === true ? { ...verdict, diagnostic: true } : verdict);
   return { verdict, rating, records };
 };
 
@@ -450,6 +470,7 @@ const agreementPhase = async (options: {
     modelId: options.modelId,
     clockNs: options.clockNs,
     workDeadlineNs: options.clockNs() + 3_600_000_000_000n,
+    windowBudgetMs: config.budgetMs,
   });
   const scripts: Record<LadderScriptId, LadderSideDriver> = {
     [NAIVE_SCRIPT_ID]: naiveDriver,
@@ -503,6 +524,8 @@ export type BcEpisodeReceipt = {
   unit: number;
   windows: number;
   overflow: number;
+  /** Windows whose label the frozen policy could not represent (skipped, receipted). */
+  skippedLabelWindows: number;
   argmaxAgreement: number;
   objective: number;
   sampledDecisions: number;
@@ -523,17 +546,29 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
   const out = resolve(config.out);
   const startedMs = Date.now();
   const phaseMs: Record<string, number> = {};
+  // Guarded invariants: held-out seeds live strictly below the train floor
+  // (disjointness is enforced, not assumed) and the out directory must be
+  // empty or absent — receipts from different runs must never interleave.
+  if (!Array.isArray(config.heldOutSeeds) || config.heldOutSeeds.length === 0) throw new Error("Bc campaign: HELD_OUT_SEEDS");
+  for (const seedIndex of config.heldOutSeeds) {
+    if (!Number.isSafeInteger(seedIndex) || seedIndex < 0 || seedIndex >= BC_TRAIN_SEED_FLOOR) {
+      throw new Error(`Bc campaign: HELD_OUT_SEED ${seedIndex} must be within 0..${BC_TRAIN_SEED_FLOOR - 1}`);
+    }
+  }
+  if (new Set(config.heldOutSeeds).size !== config.heldOutSeeds.length) throw new Error("Bc campaign: HELD_OUT_SEED_DUPLICATE");
+  if (existsSync(out) && readdirSync(out).length > 0) {
+    throw new Error(`Bc campaign: OUT_DIR_NOT_EMPTY ${out} — receipt generations must not interleave`);
+  }
   const phase = async <T>(label: string, run: () => Promise<T> | T): Promise<T> => {
     const started = Date.now();
     try {
       return await run();
+    } catch (error) {
+      writeJson(join(out, "failure.json"), { error: String(error).slice(0, 512), phaseMs, phase: label });
+      throw error;
     } finally {
       phaseMs[label] = Date.now() - started;
     }
-  };
-  const fail = (error: unknown): never => {
-    writeJson(join(out, "failure.json"), { error: String(error).slice(0, 512), phaseMs });
-    throw error;
   };
 
   mkdirSync(join(out, "checkpoint"), { recursive: true });
@@ -547,6 +582,7 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
   const initial = await phase("initialize", () => {
     const spawned = Bun.spawnSync([config.bins.initialize], { env: { RAYON_NUM_THREADS: "2" }, stdout: "pipe", stderr: "pipe", timeout: 10_000 });
     if (spawned.exitCode !== 0) throw new Error(`Bc campaign: INITIALIZE ${new TextDecoder().decode(spawned.stderr).slice(0, 192)}`);
+    if (spawned.stdout.length > 8 * 1024 * 1024) throw new Error(`Bc campaign: INITIALIZE_OUTPUT_BOUND ${spawned.stdout.length}`);
     const bytes = Uint8Array.from(spawned.stdout);
     const modelId = sha256(bytes);
     writeFileSync(join(out, "checkpoint", "initial.bpk"), bytes, { mode: 0o600 });
@@ -567,7 +603,13 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
     seeds: config.trainSeeds, units: config.units, maxWindows: config.maxWindows,
   }));
   writeJson(join(out, "corpus.json"), harvest.report);
+  if (harvest.report.coveredWindows === 0) {
+    throw new Error("Bc campaign: NO_COVERED_WINDOWS — the corpus yields no supervised labels");
+  }
   const grouped = groupBcEpisodes(harvest.windows, config.windowsPerEpisode, config.episodes);
+  if (grouped.slices.every((slice) => slice.windows.length === 0)) {
+    throw new Error("Bc campaign: NO_EPISODE_WINDOWS — every capped game is label-free");
+  }
 
   // 5. Training loop — one native learner per episode over the evolving record.
   let currentBytes = initial.bytes;
@@ -587,6 +629,7 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
       const scorer = new CheckpointScorer({
         executable: config.bins.score, configPath: episodeConfigPath, recordPath, modelId: currentModelId,
         clockNs, workDeadlineNs: episodeStartNs + 300_000_000_000n,
+        windowBudgetMs: config.budgetMs,
       });
       const transport = new ProcessTransport({ runtime: "native", executable: config.bins.channel,
         arguments: [episodeConfigPath, recordPath, `bc-ep-${slice.episodeIndex}`], cwd: out },
@@ -594,15 +637,31 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
       const learner = new NativeLearner(`bc-ep-${slice.episodeIndex}`, currentModelId, transport, clockNs,
         episodeStartNs + 300_000_000_000n, episodeStartNs + 310_000_000_000n);
       let argmaxAgreement = 0;
+      let skippedLabelWindows = 0;
       try {
         await learner.begin(0);
         for (const [ordinal, window] of slice.windows.entries()) {
           const plan = planBcDecision({ window, episodeIndex: slice.episodeIndex, ordinal, modelId: currentModelId });
           const raw = await scorer.score(encodeScoreRequestChecked(plan.request).json);
           const logits = (JSON.parse(raw.json) as { logits: readonly number[] }).logits;
-          const decision = buildBcDecision({ window, episodeIndex: slice.episodeIndex, ordinal, modelId: currentModelId, logits, plan });
+          let decision: BcDecision;
+          try {
+            decision = buildBcDecision({ window, episodeIndex: slice.episodeIndex, ordinal, modelId: currentModelId, logits, plan });
+          } catch (error) {
+            // A label refusal (unreachable / engineering failure) skips one
+            // window, receipted — never the episode. Scoring and channel
+            // failures stay operational and propagate.
+            if (error instanceof Error && error.message.startsWith("Bc decision:")) {
+              skippedLabelWindows += 1;
+              continue;
+            }
+            throw error;
+          }
           await learner.accumulate({ journal: decision.journal, digest: decision.digest, features: decision.features });
           if (selectedIndex(logits, plan.keys, "argmax", null) === window.teacherRank) argmaxAgreement += 1;
+        }
+        if (skippedLabelWindows === slice.windows.length) {
+          throw new Error(`Bc campaign: EPISODE_${slice.episodeIndex}_NO_LABELS — every window refused its label`);
         }
         const proposal = await learner.propose(1);
         if (proposal.kind !== "proposed") throw new Error(`Bc campaign: PROPOSAL ${proposal.kind}`);
@@ -619,6 +678,7 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
           unit: slice.unit,
           windows: slice.windows.length,
           overflow: slice.overflow,
+          skippedLabelWindows,
           argmaxAgreement,
           objective: proposal.objective,
           sampledDecisions: proposal.sampledDecisions,
@@ -631,7 +691,7 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
         writeJson(join(out, "episodes", `episode-${slice.episodeIndex}.json`), receipt);
       } catch (error) {
         await learner.close().catch(() => {});
-        fail(error);
+        throw error;
       }
     });
   }
@@ -661,7 +721,7 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
     injectedDiagnostic = { eloDiff: null, run: false };
   } else {
     const diagnostic = await phase("injected-diagnostic", () => strengthPhase({
-      config, phaseDir: join(out, "strength-injected-diagnostic"), candidate: BC_INJECTED_SCRIPT_ID, injected: true,
+      config, phaseDir: join(out, "strength-injected-diagnostic"), candidate: BC_INJECTED_SCRIPT_ID, injected: true, diagnostic: true,
       modelId: currentModelId, configPath: modelConfigPath, recordPath: modelPath, clockNs,
     }));
     injectedDiagnostic = { eloDiff: eloDiffOf(diagnostic.rating, BC_INJECTED_SCRIPT_ID, STRATEGIC_SCRIPT_ID), run: true };
@@ -682,8 +742,8 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
       marginElo: config.bars.strengthMarginElo, ci: trained.verdict.ci, statistic: trained.verdict.statistic },
     p3: {
       trigger: p3On ? "on" : "off",
-      reason: !p1Pass ? "P1 failed — BC data insufficient, REINFORCE withheld"
-        : !p2Pass ? "P2 failed — imitation without strength carry-over, REINFORCE withheld"
+      reason: !p1Pass ? `P1 ${agreement.verdict.decision} — BC data insufficient, REINFORCE withheld`
+        : !p2Pass ? `P2 ${trained.verdict.decision} — imitation without strength carry-over, REINFORCE withheld`
         : trainedEloDiff === null || untrainedEloDiff === null ? "elo point estimates unavailable"
         : p3On ? "P1 and P2 passed and the trained elo point estimate exceeds the untrained floor"
         : "trained elo point estimate does not exceed the untrained floor",
@@ -694,7 +754,11 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
     corpus: { windows: harvest.report.windows, coveredWindows: harvest.report.coveredWindows, notCoveredWindows: harvest.report.notCoveredWindows },
     episodes: episodesRun,
     checkpoint: { recordSha256: currentModelId, parameterSha256 },
-    exitCode: p1Pass && p2Pass ? 0 : (agreement.verdict.decision === "inconclusive" || trained.verdict.decision === "inconclusive") ? 2 : 1,
+    // A decisive fail outranks inconclusive: pass requires both, fail if any
+    // bar decisively failed, inconclusive only when nothing decisive failed.
+    exitCode: p1Pass && p2Pass ? 0
+      : agreement.verdict.decision === "fail" || trained.verdict.decision === "fail" ? 1
+      : 2,
     wallMs: Date.now() - startedMs,
   };
   writeJson(join(out, "summary.json"), { ...receipt, phaseMs });

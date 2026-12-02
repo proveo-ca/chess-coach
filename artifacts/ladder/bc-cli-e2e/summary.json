@@ -23,7 +23,7 @@
   },
   "p3": {
     "trigger": "off",
-    "reason": "P1 failed — BC data insufficient, REINFORCE withheld"
+    "reason": "P1 fail — BC data insufficient, REINFORCE withheld"
   },
   "untrainedEloDiff": -381.6970037757299,
   "trainedEloDiff": -381.6970037757299,
@@ -38,17 +38,17 @@
   },
   "episodes": 1,
   "checkpoint": {
-    "recordSha256": "ad8414bfa27fd7dd4bc66fa473655de40b0fe8f0753d4fec651bfa9efa2a219e",
+    "recordSha256": "f286ea389cc92d34c3a146b5287fd4c1cc9bbd50c08c59dbb82a45723467f7f0",
     "parameterSha256": "2481740c2332488f78fb9e884108294482db1ce16080efec4c3db658f084b21c"
   },
   "exitCode": 1,
-  "wallMs": 42465,
+  "wallMs": 40958,
   "phaseMs": {
-    "initialize": 49,
-    "untrained-gate": 7553,
-    "harvest": 188,
-    "episode-0": 11951,
-    "agreement-gate": 7306,
-    "strength-gate": 15417
+    "initialize": 52,
+    "untrained-gate": 7568,
+    "harvest": 183,
+    "episode-0": 11343,
+    "agreement-gate": 6877,
+    "strength-gate": 14934
   }
 }

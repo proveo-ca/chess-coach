@@ -14,8 +14,15 @@ export type CheckpointScorerOptions = {
   /** 64-hex SHA-256 identity of the record bytes. */
   modelId: string;
   clockNs: () => bigint;
-  /** Per-call work deadline; the child is killed past it. */
+  /** Backstop deadline for the scorer's lifetime. */
   workDeadlineNs: bigint;
+  /**
+   * Per-call budget (ms): each one-shot child is killed at this deadline, so a
+   * hung child dies with the window that abandoned it instead of holding the
+   * process for the full work deadline. Defaults to the full remaining work
+   * deadline (one-shot CLI usage).
+   */
+  windowBudgetMs?: number;
 };
 
 /**
@@ -39,7 +46,13 @@ export class CheckpointScorer implements FrozenScorePort {
     this.busy = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      if (Buffer.byteLength(requestJson) > MAX_INFERENCE_BYTES || this.options.clockNs() >= this.options.workDeadlineNs) {
+      const budgetNs = this.options.windowBudgetMs === undefined
+        ? this.options.workDeadlineNs - this.options.clockNs()
+        : BigInt(Math.max(1, Math.trunc(this.options.windowBudgetMs))) * 1_000_000n;
+      const callDeadlineNs = this.options.clockNs() + budgetNs > this.options.workDeadlineNs
+        ? this.options.workDeadlineNs
+        : this.options.clockNs() + budgetNs;
+      if (Buffer.byteLength(requestJson) > MAX_INFERENCE_BYTES || this.options.clockNs() >= callDeadlineNs) {
         throw new Error("Checkpoint scorer: BOUND_OR_DEADLINE");
       }
       // Contract: the caller sends `encodeScoreRequestChecked` output; only
@@ -67,10 +80,10 @@ export class CheckpointScorer implements FrozenScorePort {
       };
       const exchange = Promise.all([read(child.stdout, 65536), read(child.stderr, 65536), child.exited,
         Promise.resolve().then(async () => { child.stdin.write(requestJson); await child.stdin.end(); })]);
-      const expired = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Checkpoint scorer: DEADLINE")), Number((this.options.workDeadlineNs - this.options.clockNs() + 999999n) / 1000000n)); });
+      const expired = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Checkpoint scorer: DEADLINE")), Number((callDeadlineNs - this.options.clockNs() + 999999n) / 1000000n)); });
       const [out, error, exit] = await Promise.race([exchange, expired]);
       const receivedNs = this.options.clockNs();
-      if (this.closed || receivedNs >= this.options.workDeadlineNs || exit !== 0 || error.byteLength !== 0) throw new Error("Checkpoint scorer: EXIT_OR_DEADLINE");
+      if (this.closed || receivedNs >= callDeadlineNs || exit !== 0 || error.byteLength !== 0) throw new Error("Checkpoint scorer: EXIT_OR_DEADLINE");
       const response = new TextDecoder("utf-8", { fatal: true }).decode(out);
       decodeScoreResponseFor(response, identity);
       this.child = null;

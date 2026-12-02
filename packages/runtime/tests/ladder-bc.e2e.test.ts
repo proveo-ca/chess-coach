@@ -1,6 +1,6 @@
 // SPEC: _spec/learning-runtime.puml, _spec/policy-runtime.puml
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { encodeFeatures, enumerateCandidates } from "@chess-coach/policy";
@@ -86,6 +86,8 @@ const stripVolatile = (value: Record<string, unknown>): Record<string, unknown> 
 };
 
 test("the micro BC campaign trains through the native channel and writes every receipt", async () => {
+  rmSync("artifacts/ladder/bc-e2e", { recursive: true, force: true });
+  rmSync("artifacts/ladder/bc-e2e-rerun", { recursive: true, force: true });
   const first = microConfig("artifacts/ladder/bc-e2e");
   const receipt = await bcCampaign(first);
   expect(existsSync("artifacts/ladder/bc-e2e/predeclaration.json")).toBe(true);
@@ -150,6 +152,7 @@ test("the micro BC campaign trains through the native channel and writes every r
 }, 300_000);
 
 test("the CLI bc command runs the micro campaign and exits with the verdict code", async () => {
+  rmSync("artifacts/ladder/bc-cli-e2e", { recursive: true, force: true });
   const code = await ladderCli([
     "bc",
     "--train-seeds", "1",

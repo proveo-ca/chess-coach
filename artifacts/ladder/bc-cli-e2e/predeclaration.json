@@ -36,6 +36,6 @@
     "marginElo": 100
   },
   "p3": {
-    "reinforseTrigger": "P1 && P2 && trained elo point estimate > untrained elo point estimate"
+    "reinforceTrigger": "P1 && P2 && trained elo point estimate > untrained elo point estimate"
   }
 }

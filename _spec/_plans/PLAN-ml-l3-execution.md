@@ -130,6 +130,42 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
      accumulated across closure/reference battery runs — an ENOSPC cascade
      through the coordinator/gpu-job/closure suites. Cleared; re-run green.
      Clear that scratch between heavy battery runs.
+- **BC pilot review round (2026-12-02): adversarial + security — READY TO
+  MERGE: no → all findings addressed.** The official campaign's first launch
+  **crashed at train seed 106** with `SC_BASELINE_FEN` — root cause (found by
+  bounded debug replay, `artifacts/ladder/debug-bc-{harvest,raw-replay,ab}.ts`):
+  **two `addScAction` exports with different admissions**. The naive and
+  strategic adjutants committed plans through the laxer `commands` gate
+  (baseline + vacancy, no native-classical shape resolution), while every real
+  consumer (runner, settle, host) validates through the `engine` gate — so the
+  teacher could emit engine-illegal plans (a deployed bishop asked to move
+  straight down a file). **Fixed at the root: both adjutants now commit through
+  the engine admission** (`ai/adjutant.ts`, `ai/strategic/orchestrator.ts` —
+  the retry loops now do their intended first-engine-legal job). All 40
+  predeclared train seeds sweep clean (`debug-bc-seed-sweep.stdout`:
+  failures=0/40); core 432 + arena 24 + app 790 + full `pnpm ml:test` green
+  after the teacher-semantics change.
+  Review fixes landed: harvest tolerance (an admission failure now skips +
+  receipts ONE game, `skippedGames` — defense in depth on top of the root
+  fix; the vestigial `teacherNullWindows` field replaced); held-out seeds
+  enforced below the train floor (disjointness is now a guard, not a
+  comment); non-empty out dirs refused (receipt generations can never
+  interleave — also closes the pre-existing-scratch, stale-failure.json and
+  mode-on-recreate findings); every phase failure routes through
+  `failure.json` with its phase label; a per-window child kill budget in
+  `CheckpointScorer` (a hung `policy-score` dies with the window, not the
+  old 1h backstop); initialize output bound; CLI seed/units caps;
+  decisive-fail exit precedence + verdict wording in `p3.reason`; the
+  `reinforceTrigger` typo; the diagnostic `verdict.json` stamped
+  `diagnostic: true`; empty-corpus guard; per-window label-refusal
+  tolerance with total-refusal failure; numeric episode order; the
+  tautological assert removed; covers lists + spec index gained the two
+  test files. Deferred with reasons: harvest double-filter O(n²) (benign at
+  pilot scale), scratch TOCTOU (accepted-risk — write access to out already
+  implies dev-equivalent rights; rerun determinism detects post-hoc).
+  Post-fix verification: `ml:test` **1075/0**, e2e micro campaign green
+  (receipts regenerated under the engine-gated teacher), `ml:typecheck`
+  PASS, `plantuml -checkonly` exit 0.
 
 ## Verification record (2026-12-02)
 
