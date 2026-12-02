@@ -21,9 +21,10 @@ describe("new recipient-local feature contract", () => {
     { kind: "tacticalJump", timing: "F", color: "w", from: "d1", to: "d5" },
   ])("encodes categorical fields for $kind", action => {
     const values = encodeFeatures(JSON.stringify(fixture()), [candidate([action])]).values;
-    expect(values[STATE_FEATURES + 1 + layout.actionKinds.indexOf(action.kind)]).toBe(1);
-    expect(values[STATE_FEATURES + 8 + layout.timings.indexOf(action.timing)]).toBe(1);
-    expect(Array.from(values.slice(STATE_FEATURES + 1, STATE_FEATURES + 8)).reduce((sum, value) => sum + value, 0)).toBe(1);
+    // v3: the whole action block is mass-equalized against the state block.
+    expect(values[STATE_FEATURES + 1 + layout.actionKinds.indexOf(action.kind)]).toBe(layout.actionScale);
+    expect(values[STATE_FEATURES + 8 + layout.timings.indexOf(action.timing)]).toBe(layout.actionScale);
+    expect(Array.from(values.slice(STATE_FEATURES + 1, STATE_FEATURES + 8)).reduce((sum, value) => sum + value, 0)).toBe(layout.actionScale);
   });
   test("derives its dimensions from actual state and action layouts", () => {
     expect(layout.boardChannels).toHaveLength(32);
@@ -49,9 +50,8 @@ describe("new recipient-local feature contract", () => {
     expect(result.values[at("mine.own", "a4")]).toBe(1);
     expect(result.values[at("economic.ownPaidBasis", "f2")]).toBe(1 / 9);
     expect(result.values[at("economic.ownReplacement", "f2")]).toBe(1 / 9);
-    // kvsGap/576 is signed: a side that has scouted more than the ledger says
-    // accounts for can carry a negative unaccounted-material scalar.
-    expect(Array.from(result.values).every(value => Number.isFinite(value) && value >= -1 && value <= 1)).toBe(true);
+    // kvsGap/576 is signed; v3 action values reach the action-scale bound.
+    expect(Array.from(result.values).every(value => Number.isFinite(value) && value >= -layout.actionScale && value <= layout.actionScale)).toBe(true);
     expect(result.values.slice(0, STATE_FEATURES)).toEqual(result.values.slice(FEATURES, FEATURES + STATE_FEATURES));
     expect(Array.from(result.values.slice(STATE_FEATURES, FEATURES)).every(value => value === 0)).toBe(true);
   });
@@ -74,13 +74,13 @@ describe("new recipient-local feature contract", () => {
       { kind: "spiderMine", timing: "F", color: "w", from: "c3" },
     ];
     const values = encodeFeatures(JSON.stringify(fixture()), [candidate(actions)]).values;
-    expect(values[STATE_FEATURES]).toBe(1);
-    expect(values[STATE_FEATURES + 1 + 1]).toBe(1);
-    expect(values[STATE_FEATURES + 8]).toBe(1);
-    expect(values[STATE_FEATURES + 11 + relativeSquare("e1", "w")]).toBe(1);
-    expect(values[STATE_FEATURES + 75 + relativeSquare("f2", "w")]).toBe(1);
-    expect(values[STATE_FEATURES + 139 + 1]).toBe(1);
-    expect(values[STATE_FEATURES + layout.actionSlotDimension + 144 + 3]).toBe(1);
+    expect(values[STATE_FEATURES]).toBe(layout.actionScale);
+    expect(values[STATE_FEATURES + 1 + 1]).toBe(layout.actionScale);
+    expect(values[STATE_FEATURES + 8]).toBe(layout.actionScale);
+    expect(values[STATE_FEATURES + 11 + relativeSquare("e1", "w")]).toBe(layout.actionScale);
+    expect(values[STATE_FEATURES + 75 + relativeSquare("f2", "w")]).toBe(layout.actionScale);
+    expect(values[STATE_FEATURES + 139 + 1]).toBe(layout.actionScale);
+    expect(values[STATE_FEATURES + layout.actionSlotDimension + 144 + 3]).toBe(layout.actionScale);
     expect(Array.from(values.slice(STATE_FEATURES + 3 * layout.actionSlotDimension)).every(value => value === 0)).toBe(true);
   });
 

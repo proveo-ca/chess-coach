@@ -165,7 +165,7 @@ pub fn parameter_sha256(model: &PolicyModel) -> io::Result<String> {
     };
     visitor
         .hash
-        .update(b"chess-coach.parameters.v1\0mlp-relu-32\0chess-coach.features.v2\0");
+        .update(b"chess-coach.parameters.v1\0mlp-relu-32\0chess-coach.features.v3\0");
     model.visit(&mut visitor);
     if !visitor.valid || visitor.count != 3 {
         return Err(invalid("Learning channel: PARAMETER_DIGEST"));

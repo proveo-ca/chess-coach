@@ -2,7 +2,7 @@
 
 ## Contract
 
-The operator approved replacing the estimator-dependent 418 meanings and the linear scorer. The contract moved to `chess-coach.features.v1`, and the belief channel landed as the parallel version `chess-coach.features.v2`: the four cross-ply strategic belief states (CC posterior, runner ghosts, attacker facts, known-vs-seen account) folded by the game session now project into every observation, so teacher and learner consume the same objects by construction. v1 checkpoints are incompatible either way. Do not migrate the enemy-economic estimator, calibration artifacts, ownership kernel or float-hex codec.
+The operator approved replacing the estimator-dependent 418 meanings and the linear scorer. The contract moved to `chess-coach.features.v1`, the belief channel landed as the parallel version `chess-coach.features.v2`, and the BC pilot's measured finding forced one more representation revision: **`chess-coach.features.v3`** — the action block is now scaled (`actionScale` 3.5, mass-equalizing the 592 action coordinates against the 2068 shared state coordinates, 2068/592 ≈ 3.49). The candidate rows of one observation differ ONLY in the action block, and at scale 1 the shared state mass swamped the row-discriminative signal: the BC probe measured fresh-window teacher agreement 0/8 at every tested learning rate. Dimensions are unchanged (2,660); only action-block values scale. v1/v2 checkpoints are incompatible either way. Do not migrate the enemy-economic estimator, calibration artifacts, ownership kernel or float-hex codec.
 
 `schemas/feature-layout.json` defines 2,660 values per candidate:
 
@@ -17,6 +17,10 @@ The board planes encode own units, currently observed enemies, last enemy sighti
 For black, flip ranks while preserving files. Both sides advance toward increasing relative rank. Flatten planes in channel-major, then file-major square order. Each ordered action slot carries presence, kind, timing, origin, optional destination, optional spawn choice and optional promotion choice. An absent slot has presence 0 and zero categorical values. That is a defined inactive-action mask, not padding missing features.
 
 Candidate validation checks syntax, side and bounded action cardinality. It is not full game legality. The separately versioned bounded enumerator now applies recipient-local append, resource and own-dependency checks. It does not query hidden simulator blockers. `encodeFeatures` returns a fresh caller-owned Float64Array and leaves input JSON unchanged.
+
+## Action space (v3 scaling)
+
+Every action-block coordinate is written at `actionScale` 3.5 instead of 1. The rationale is measured, not stylistic: all 513 candidate rows of one observation share the 2,068 state coordinates and differ only in the 592 action coordinates, so at scale 1 the row-discriminative signal was ~29% of the feature mass and the shared-state gradient components dominated training dynamics (the BC pilot's probe measured the teacher logit moving against its own objective on memorized windows). Mass equalization puts the action block on par with the state block so per-row differences survive the shared output-weight competition. The kvsGap scalar stays signed; action values are bounded by ±`actionScale` in the inference contract's ±1e6 envelope.
 
 ## Action space (v2 injection)
 

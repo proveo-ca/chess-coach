@@ -102,7 +102,7 @@ fn logits(model: &PolicyModel, device: &Device) -> Vec<f64> {
 fn score_request(model_id: &str, request_id: &str) -> ScoreRequest {
     ScoreRequest {
         version: RequestVersion::V2,
-        feature_version: FeatureVersion::V2,
+        feature_version: FeatureVersion::V3,
         request_id: request_id.into(),
         model_id: model_id.into(),
         rows: 2,

@@ -150,7 +150,7 @@ export async function runCampaignWorker(launch: { requestBytes: Uint8Array; appr
         check(clean(initialized) && initialized.stdout.byteLength > 0 && initialized.stdout.byteLength <= MIB, "CPU_INITIALIZER");
         await io.write(`/evidence/initializer-${master}.json`, encode({ master, execution: io.execution, exitCode: initialized.exitCode, recordRef: ref(initialized.stdout) }));
         return { record: Uint8Array.from(initialized.stdout), config: modelConfigShape.parse({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32",
-          featureVersion: "chess-coach.features.v2", inputFeatures: 2660, hiddenUnits: 32, recordSha256: ref(initialized.stdout).sha256 }) };
+          featureVersion: "chess-coach.features.v3", inputFeatures: 2660, hiddenUnits: 32, recordSha256: ref(initialized.stdout).sha256 }) };
       } });
     handedOff = true; report.trainingExecuted = io.execution === "NATIVE";
     const result = await campaign.run(); check(report.closeCalls === 1 && report.finalizationCalls === 1 && report.verifiedAttempts === 5000, "CAMPAIGN_LIFETIME");

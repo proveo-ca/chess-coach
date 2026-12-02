@@ -91,7 +91,7 @@ function worker() {
     createFactory: (_corpus, _strategic, layout, tap) => { factoryCalls++; expect(layout).toBeUndefined(); observer = tap; return { create }; },
     createCoordinator: (root, bindings) => { coordinatorCalls++; expect(root).toBe("/state/run"); expect(Object.keys(bindings).sort()).toEqual([...BINDING_ROLES].sort()); return coordinator; },
     observeR4: async input => { sequence.push("r4"); observed = input; expect(input.coordinator).toBe(coordinator); expect(input.createOwned).toBe(create);
-      expect(input.initialRecord.config).toEqual({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v2", inputFeatures: 2660, hiddenUnits: 32, recordSha256: sha(Uint8Array.from([0, 255, 0, 7])) });
+      expect(input.initialRecord.config).toEqual({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v3", inputFeatures: 2660, hiddenUnits: 32, recordSha256: sha(Uint8Array.from([0, 255, 0, 7])) });
       observer!({ kind: "reply", attemptId: "r4-m101-a0000", channel: "a", json: '{"result":{"kind":"scored","logits":[0]}}', receivedNs: 23n });
       await input.coordinator.close(); return r4; },
     readback: root => { expect(root).toBe("/state/run"); expect(closeCalls).toBe(1); sequence.push("readback"); return {} as ReturnType<WorkerIO["readback"]>; },

@@ -49,7 +49,7 @@ test("CheckpointScorer scores a frozen checkpoint one-shot and rejects identity 
   mkdirSync(directory, { recursive: true });
   const { bytes, modelId } = initialRecord();
   writeFileSync(`${directory}/model.bpk`, bytes, { mode: 0o600 });
-  const config = { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v2",
+  const config = { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32", featureVersion: "chess-coach.features.v3",
     inputFeatures: 2660, hiddenUnits: 32, recordSha256: modelId };
   writeFileSync(`${directory}/config.json`, JSON.stringify(config));
   const observation = structuredClone(canonicalInitialObservation("w"));

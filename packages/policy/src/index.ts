@@ -74,15 +74,20 @@ function stateFeatures(observation: Observation): Float64Array {
 }
 
 function writeActions(output: Float64Array, offset: number, candidate: Candidate, side: StarChessColor): void {
+  // v3: every action-block coordinate is scaled so the action block's feature
+  // mass is comparable to the shared state block (2068/592 ≈ 3.49 → 3.5). The
+  // candidate rows of one observation differ ONLY here, and at v2's scale the
+  // shared state mass swamped the row-discriminative signal.
+  const scale = layout.actionScale;
   candidate.actions.forEach((action, index) => {
     const start = offset + index * ACTION_SLOT_FEATURES;
-    output[start] = 1;
-    output[start + 1 + layout.actionKinds.indexOf(action.kind)] = 1;
-    output[start + 8 + layout.timings.indexOf(action.timing)] = 1;
-    output[start + 11 + relativeSquare(action.from, side)] = 1;
-    if ("to" in action) output[start + 75 + relativeSquare(action.to, side)] = 1;
-    if (action.kind === "deploy") output[start + 139 + layout.spawnChoices.indexOf(action.unit)] = 1;
-    if ((action.kind === "classical" || action.kind === "stimStep") && action.promotion) output[start + 144 + layout.promotionChoices.indexOf(action.promotion)] = 1;
+    output[start] = scale;
+    output[start + 1 + layout.actionKinds.indexOf(action.kind)] = scale;
+    output[start + 8 + layout.timings.indexOf(action.timing)] = scale;
+    output[start + 11 + relativeSquare(action.from, side)] = scale;
+    if ("to" in action) output[start + 75 + relativeSquare(action.to, side)] = scale;
+    if (action.kind === "deploy") output[start + 139 + layout.spawnChoices.indexOf(action.unit)] = scale;
+    if ((action.kind === "classical" || action.kind === "stimStep") && action.promotion) output[start + 144 + layout.promotionChoices.indexOf(action.promotion)] = scale;
   });
 }
 

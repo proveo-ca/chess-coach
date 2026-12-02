@@ -169,7 +169,7 @@ export async function runQualificationWorker(input: typeof WORKER_INPUT, io: Wor
     await retainedWrite(io, "/evidence/initializer.json", { ...initialized, stdout: undefined, stderr: text(initialized.stderr) });
     check(clean(initialized) && initialized.stdout.byteLength > 0 && initialized.stdout.byteLength <= MIB, "INITIALIZER");
     const initialRecord: NativeRecord = { record: Uint8Array.from(initialized.stdout), config: modelConfigShape.parse({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32",
-      featureVersion: "chess-coach.features.v2", inputFeatures: 2660, hiddenUnits: 32, recordSha256: sha(initialized.stdout) }) };
+      featureVersion: "chess-coach.features.v3", inputFeatures: 2660, hiddenUnits: 32, recordSha256: sha(initialized.stdout) }) };
     await io.write("/evidence/initial-native.bin", initialRecord.record); await retainedWrite(io, "/evidence/initial-config.json", initialRecord.config);
     const preparationEnd = now() + 10000;
     const [corpus, strategic] = await within(io, now, preparationEnd, () => Promise.all([io.loadCorpus(), io.loadStrategic()])); check(now() < preparationEnd, "PREPARATION_DEADLINE");
