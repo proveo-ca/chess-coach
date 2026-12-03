@@ -95,7 +95,7 @@ fn rejects_nonfinite_record_parameters_and_output_overflow() {
 fn request(model_id: &str) -> ScoreRequest {
     ScoreRequest {
         version: RequestVersion::V2,
-        feature_version: FeatureVersion::V3,
+        feature_version: FeatureVersion::V2,
         request_id: "fixture-1".into(),
         model_id: model_id.into(),
         rows: 2,
@@ -274,6 +274,6 @@ fn model_metadata_binds_dimensions_feature_version_and_record_bytes() {
     assert_eq!(layout["dimension"], FEATURES);
     assert_eq!(
         layout["version"],
-        serde_json::to_value(FeatureVersion::V3).unwrap()
+        serde_json::to_value(FeatureVersion::V2).unwrap()
     );
 }

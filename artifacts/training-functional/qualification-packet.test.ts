@@ -34,7 +34,7 @@ class MockNativePort implements OwnedTransport {
     let result: LearningReply["result"];
     switch (request.command.kind) {
       case "begin": result = { kind: "begun" }; break;
-      case "score": result = { kind: "scored", response: { version: "chess-coach.inference.v2", featureVersion: "chess-coach.features.v3",
+      case "score": result = { kind: "scored", response: { version: "chess-coach.inference.v2", featureVersion: "chess-coach.features.v2",
         requestId: request.command.request.requestId, modelId: request.modelId, logits: Array(request.command.request.rows).fill(0.25) } }; break;
       case "acknowledge": result = { kind: "acknowledged", journalDigest: request.command.journalDigest, sampledDecisions: ++this.samples }; break;
       case "finish": {
@@ -55,11 +55,11 @@ class MockNativePort implements OwnedTransport {
 function ack(): AckedDecision {
   const before = deriveStream(101, "policy-sampling"), draw = drawStream(before);
   const journal: AckedDecision["journal"] = { version: "chess-coach.decision.v2", attemptId, permitId: `${attemptId}:plan:0:w`, planningOrdinal: 0,
-    side: "w", modelId, historyDigest: "c".repeat(64), featureVersion: "chess-coach.features.v3", enumerationVersion: "chess-coach.enumeration.v1",
+    side: "w", modelId, historyDigest: "c".repeat(64), featureVersion: "chess-coach.features.v2", enumerationVersion: "chess-coach.enumeration.v1",
     orderedCandidateDigest: "d".repeat(64), injectedCount: 0, mode: "sample", selectedIndex: 0, selectedKey: "[]", actions: [], requestedSpend: { minerals: 0, gas: 0 },
     uniform: draw.uniform, selectedLogProbability: -Math.log(2), samplingBefore: before, samplingAfter: draw.after };
   return { journal, digest: createHash("sha256").update(JSON.stringify(journal)).digest("hex"),
-    features: { featureVersion: "chess-coach.features.v3", rows: 2, values: new Float64Array(2 * FEATURES) } };
+    features: { featureVersion: "chess-coach.features.v2", rows: 2, values: new Float64Array(2 * FEATURES) } };
 }
 
 test("no observer returns the exact owned transport and preserves raw replies, finish receipt and termination promise", async () => {

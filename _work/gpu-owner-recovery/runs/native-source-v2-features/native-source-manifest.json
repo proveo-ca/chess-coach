@@ -69,7 +69,7 @@
   },
   {
     "path": "crates/gpu-owner/src/wire.rs",
-    "sha256": "017b8dcd3de1b11a53135d78712dc772c07e8290d1d8ee50c0935bdc7722cd97"
+    "sha256": "9bb1431739303dbc2db9904832128275b78cab0d92067c857286f160e644e743"
   },
   {
     "path": "crates/gpu-owner/tests/adapters.rs",
@@ -101,7 +101,7 @@
   },
   {
     "path": "crates/gpu-owner/tests/wire.rs",
-    "sha256": "6ef86430bb9817bf2536536307e1dbcf56d2d13ee6744fd90612d1910cb5886e"
+    "sha256": "e747fe86305c2e10bdfc31fdfe9e5b2cc0581e22a966463dbce0fcb3453096f5"
   },
   {
     "path": "crates/host-facts/Cargo.toml",
@@ -153,7 +153,7 @@
   },
   {
     "path": "crates/learning/src/episode.rs",
-    "sha256": "392583e7f50c5b812a77bc18bf3849ddb7736a8ddef871765a51f3376f454bde"
+    "sha256": "a86cde7449ed52cf5e07082aedfa5d2e48eacd28cc5f1e73d389d874cf98bedd"
   },
   {
     "path": "crates/learning/src/lib.rs",
@@ -177,7 +177,7 @@
   },
   {
     "path": "crates/learning/tests/episode.rs",
-    "sha256": "20ab7079a72ccb1962d4b9058f8aabff993867be8106093814667339f1b75fdc"
+    "sha256": "6811e46a722a2a2f491e58c67d4347cd4c5ff3dd57b1166e57ef8771350e36b2"
   },
   {
     "path": "crates/learning/tests/finite_difference.rs",
@@ -213,7 +213,7 @@
   },
   {
     "path": "crates/policy-io/src/channel.rs",
-    "sha256": "1ba0fb4be66f359d02d23cf651dd64f98a8fba1cff39f956cf2c471401ec9510"
+    "sha256": "ca31c52dc6bb2e88d88ac35756b5f2720c681f18ae7a96a04bbad1dfc56387c3"
   },
   {
     "path": "crates/policy-io/src/device.rs",
@@ -221,11 +221,11 @@
   },
   {
     "path": "crates/policy-io/src/lib.rs",
-    "sha256": "31738308bcd46685afdc55f3df0ce2bbe0566f8dc9ff10c783979b9aed2127f9"
+    "sha256": "be9abf69ff7b8f1e977df3fe74ea9e1c933d378dd61ee9a943b1fe91868f6d59"
   },
   {
     "path": "crates/policy-io/tests/channel.rs",
-    "sha256": "231e393a6d5afea15f3b2524e708356ad27a8421373ac866a74a19b2ef27ff62"
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
     "path": "crates/policy-io/tests/f32.rs",
@@ -233,19 +233,19 @@
   },
   {
     "path": "crates/policy-io/tests/gpu.rs",
-    "sha256": "d1e8bb33328e3554c58ecd8aadb78fc90005ba44d950af99b4dfc3ae05edd0d7"
+    "sha256": "a3025de296df304f3187596b5dd7f3827ab3d9451d16b832328334657ac768e4"
   },
   {
     "path": "crates/policy-io/tests/initialize.rs",
-    "sha256": "ba37dcf863b586afdfe8bc265c5132dc70433903300d88cb38ca72255a8f650c"
+    "sha256": "7b099b275f5a396563e112a2ab987958632dcb413e533f44d1c80dec6a932606"
   },
   {
     "path": "crates/policy-io/tests/score.rs",
-    "sha256": "26515fcd3632a5474712a52519c0b748102d1096d8f873a2835ea7f505a4e7ae"
+    "sha256": "2711a3380c827279f5aebe7be1f039fe643c160da7536842667d4be53110db18"
   },
   {
     "path": "schemas/feature-layout.json",
-    "sha256": "2d5baff5affb67d1fc998785502a2e3e1dfb63dee6737ff647f147201dd5ad1e"
+    "sha256": "489e3236dfac87366e541d68fd06644e6adfa7d15e58edc9aa26f0dfcbc43f9a"
   },
   {
     "path": "tooling/runtime/Dockerfile.gpu-qualification",

@@ -311,6 +311,29 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   change), or curriculum/pretraining. P3 remains off — REINFORCE
   withheld; item 6 blocked. Receipts: `artifacts/ladder/bc-pilot/`
   (contract sgd / 0.014 / features.v3 disclosed in the predeclaration).
+- **Operator sequence applied (2026-12-03): #2 then #1.** #2 — the
+  deferred learning-channel fast-path LANDED (`a57e63e45`):
+  `encodeLearningRequest` validates the frame header + small command
+  fields through zod and routes the score/acknowledge request payloads
+  through the tight `validateScoreRequest` loop (the ~1.4s per-exchange
+  zod pass over 1.36M values eliminated; parity test-pinned with 11
+  mutations; the micro-campaign episode wall fell 10.5s -> 4.9s, the
+  remainder now scorer spawns). #1 — the data experiment — runs at the
+  RESTORED BEST CONTRACT: features v2 (`actionScale` 1) + lr 0.05
+  (the v3 experiment was falsified at matched step, run 5; the revert is
+  byte-identical to the original v2 encoding with the schema keeping
+  the knob). The CLI `--episodes` cap rose 64 -> 512 (a guard — the
+  native caps windows per episode, not episode count). **Run 6
+  predeclared: ~10x the supervised data** — 400 train seeds (100..499),
+  up to 400 episodes (one per harvested game, <=64 covered windows
+  each), ~6,300 covered windows vs run 3's 636, at v2 + lr 0.05, same
+  bars (P1 0.30 / P2 margin 100). Housekeeping incident recorded: the
+  inline `open(p,"w").write(open(p).read()...)` idiom silently
+  truncated three Rust test/source files during the version reverts
+  (policy-io tests/channel.rs, gpu-owner wire.rs x2) — an empty test
+  file passes trivially, which the gpu-qualification fixture-count
+  check caught; all three restored from git and the suites re-run with
+  their real counts.
 ## Loop rules
 
 - Legality stays with `addScAction`; models only rank candidates.

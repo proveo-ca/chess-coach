@@ -86,8 +86,8 @@ fn policy_updated_model(device: &Device) -> PolicyModel {
     let mut optimizer = SgdConfig::new().init();
     let updated = optimizer.step(LEARNING_RATE, model, gradients);
     let logits = values(updated.logits(&features(), device));
-    assert_close(logits[0], -0.084 * (1.0 - 1.4e-6));
-    assert_close(logits[1], -0.196 * (1.0 - 1.4e-6));
+    assert_close(logits[0], -0.3 * (1.0 - 5e-6));
+    assert_close(logits[1], -0.7 * (1.0 - 5e-6));
     updated
 }
 
@@ -111,8 +111,8 @@ fn frozen_baseline_scales_the_selected_log_probability_gradient() {
     let mut optimizer = SgdConfig::new().init();
     let updated = optimizer.step(LEARNING_RATE, model, gradients);
     let logits = values(updated.logits(&features(), &device));
-    assert_close(logits[0], 0.021 * (1.0 - 1.4e-6));
-    assert_close(logits[1], 0.049 * (1.0 - 1.4e-6));
+    assert_close(logits[0], 0.075 * (1.0 - 5e-6));
+    assert_close(logits[1], 0.175 * (1.0 - 5e-6));
 }
 
 #[test]
@@ -122,14 +122,14 @@ fn zero_advantage_keeps_l2_but_empty_episodes_skip_it() {
     let decision = SampledDecision::new(features(), 0).unwrap();
     let episode = Episode::new(vec![decision], 1.0, 1).unwrap();
     let objective = episode.objective(&model, &device).unwrap();
-    let decay = 1.0 - 1.4e-6;
-    assert_close(values(objective.clone())[0], 0.0001 * decay * decay + 7.84e-8);
+    let decay = 1.0 - 5e-6;
+    assert_close(values(objective.clone())[0], 0.0001 * decay * decay + 1e-6);
     let gradients = GradientsParams::from_grads(objective.backward(), &model);
     let mut optimizer = SgdConfig::new().init();
     let updated = optimizer.step(LEARNING_RATE, model, gradients);
     let logits = values(updated.logits(&features(), &device));
-    assert_close(logits[0], -0.084 * decay.powi(3));
-    assert_close(logits[1], -0.196 * decay.powi(3));
+    assert_close(logits[0], -0.3 * decay.powi(3));
+    assert_close(logits[1], -0.7 * decay.powi(3));
     assert!(
         Episode::new(vec![], 1.0, 1)
             .unwrap()

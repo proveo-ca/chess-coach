@@ -61,7 +61,7 @@ fn each_master_uses_its_exact_burn_seed_and_zero_output_head_without_rollout_dra
                 FrozenPolicy::from_record(&result.stdout, config.clone(), device.clone()).unwrap();
             let request = ScoreRequest {
                 version: RequestVersion::V2,
-                feature_version: FeatureVersion::V3,
+                feature_version: FeatureVersion::V2,
                 request_id: "initial".into(),
                 model_id: config.record_sha256,
                 rows: 1,

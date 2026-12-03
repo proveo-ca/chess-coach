@@ -1,5 +1,5 @@
 {
-  "version": "chess-coach.features.v3",
+  "version": "chess-coach.features.v2",
   "dimension": 2660,
   "stateDimension": 2068,
   "actionDimension": 592,
@@ -28,7 +28,7 @@
   "spawnChoices": ["p", "n", "b", "r", "q"],
   "promotionChoices": ["n", "b", "r", "q"],
   "actionSlotFields": ["present", "kind.onehot7", "timing.onehot3", "from.onehot64", "to.onehot64", "spawn.onehot5", "promotion.onehot4"],
-  "actionScale": 3.5,
+  "actionScale": 1,
   "memoryAgeScale": 45,
   "attackerAgeScale": 3,
   "ownUnitValueScale": 9

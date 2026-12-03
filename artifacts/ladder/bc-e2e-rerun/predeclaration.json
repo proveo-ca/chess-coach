@@ -3,7 +3,7 @@
   "labelSource": "teacher-committed-plan",
   "learningContract": {
     "optimizer": "sgd",
-    "learningRate": 0.014,
+    "learningRate": 0.05,
     "objective": "summed cross-entropy + L2 (one step per episode)"
   },
   "trainSeeds": [

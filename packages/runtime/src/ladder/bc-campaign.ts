@@ -40,7 +40,7 @@ export const BC_SCRIPT_ID = "policy-bc-argmax";
 export const BC_INJECTED_SCRIPT_ID = "policy-bc-argmax-injected";
 export const BC_LABEL_SOURCE = "teacher-committed-plan";
 /** Mirrors `pub const LEARNING_RATE` in crates/learning/src/episode.rs (pin-tested). */
-export const BC_LEARNING_RATE = 0.014;
+export const BC_LEARNING_RATE = 0.05;
 
 const sha256 = (value: string | Uint8Array): string => createHash("sha256").update(value).digest("hex");
 const writeJson = (path: string, value: unknown): void => {

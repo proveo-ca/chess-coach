@@ -57,7 +57,8 @@ const USAGE = `usage: ladder <command> [options]
     --train-seeds <n>    train seed count, seedIndex 100..100+n-1 (default 40)
     --units <n>          games per train seed (default 1)
     --windows-per-episode <n>  covered windows per episode, 1..64 (default 32)
-    --episodes <n>       episode cap, 1..64 (default 40)
+    --episodes <n>       episode cap, 1..512 (default 40; one episode per
+                        harvested game — the native caps windows per episode)
     --max-windows <n>     harvest cap per game (default 45)
     --heldout-seeds <n>   held-out seed count, seedIndex 0..n-1 (default 20)
     --agreement-bar <r>  predeclared agreement CI lower bound (default 0.30)
@@ -175,7 +176,7 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     const windowsPerEpisode = flags.int("--windows-per-episode", 32, 1);
     if (windowsPerEpisode > 64) failUsage("--windows-per-episode must be <= 64");
     const episodeCount = flags.int("--episodes", 40, 1);
-    if (episodeCount > 64) failUsage("--episodes must be <= 64");
+    if (episodeCount > 512) failUsage("--episodes must be <= 512 (one episode per harvested game; the native caps windows per episode, not episode count)");
     const maxWindows = flags.int("--max-windows", 45, 1);
     if (maxWindows > 64) failUsage("--max-windows must be <= 64");
     const heldOutCount = flags.int("--heldout-seeds", 20, 1);

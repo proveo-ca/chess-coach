@@ -74,7 +74,7 @@ function step(previous: TrainingState, selected: NativeRecord, cursor: Cursor): 
       }
       const draw = drawStream(rng["policy-sampling"]);
       append("decision-acked", { version: "chess-coach.decision.v2", attemptId: id, permitId: permit.permitId, planningOrdinal: 0, side, modelId: descriptor.modelId,
-        historyDigest: historyDigests[side], featureVersion: "chess-coach.features.v3", enumerationVersion: "chess-coach.enumeration.v1",
+        historyDigest: historyDigests[side], featureVersion: "chess-coach.features.v2", enumerationVersion: "chess-coach.enumeration.v1",
         orderedCandidateDigest: sha("SYNTHETIC-NO-NATIVE-SCORES"), injectedCount: 0, mode: "sample", selectedIndex: 0, selectedKey: "[]", actions: [], requestedSpend: { minerals: 0, gas: 0 },
         uniform: draw.uniform, selectedLogProbability: 0, samplingBefore: rng["policy-sampling"], samplingAfter: draw.after });
       rng["policy-sampling"] = draw.after; candidateIds.push(permit.permitId);

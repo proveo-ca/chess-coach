@@ -6,24 +6,25 @@ For each sampled decision, compute F64 policy logits with the frozen episode mod
 
 ```text
 temperature = 1
-learning_rate = 0.014
+learning_rate = 0.05
 L2 = 0.0001
 advantage = return - frozen_baseline
 objective = -advantage * sum(selected_log_probability) + (L2/2) * sum(trainable_parameters^2)
 ```
 
-The learning rate moved from the original 0.001 to **0.014** by operator direction
-(2026-12-02) after the BC pilot measured that summed-gradient steps at 0.001
+The learning rate is **0.05**, set by operator direction (2026-12-02) after
+the BC pilot measured that summed-gradient steps at the original 0.001
 leave a 513-way uniform softmax indistinguishable from its init (0/636
-training argmax agreement, uniform-level objectives). The trajectory was
-measured across three official contracts: lr 0.05 at features v2 entered
-the nonlinear regime and reached held-out agreement CI 0.097 (the best
-measured point); features v3's ×3.5 action scaling at the same lr
-overshot (objectives exploding past uniform, CI 0.017); **0.014 is the
-step-matched value for v3** — 0.05/3.5 — holding the effective action-
-signal step at the v2+0.05 point so the encoding's contribution is
-attributable (`artifacts/ladder/debug-bc-lr-probe.stdout`). Optimizer,
-temperature, L2 and the one-step-per-episode semantics are unchanged.
+training argmax agreement, uniform-level objectives). The full trajectory
+was measured across five official contracts: lr 0.05 at features v2 is
+the best point (held-out agreement CI 0.097); the ×3.5 action-scale
+encoding (v3) was FALSIFIED at the step-matched lr 0.014 (training
+behavior identical, held-out CI 0.000) and overshot at lr 0.05 (CI
+0.017, objectives exploding past uniform); Adam measured worse than SGD
+at matched lr. The contract is restored to the best point; every
+receipt is retained (`artifacts/ladder/debug-bc-lr-probe.stdout`, the
+run-2..5 summaries). Optimizer, temperature, L2 and the
+one-step-per-episode semantics are unchanged.
 
 Accept returns -1, 0 or 1 and finite baselines in [-1, 1]. Each selected index must belong to its validated 1–513-row batch (the injected row included). Bound sampled decisions to 64. An empty episode produces no objective and no L2-only update. A nonempty zero-advantage episode still includes L2.
 
