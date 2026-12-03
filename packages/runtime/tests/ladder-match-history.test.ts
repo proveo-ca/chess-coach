@@ -9,6 +9,26 @@ import { planKey } from "../src/ladder/plan-key";
 import { enumerateCandidates } from "@chess-coach/policy";
 
 const retained = fileURLToPath(new URL("../../../_work/gpu-owner-recovery/runs/host-canonical-r4-source-1/offline-reference-proposal-1/corpus-inputs-1/inputs/reference/starchess-match-history-20260929-203446.json", import.meta.url));
+const fresh = fileURLToPath(new URL("../../../artifacts/ladder/corpus/starchess-match-history-20261202-220030.json", import.meta.url));
+
+test("the fresh 73-game corpus yields winner windows including strategic-winner labels", () => {
+  const history = JSON.parse(readFileSync(fresh, "utf8")) as { games: MatchHistoryGame[] };
+  // The second corpus file runs at seed base + 1000 — game indexes never collide.
+  const { windows, report } = harvestMatchHistoryWinners(history.games, MATCH_HISTORY_SEED_BASE + 1000);
+  expect(report.games).toBe(73);
+  expect(report.drawGamesExcluded).toBe(1);
+  expect(report.winnerGames).toBe(72);
+  const winners = report.perGame.map((row) => row.winner);
+  expect(winners.filter((side) => side === "w")).toHaveLength(66);
+  expect(winners.filter((side) => side === "b")).toHaveLength(6);
+  expect(report.windows).toBe(windows.length);
+  expect(report.coveredWindows).toBeGreaterThan(0);
+  for (const window of windows) {
+    expect(window.seedIndex).toBeGreaterThanOrEqual(MATCH_HISTORY_SEED_BASE + 1000);
+  }
+  const second = harvestMatchHistoryWinners(history.games, MATCH_HISTORY_SEED_BASE + 1000);
+  expect(JSON.stringify(second.windows)).toBe(JSON.stringify(windows));
+}, 60_000);
 
 test("the retained human-vs-strategic corpus yields winner windows, truncated honestly at engine drift", () => {
   const history = JSON.parse(readFileSync(retained, "utf8")) as { games: MatchHistoryGame[] };

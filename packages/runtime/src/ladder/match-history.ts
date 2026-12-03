@@ -57,9 +57,10 @@ const other = (side: "w" | "b"): "w" | "b" => (side === "w" ? "b" : "w");
  * integrity-checked ply-by-ply against the recorded snapshots — at the first
  * divergence the game is TRUNCATED (pre-drift windows are exact replays of
  * real positions and stay; the drift ply is receipted). Draws have no winner
- * and are excluded.
+ * and are excluded. Callers processing multiple corpus files MUST pass
+ * distinct seed bases (1000 slots apart) so game indexes never collide.
  */
-export function harvestMatchHistoryWinners(games: readonly MatchHistoryGame[]): {
+export function harvestMatchHistoryWinners(games: readonly MatchHistoryGame[], seedBase = MATCH_HISTORY_SEED_BASE): {
   windows: BcWindow[];
   report: MatchHistoryWinnerReport;
 } {
@@ -124,7 +125,7 @@ export function harvestMatchHistoryWinners(games: readonly MatchHistoryGame[]): 
           gameCovered += 1;
         }
         windows.push({
-          seedIndex: MATCH_HISTORY_SEED_BASE + gameIndex,
+          seedIndex: seedBase + gameIndex,
           unit: 0,
           window: ply,
           side: winner,

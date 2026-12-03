@@ -346,6 +346,37 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   file passes trivially, which the gpu-qualification fixture-count
   check caught; all three restored from git and the suites re-run with
   their real counts.
+- **Official BC campaign run 6 (2026-12-03) — the 11x-data verdict: P1
+  fail / P2 fail / P3 off — data scaling does not fix the architecture.**
+  400 train seeds -> 400 episodes -> 6,934 covered windows (11x run 3's
+  636) at the best contract (v2, lr 0.05). Training argmax agreement
+  held at 877/6,934 (12.6% — the memorization rate is data-invariant,
+  was 11.2%), but held-out agreement CI upper fell to **0.044** (run 3:
+  0.097) and the late-episode objectives returned to uniform level
+  (~120 vs run 3's falling ~40-60) — 400 sequential steps at the
+  nonlinear lr oscillate rather than descend. P2 unchanged: trained Elo
+  exactly the untrained floor. **The complete lever table is now
+  measured and closed**: lr (0.001 inert / 0.05 best / 0.175 overshoot),
+  optimizer (Adam worse), encoding (x3.5 falsified at matched step),
+  and now data (11x no better) — every operator-approved lever is
+  exhausted; the frozen mlp-relu-32 with a randomly-seeded hidden layer
+  cannot imitate the strategic teacher across positions. Receipts:
+  `artifacts/ladder/bc-pilot/`.
+- **Post-reference corpus expanded (2026-12-03): the operator supplied a
+  second match-history file** (`artifacts/ladder/corpus/
+  starchess-match-history-20261202-220030.json`, 73 games exported
+  2026-12-02: 66 human wins -> human-winner labels, 6 human losses ->
+  STRATEGIC-winner labels (the winner directive includes the strategic
+  side when it won), 1 draw excluded). The adapter now takes a per-file
+  seed base (1000 slots apart — a real collision the fresh-file test
+  caught); the campaign concatenates both corpora after the self-play
+  harvest, receipted per file in match-history.json. Combined
+  post-reference: **611 winner windows, 223 covered** (the fresh file
+  also truncates every game — the recording app's used-units stamping
+  and turn/gas/bank accounting differ from the headless kernel in the
+  same two systematic ways as the September corpus). **Run 7 (the
+  operator-directed campaign) = run 6's self-play config + the winner
+  post-reference, same bars — launched next.**
 ## Loop rules
 
 - Legality stays with `addScAction`; models only rank candidates.

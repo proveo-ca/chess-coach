@@ -219,10 +219,13 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
       skipInjectedDiagnostic: flags.has("--skip-diagnostic"),
       out: bcOut,
       // Operator post-reference (2026-12-03): the retained human-vs-strategic
-      // corpus is a reference label source by directive — on unless disabled.
-      matchHistoryPath: flags.has("--no-match-history")
+      // corpora are reference label sources by directive — on unless disabled.
+      matchHistoryPaths: flags.has("--no-match-history")
         ? null
-        : fileURLToPath(new URL("../../../../_work/gpu-owner-recovery/runs/host-canonical-r4-source-1/offline-reference-proposal-1/corpus-inputs-1/inputs/reference/starchess-match-history-20260929-203446.json", import.meta.url)),
+        : [
+            fileURLToPath(new URL("../../../../_work/gpu-owner-recovery/runs/host-canonical-r4-source-1/offline-reference-proposal-1/corpus-inputs-1/inputs/reference/starchess-match-history-20260929-203446.json", import.meta.url)),
+            fileURLToPath(new URL("../../../../artifacts/ladder/corpus/starchess-match-history-20261202-220030.json", import.meta.url)),
+          ],
     });
     process.stdout.write(
       `bc: p1=${receipt.p1.verdict} p2=${receipt.p2.verdict} p3=${receipt.p3.trigger}` +
