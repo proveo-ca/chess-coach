@@ -346,6 +346,26 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   file passes trivially, which the gpu-qualification fixture-count
   check caught; all three restored from git and the suites re-run with
   their real counts.
+- **Official BC campaign run 7 (2026-12-03) — the operator-directed winner
+  post-reference campaign: P1 fail / P2 fail / P3 off — the directed lever
+  is measured and closed.** Both predeclared corpora were ingested (18-game
+  retained + 73-game fresh: 611 winner windows / 223 covered; every winner
+  game truncated at the historical engine drift, receipted per file in
+  match-history.json). The post-reference priority rule worked: the first
+  episodes are seeds 9000/9001/9002 — **74 winner games trained alongside
+  326 self-play games**, with `droppedSelfPlayGames: 74` disclosed. Held-out
+  agreement CI is 0.000 (zero imitation), strength remains at the untrained
+  floor (-882.73), training agreement 780/5876 (13.3% — the same
+  data-invariant memorization rate). **The complete roadmap-level result:**
+  every operator-approved lever (lr, optimizer, encoding, data, winner
+  post-reference) has been measured and none clears the predeclared bars.
+  REINFORCE stays withheld by its arming condition (P3 off); no checkpoint
+  qualifies for promotion — item 6 blocked. The ML product path (item 7)
+  would ship a model that fails non-inferiority against the strategic
+  baseline by a wide margin — a decision fork for the operator, alongside
+  the standing host WebGPU probe on accessia (item 7's browser transport).
+  Receipts: `artifacts/ladder/bc-pilot/` (predeclaration with both
+  postReferences, match-history.json, 400 episode receipts, gates).
 - **Official BC campaign run 6 (2026-12-03) — the 11x-data verdict: P1
   fail / P2 fail / P3 off — data scaling does not fix the architecture.**
   400 train seeds -> 400 episodes -> 6,934 covered windows (11x run 3's
