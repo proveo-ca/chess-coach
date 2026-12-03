@@ -73,6 +73,9 @@ export function encodeScoreRequest(value: ScoreRequest): string {
   return encodeJson(validateRequestFast(value));
 }
 
+/** Fast ScoreRequest validation, exported for the learning-channel frame encoder. */
+export const validateScoreRequest = validateRequestFast;
+
 export type EncodedScoreRequest = { json: string; identity: ScoreRequestIdentity };
 
 /** One validation pass producing the wire bytes and the response-side identity handle. */

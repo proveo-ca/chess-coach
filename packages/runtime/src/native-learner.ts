@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { decodeScoreResponseFor, encodeScoreRequest, MAX_INFERENCE_BYTES } from "@chess-coach/contracts";
 import type { ScoreRequestIdentity } from "@chess-coach/contracts";
 import type { ScoreRequest } from "@chess-coach/contracts";
-import { decodeLearningReply, learningRequestShape } from "../../contracts/src/learning-channel";
+import { decodeLearningReply, encodeLearningRequest } from "../../contracts/src/learning-channel";
 import type { LearningReply, LearningRequest } from "../../contracts/src/learning-channel";
 import type { AckedDecision, FrozenScorePort } from "./policy-session";
 import type { OwnedTransport } from "./native-session";
@@ -44,8 +44,7 @@ export class NativeLearner implements FrozenScorePort {
     }
     this.busy = true;
     try {
-      const request = learningRequestShape.parse({ version: "chess-coach.learning-channel.v1", sessionId: this.sessionId, modelId: this.modelId, ordinal: this.ordinal, command });
-      const json = JSON.stringify(request);
+      const json = encodeLearningRequest({ version: "chess-coach.learning-channel.v1", sessionId: this.sessionId, modelId: this.modelId, ordinal: this.ordinal, command } as LearningRequest);
       if (Buffer.byteLength(json) > MAX_INFERENCE_BYTES) throw new Error("Native learner: INPUT_BOUND");
       const issued = this.clockNs(), raw = await this.bounded(() => this.transport.exchange(json)), reply = decodeLearningReply(raw.json);
       if (raw.receivedNs < issued || raw.receivedNs >= this.workDeadlineNs || raw.receivedNs > this.clockNs() ||
