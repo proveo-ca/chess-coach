@@ -1,0 +1,131 @@
+{
+  "version": "chess-coach.match-history.v1",
+  "games": 18,
+  "winnerGames": 17,
+  "drawGamesExcluded": 1,
+  "truncatedGames": 17,
+  "perGame": [
+    {
+      "game": 0,
+      "winner": "w",
+      "windows": 16,
+      "covered": 7,
+      "truncatedAt": 16
+    },
+    {
+      "game": 1,
+      "winner": "w",
+      "windows": 7,
+      "covered": 1,
+      "truncatedAt": 7
+    },
+    {
+      "game": 2,
+      "winner": "w",
+      "windows": 2,
+      "covered": 1,
+      "truncatedAt": 2
+    },
+    {
+      "game": 3,
+      "winner": "w",
+      "windows": 2,
+      "covered": 1,
+      "truncatedAt": 2
+    },
+    {
+      "game": 4,
+      "winner": "w",
+      "windows": 2,
+      "covered": 1,
+      "truncatedAt": 2
+    },
+    {
+      "game": 5,
+      "winner": "w",
+      "windows": 10,
+      "covered": 2,
+      "truncatedAt": 10
+    },
+    {
+      "game": 6,
+      "winner": "w",
+      "windows": 13,
+      "covered": 7,
+      "truncatedAt": 13
+    },
+    {
+      "game": 7,
+      "winner": "w",
+      "windows": 6,
+      "covered": 3,
+      "truncatedAt": 6
+    },
+    {
+      "game": 9,
+      "winner": "w",
+      "windows": 7,
+      "covered": 1,
+      "truncatedAt": 7
+    },
+    {
+      "game": 10,
+      "winner": "w",
+      "windows": 8,
+      "covered": 4,
+      "truncatedAt": 8
+    },
+    {
+      "game": 11,
+      "winner": "w",
+      "windows": 4,
+      "covered": 0,
+      "truncatedAt": 4
+    },
+    {
+      "game": 12,
+      "winner": "w",
+      "windows": 12,
+      "covered": 5,
+      "truncatedAt": 12
+    },
+    {
+      "game": 13,
+      "winner": "w",
+      "windows": 6,
+      "covered": 3,
+      "truncatedAt": 6
+    },
+    {
+      "game": 14,
+      "winner": "w",
+      "windows": 4,
+      "covered": 0,
+      "truncatedAt": 4
+    },
+    {
+      "game": 15,
+      "winner": "w",
+      "windows": 5,
+      "covered": 3,
+      "truncatedAt": 5
+    },
+    {
+      "game": 16,
+      "winner": "w",
+      "windows": 3,
+      "covered": 0,
+      "truncatedAt": 3
+    },
+    {
+      "game": 17,
+      "winner": "w",
+      "windows": 3,
+      "covered": 0,
+      "truncatedAt": 3
+    }
+  ],
+  "windows": 110,
+  "coveredWindows": 39,
+  "notCoveredWindows": 71
+}

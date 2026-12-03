@@ -1,0 +1,17 @@
+{
+  "version": "chess-coach.bc-episode.v1",
+  "episodeIndex": 0,
+  "seedIndex": 100,
+  "unit": 0,
+  "windows": 18,
+  "overflow": 0,
+  "skippedLabelWindows": 0,
+  "argmaxAgreement": 0,
+  "objective": 112.23090516662184,
+  "sampledDecisions": 18,
+  "nonzeroPolicyGradient": true,
+  "parameterSha256": "26b80b9e38727a07e78fd9af43ea519e62fd7eccca570e0a42271fc960b50d54",
+  "inputRecordSha256": "cd667cee4635c2ebb63a0a6e8350a1b19bbdaef0784e917c442ed2085dd17d53",
+  "recordSha256": "76fd610b15e2b03efac1cb2e9720c4f35e84e0cc11468fd43faacdbe2848fd8e",
+  "wallMs": 21136.086358
+}

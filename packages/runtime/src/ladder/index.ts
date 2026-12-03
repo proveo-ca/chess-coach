@@ -37,6 +37,8 @@ export { summarizeDecisions } from "./decisions";
 export type { DecisionSummary, DecisionSummaryOptions } from "./decisions";
 export { CheckpointScorer } from "./checkpoint-port";
 export type { CheckpointScorerOptions } from "./checkpoint-port";
+export { MATCH_HISTORY_SEED_BASE, harvestMatchHistoryWinners } from "./match-history";
+export type { MatchHistoryGame, MatchHistoryGameRow, MatchHistoryWinnerReport } from "./match-history";
 export {
   BC_CAMPAIGN_VERSION,
   BC_INJECTED_SCRIPT_ID,

@@ -24,6 +24,18 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
 
 ## Resolved forks
 
+- **OPERATOR DIRECTIVE (2026-12-03) — match-history winners are a reference
+  label source.** The retained human-vs-strategic corpus
+  (`starchess-match-history-20260929-203446.json`, 18 games — 17 human
+  wins as white, 1 draw) was never consumed by any training. The winner of
+  each game is now a directed BC label source: for the 17 human wins the
+  HUMAN's committed plans (white) are reference labels; the draw has no
+  winner and is excluded. The games replay through the session kernel from
+  their recorded initial SCFENs with per-ply integrity checks against the
+  recorded `scfens` (a replay drift skips the game, receipted). The source
+  folds into the NEXT campaign after the in-flight run 6 — per the
+  operator's "even if it is a campaign after the current".
+
 - **Training signal (2026-12-02):** behaviour-clone Strategic first; REINFORCE
   only if the held-out strength gate improves. This supersedes the earlier
   no-imitation decision.

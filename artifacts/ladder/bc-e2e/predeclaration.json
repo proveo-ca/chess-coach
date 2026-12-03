@@ -1,6 +1,7 @@
 {
   "version": "chess-coach.bc-predeclaration.v1",
   "labelSource": "teacher-committed-plan",
+  "postReferences": [],
   "learningContract": {
     "optimizer": "sgd",
     "learningRate": 0.05,

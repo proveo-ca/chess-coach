@@ -66,6 +66,9 @@ const USAGE = `usage: ladder <command> [options]
     --min-units <n>      (default 20)   --min-windows <n> (default 200)
     --bootstrap <n>      (default 2000) --budget <ms> (default 10000)
     --skip-diagnostic    skip the injected-strength diagnostic run
+    --no-match-history   exclude the retained human-vs-strategic winner
+                        post-reference (on by default per the operator
+                        directive of 2026-12-03)
     --out <dir>          (default artifacts/ladder/bc-pilot)
 
 exit codes: 0 pass · 1 fail · 2 inconclusive · 3 usage/config/campaign error`;
@@ -215,6 +218,11 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
       budgetMs: budget,
       skipInjectedDiagnostic: flags.has("--skip-diagnostic"),
       out: bcOut,
+      // Operator post-reference (2026-12-03): the retained human-vs-strategic
+      // corpus is a reference label source by directive — on unless disabled.
+      matchHistoryPath: flags.has("--no-match-history")
+        ? null
+        : fileURLToPath(new URL("../../../../_work/gpu-owner-recovery/runs/host-canonical-r4-source-1/offline-reference-proposal-1/corpus-inputs-1/inputs/reference/starchess-match-history-20260929-203446.json", import.meta.url)),
     });
     process.stdout.write(
       `bc: p1=${receipt.p1.verdict} p2=${receipt.p2.verdict} p3=${receipt.p3.trigger}` +

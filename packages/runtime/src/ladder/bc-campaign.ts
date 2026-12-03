@@ -32,6 +32,9 @@ import type { LadderGameRecord } from "./runner";
 import { deriveLadderStream } from "./rng";
 import { schedule } from "./schedule";
 import type { LadderScriptId } from "./schedule";
+import { harvestMatchHistoryWinners } from "./match-history";
+import type { MatchHistoryGame } from "./match-history";
+import { readFileSync } from "node:fs";
 
 export const BC_CAMPAIGN_VERSION = "chess-coach.bc-campaign.v1";
 /** Train seed indexes start here; held-out evaluation uses 0..n-1 — disjoint by construction. */
@@ -353,11 +356,19 @@ export type BcCampaignConfig = {
   skipInjectedDiagnostic: boolean;
   out: string;
   clockNs?: () => bigint;
+  /**
+   * Operator post-reference (2026-12-03): recorded human-vs-strategic games
+   * whose WINNER provides additional reference labels, appended to the
+   * self-play corpus. Resolves against the retained corpus by default.
+   */
+  matchHistoryPath?: string | null;
 };
 
 export type BcPredeclaration = {
   version: "chess-coach.bc-predeclaration.v1";
   labelSource: typeof BC_LABEL_SOURCE;
+  /** Post-reference label sources beyond the self-play teacher. */
+  postReferences: readonly string[];
   /** The learning contract this campaign trains under — disclosed before training. */
   learningContract: {
     optimizer: "sgd";
@@ -384,6 +395,9 @@ export function bcPredeclaration(config: BcCampaignConfig): BcPredeclaration {
   return {
     version: "chess-coach.bc-predeclaration.v1",
     labelSource: BC_LABEL_SOURCE,
+    postReferences: config.matchHistoryPath
+      ? ["match-history-winner-plan (recorded human-vs-strategic; pre-engine-drift replays)"]
+      : [],
     learningContract: {
       optimizer: "sgd",
       learningRate: BC_LEARNING_RATE,
@@ -623,10 +637,23 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
   }));
 
   // 4. Harvest the train corpus.
-  const harvest = await phase("harvest", () => harvestBcWindows({
-    seeds: config.trainSeeds, units: config.units, maxWindows: config.maxWindows,
-  }));
+  const harvest = await phase("harvest", async () => {
+    const selfPlay = await harvestBcWindows({
+      seeds: config.trainSeeds, units: config.units, maxWindows: config.maxWindows,
+    });
+    return { report: selfPlay.report, windows: [...selfPlay.windows] };
+  });
   writeJson(join(out, "corpus.json"), harvest.report);
+  // Operator post-reference (2026-12-03): append the match-history winner
+  // windows after the self-play corpus — a distinct label source, receipted.
+  if (config.matchHistoryPath) {
+    const matchHistory = await phase("match-history", () => {
+      const history = JSON.parse(readFileSync(config.matchHistoryPath!, "utf8")) as { games: MatchHistoryGame[] };
+      return harvestMatchHistoryWinners(history.games);
+    });
+    writeJson(join(out, "match-history.json"), matchHistory.report);
+    harvest.windows.push(...matchHistory.windows);
+  }
   if (harvest.report.coveredWindows === 0) {
     throw new Error("Bc campaign: NO_COVERED_WINDOWS — the corpus yields no supervised labels");
   }

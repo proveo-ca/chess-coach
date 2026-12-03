@@ -1,6 +1,9 @@
 {
   "version": "chess-coach.bc-predeclaration.v1",
   "labelSource": "teacher-committed-plan",
+  "postReferences": [
+    "match-history-winner-plan (recorded human-vs-strategic; pre-engine-drift replays)"
+  ],
   "learningContract": {
     "optimizer": "sgd",
     "learningRate": 0.05,
