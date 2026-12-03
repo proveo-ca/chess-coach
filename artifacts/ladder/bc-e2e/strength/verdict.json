@@ -1,0 +1,28 @@
+{
+  "version": "chess-coach.ladder-gate.v1",
+  "decision": "pass",
+  "reason": "CI lower bound -381.70 > -10000.00 (predeclared non-inferior bar)",
+  "exitCode": 0,
+  "configEcho": {
+    "baseline": "adjutant-strategic",
+    "candidate": "policy-bc-argmax",
+    "kind": "non-inferior",
+    "marginElo": 10000,
+    "level": 0.95,
+    "bootstrap": 20,
+    "minFinishedUnits": 1,
+    "maxCandidateAbortRate": 1,
+    "priorGames": 0.5,
+    "configDigest": "ac28c0f559cd3d0c60e8053d923cd34146cf702106396640919c1052656f0e49"
+  },
+  "statistic": -381.6970037757299,
+  "ci": [
+    -381.6970037757299,
+    -381.6970037757299
+  ],
+  "finishedUnits": 1,
+  "abortRates": {
+    "baseline": 0,
+    "candidate": 0
+  }
+}

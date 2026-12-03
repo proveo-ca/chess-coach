@@ -1,0 +1,63 @@
+{
+  "version": "chess-coach.ladder-coverage.v1",
+  "enumerationVersion": "chess-coach.enumeration.v1",
+  "positions": 4,
+  "teacherNullWindows": 0,
+  "perFamily": [
+    {
+      "family": "deploy:B+classical:C",
+      "total": 212,
+      "exactPresent": 76,
+      "signaturePresent": 212,
+      "missingExamples": [
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"d1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"d2\\\",\\\"d4\\\",null,null]\"]",
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"d1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"e2\\\",\\\"e4\\\",null,null]\"]",
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"f1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"e2\\\",\\\"e4\\\",null,null]\"]",
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"d1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"d2\\\",\\\"d3\\\",null,null]\"]",
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"d1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"e2\\\",\\\"e3\\\",null,null]\"]",
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"d1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"f2\\\",\\\"f4\\\",null,null]\"]",
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"f1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"e2\\\",\\\"e3\\\",null,null]\"]",
+        "[\"[\\\"deploy\\\",\\\"B\\\",\\\"w\\\",\\\"e1\\\",\\\"f1\\\",\\\"n\\\",null]\",\"[\\\"classical\\\",\\\"C\\\",\\\"w\\\",\\\"f2\\\",\\\"f4\\\",null,null]\"]"
+      ]
+    },
+    {
+      "family": "classical",
+      "total": 42,
+      "exactPresent": 42,
+      "signaturePresent": 42,
+      "missingExamples": []
+    },
+    {
+      "family": "deploy",
+      "total": 22,
+      "exactPresent": 22,
+      "signaturePresent": 22,
+      "missingExamples": []
+    }
+  ],
+  "stacksRollup": {
+    "total": 212,
+    "exactPresent": 76
+  },
+  "overall": {
+    "plans": 276,
+    "exactCoverage": 0.5072463768115942,
+    "signatureCoverage": 1
+  },
+  "committed": {
+    "plans": 4,
+    "exactPresent": 2,
+    "exactWithInjection": 4,
+    "injectableRows": 4
+  },
+  "enumeration": {
+    "meanCandidates": 512,
+    "stopReasons": {
+      "capacity": 4,
+      "attempts": 0,
+      "exhausted": 0,
+      "terminal": 0
+    }
+  },
+  "teacherTruncatedWindows": 0
+}

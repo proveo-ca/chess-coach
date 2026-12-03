@@ -1,0 +1,54 @@
+{
+  "version": "chess-coach.bc-campaign.v1",
+  "labelSource": "teacher-committed-plan",
+  "p1": {
+    "verdict": "pass",
+    "reason": "agreement CI lower bound 0.000 >= 0",
+    "threshold": 0,
+    "ci": [
+      0,
+      0
+    ],
+    "statistic": 0
+  },
+  "p2": {
+    "verdict": "pass",
+    "reason": "CI lower bound -381.70 > -10000.00 (predeclared non-inferior bar)",
+    "marginElo": 10000,
+    "ci": [
+      -381.6970037757299,
+      -381.6970037757299
+    ],
+    "statistic": -381.6970037757299
+  },
+  "p3": {
+    "trigger": "off",
+    "reason": "trained elo point estimate does not exceed the untrained floor"
+  },
+  "untrainedEloDiff": -381.6970037757299,
+  "trainedEloDiff": -381.6970037757299,
+  "injectedDiagnostic": {
+    "eloDiff": null,
+    "run": false
+  },
+  "corpus": {
+    "windows": 4,
+    "coveredWindows": 4,
+    "notCoveredWindows": 0
+  },
+  "episodes": 1,
+  "checkpoint": {
+    "recordSha256": "f759ada4ff662a6255eeb2f2b71cf71e1364ad04c801c3ba55b8a96312f6d4a0",
+    "parameterSha256": "d7eea264895b1f44fecdd24d6cccb31c0fa8c66811343e265f36286fa2ff4d63"
+  },
+  "exitCode": 0,
+  "wallMs": 32935,
+  "phaseMs": {
+    "initialize": 55,
+    "untrained-gate": 7055,
+    "harvest": 182,
+    "episode-0": 4886,
+    "agreement-gate": 6521,
+    "strength-gate": 14235
+  }
+}

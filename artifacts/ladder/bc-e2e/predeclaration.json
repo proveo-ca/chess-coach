@@ -1,0 +1,47 @@
+{
+  "version": "chess-coach.bc-predeclaration.v1",
+  "labelSource": "teacher-committed-plan",
+  "postReferences": [],
+  "learningContract": {
+    "optimizer": "sgd",
+    "learningRate": 0.05,
+    "objective": "summed cross-entropy + L2 (one step per episode)"
+  },
+  "trainSeeds": [
+    100
+  ],
+  "heldOutSeeds": [
+    0
+  ],
+  "bars": {
+    "agreementThreshold": 0,
+    "strengthMarginElo": 10000,
+    "minFinishedUnits": 1,
+    "minWindows": 1,
+    "bootstrap": 20,
+    "level": 0.95,
+    "maxCandidateAbortRate": 1
+  },
+  "forkResolutions": {
+    "coveredLabelsOnly": true,
+    "acknowledgeCap": "selected <= 511 (frozen learning channel)",
+    "engineeredUniform": true,
+    "strengthEvaluated": "enumerated-only (no injected hint at play time)",
+    "injectedDiagnostic": "receipted diagnosis, never a bar"
+  },
+  "p1": {
+    "gate": "agreement",
+    "candidate": "policy-bc-argmax-injected",
+    "threshold": 0,
+    "minWindows": 1
+  },
+  "p2": {
+    "gate": "non-inferior strength",
+    "baseline": "adjutant-strategic",
+    "candidate": "policy-bc-argmax",
+    "marginElo": 10000
+  },
+  "p3": {
+    "reinforceTrigger": "P1 && P2 && trained elo point estimate > untrained elo point estimate"
+  }
+}

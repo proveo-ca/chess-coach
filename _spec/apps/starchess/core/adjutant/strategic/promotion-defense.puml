@@ -297,11 +297,13 @@ note as N_WITNESS
 end note
 
 note as N_CADENCE
-  **Two cadences in the app host, and the witness gets the better one.**
-  ""foldTracking"" folds ""kvs"" and ""ccIntel"" off the *planning* snapshot, guarded
-  by ""foldedTurn"" — an approximation, since a turn is not a ply.
+  **Two cadences in the app host; the witness owns three of the four folds.**
+  ""foldTracking"" folds only ""ccIntel"" off the *planning* snapshot, guarded
+  by ""foldedTurn"" — an approximation, since a turn is not a ply. ""kvs""
+  folds with the witness below, so ""captured"" counts witnessed kills only.
 
-  The witness folds run off ""store.shell().settledResolves"", which the reducer
+  The witness folds — ""kvs"" · ""runnerMemory"" · ""attackerMemory"" — run off
+  ""store.shell().settledResolves"", which the reducer
   appends to exactly once per settled ply (""matchReducer.ts:549"" and "":769""),
   chip plies included — the same two points the arena folds at. A
   ""foldedResolves"" cursor drains it, so a re-render can never fold a ply twice.

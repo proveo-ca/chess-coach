@@ -1,0 +1,92 @@
+@startuml ladder-gate
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' purpose: Elo rating, promotion gates, BC agreement, and the coverage probe — the Level 3 strength evidence.
+' covers: packages/runtime/src/ladder/rating.ts
+' covers: packages/runtime/src/ladder/gate.ts
+' covers: packages/runtime/src/ladder/coverage.ts
+' covers: packages/runtime/src/ladder/plan-key.ts
+' covers: packages/runtime/src/ladder/bc-campaign.ts
+' covers: packages/runtime/src/ladder/checkpoint-port.ts
+' covers: packages/runtime/src/ladder/decisions.ts
+' covers: packages/runtime/src/ladder/cli.ts
+' covers: packages/runtime/src/ladder/index.ts
+' covers: packages/runtime/tests/ladder-rating.test.ts
+' covers: packages/runtime/tests/ladder-gate.test.ts
+' covers: packages/runtime/tests/ladder-agreement.test.ts
+' covers: packages/runtime/tests/ladder-coverage.test.ts
+' covers: packages/runtime/tests/ladder.e2e.test.ts
+' covers: packages/runtime/tests/ladder-bc.test.ts
+' covers: packages/runtime/tests/ladder-bc.e2e.test.ts
+' covers: packages/runtime/tests/ladder-fixture.ts
+' covers: package.json
+
+title StarChess · Level 3 ladder gates
+
+database "ladder records" as REC <<db>>
+component "Bradley–Terry fit\ndraws = ½ · virtual prior keeps a 2–0 sweep finite" as BT <<app>>
+component "paired-unit bootstrap\nfixed-seed CI · canonical unit order\nsame records in any input order ⇒ same interval" as BOOT <<app>>
+component "gate / agreementGate\npredeclared bar + config digest" as GATE <<app>>
+component "coverage probe\nstrategic ranked list vs ML action set\ncommitted-plan rollup: enumerated-exact\nvs closed by the injected row" as COV <<app>>
+component "decisions log\nlearner input digest · shadow teacher plan\nteacher rank = live coverage rate\ninjectedCount = v2 action-set provenance" as DEC <<app>>
+component "ladder CLI\nreceipts · exit codes\n0/1/2 verdict · 3 usage" as CLI <<app>>
+
+REC ARROW_MAIN BT : finished games only
+BT ARROW_MAIN BOOT : resample two-half units\n(colour + opening luck cancel)
+BOOT ARROW_MAIN GATE : Elo diff CI
+DEC ARROW_MAIN GATE : held-out agreement CI\nwindows clustered by game
+COV ARROW_MAIN CLI : inject-vs-redefine data\nwith missing-plan examples
+GATE ARROW_MAIN CLI : strength on held-out openings by design\nsplit label = caller decision (agreement only)
+REC ARROW_ERROR GATE : aborted games excluded\nreported, never counted as draws
+
+note bottom of GATE
+  Verdicts echo their full config with a SHA-256
+  digest: level, margin, and thresholds cannot be
+  tuned after seeing the games without changing
+  the receipt. Deliberate precedence: insufficient
+  finished units → inconclusive even when the abort
+  rate is violated; the abort-rate ceiling is
+  independent of Elo and outranks the CI bar;
+  harness-caused progress-cap aborts count
+  symmetrically (real gates run maxWindows 64 >
+  the 45-turn engine cap).
+end note
+
+note bottom of COV
+  Plan identity is field-order-independent —
+  core's teacher literals vs contracts' zod
+  candidates differ in field order, and naive
+  JSON.stringify equality would report a false
+  0% coverage. Self-targeted specials
+  (spiderMine, siegeMode) normalize to to = from.
+  Keys are internal measurement identity, never
+  added to a wire contract. The corpus replays
+  through the same open/plan/settle kernel, so
+  every harvested observation is a genuinely
+  reachable planning input — and teacher contexts
+  value-capture the at-window bank: the storedFor
+  closure is consumed after the game ends, and
+  reading session.bank then would price the
+  teacher with the end-of-game bank.
+  The v2 committed rollup is a receipt:
+  exactWithInjection is total by construction
+  (the injected row is the committed plan
+  itself), injectableRows proves every
+  harvested committed plan forms a strict,
+  key-preserving row, and exactPresent is the
+  enumerated-only shortfall it closes.
+end note
+note bottom of CLI
+  BC pilot (item 5): predeclare, untrained
+  floor, harvest train seeds >= 100,
+  episode-batched cross-entropy, then
+  held-out gates. P1 = agreement of the
+  injected script (imitation); P2 = strength
+  of the enumerated-only script vs the
+  strategic baseline (the seat's own
+  fogged ability); the injected strength
+  run is a diagnostic receipt, never a
+  bar. REINFORCE arms only when P1 and P2
+  pass and the trained elo point estimate
+  beats the untrained floor's.
+end note
+@enduml

@@ -1,0 +1,13 @@
+initial model 2a2bca29184b
+covered windows: 6
+fresh windows (seed 101): 8
+proposed model 74084f1284f1 objective=37.3710
+w0: teacherLogit 0.000000 -> -0.001436 | maxBefore 0.000000 maxAfter 0.000074 | argmax 55 -> 139
+w1: teacherLogit 0.000000 -> -0.001436 | maxBefore 0.000000 maxAfter 0.000074 | argmax 374 -> 139
+w2: teacherLogit 0.000000 -> -0.001528 | maxBefore 0.000000 maxAfter -0.000986 | argmax 2 -> 37
+w3: teacherLogit 0.000000 -> -0.001528 | maxBefore 0.000000 maxAfter -0.000986 | argmax 115 -> 37
+w4: teacherLogit 0.000000 -> -0.000980 | maxBefore 0.000000 maxAfter -0.000980 | argmax 2 -> TEACHER
+w5: teacherLogit 0.000000 -> -0.000980 | maxBefore 0.000000 maxAfter -0.000980 | argmax 128 -> TEACHER
+mean teacher-logit gain per episode (6 windows): -0.001315
+TRAINED-window argmax agreement after one episode: 2/6
+FRESH-window (seed 101) argmax agreement after training on seed 100 only: 0/8

@@ -1,0 +1,4 @@
+v2-512-enumerated: rows=512 values=1361920 encodeMs=19 bytes=2791629
+v2-512-enumerated: identityDecodeMs=1 defensiveDecodeMs=1429
+v2-513-injected: rows=513 values=1364580 encodeMs=14 bytes=2797081
+v2-513-injected: identityDecodeMs=0 defensiveDecodeMs=1277

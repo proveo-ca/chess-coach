@@ -1,0 +1,43 @@
+{
+  "version": "chess-coach.ladder-rating.v1",
+  "level": 0.95,
+  "bootstrap": 20,
+  "priorGames": 0.5,
+  "anchor": null,
+  "entries": [
+    {
+      "script": "adjutant-strategic",
+      "elo": 102.10900204132243,
+      "ci": [
+        102.10900204132243,
+        102.10900204132243
+      ],
+      "games": 2,
+      "wins": 2,
+      "losses": 0,
+      "draws": 0,
+      "aborted": 0,
+      "abortRate": 0,
+      "fallbacks": 0
+    },
+    {
+      "script": "policy-bc-argmax",
+      "elo": -279.5880017344075,
+      "ci": [
+        -279.5880017344075,
+        -279.5880017344075
+      ],
+      "games": 2,
+      "wins": 0,
+      "losses": 2,
+      "draws": 0,
+      "aborted": 0,
+      "abortRate": 0,
+      "fallbacks": 0
+    }
+  ],
+  "excluded": {
+    "abortedGames": 0,
+    "fallbackGames": 0
+  }
+}

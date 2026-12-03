@@ -1,0 +1,25 @@
+{
+  "version": "chess-coach.ladder-gate.v1",
+  "decision": "pass",
+  "reason": "agreement CI lower bound 1.000 >= 0",
+  "exitCode": 0,
+  "configEcho": {
+    "candidate": "adjutant-strategic",
+    "threshold": 0,
+    "level": 0.95,
+    "minWindows": 1,
+    "split": "heldOut",
+    "bootstrap": 20,
+    "configDigest": "d8df0e3aa2143f8c561b2ec3f8d80b9f276eb9588799769ba5d50efaafadb74e"
+  },
+  "statistic": 1,
+  "ci": [
+    1,
+    1
+  ],
+  "finishedUnits": 2,
+  "abortRates": {
+    "baseline": 0,
+    "candidate": 1
+  }
+}

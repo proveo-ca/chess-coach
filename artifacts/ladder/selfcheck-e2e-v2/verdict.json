@@ -1,0 +1,28 @@
+{
+  "version": "chess-coach.ladder-gate.v1",
+  "decision": "inconclusive",
+  "reason": "insufficient finished units (0 < 1)",
+  "exitCode": 2,
+  "configEcho": {
+    "baseline": "adjutant-strategic",
+    "candidate": "policy-argmax-synthetic",
+    "kind": "non-inferior",
+    "marginElo": 0,
+    "level": 0.95,
+    "bootstrap": 20,
+    "minFinishedUnits": 1,
+    "maxCandidateAbortRate": 0.1,
+    "priorGames": 0.5,
+    "configDigest": "cad352b2ecb070f9970381320a310e26469892b2129ed0dc09d7d668e90aef92"
+  },
+  "statistic": 0,
+  "ci": [
+    0,
+    0
+  ],
+  "finishedUnits": 0,
+  "abortRates": {
+    "baseline": 1,
+    "candidate": 1
+  }
+}

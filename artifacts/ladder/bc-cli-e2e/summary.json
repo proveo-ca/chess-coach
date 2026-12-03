@@ -1,0 +1,56 @@
+{
+  "version": "chess-coach.bc-campaign.v1",
+  "labelSource": "teacher-committed-plan",
+  "p1": {
+    "verdict": "fail",
+    "reason": "agreement CI upper bound 0.000 < 0.3",
+    "threshold": 0.3,
+    "ci": [
+      0,
+      0
+    ],
+    "statistic": 0
+  },
+  "p2": {
+    "verdict": "fail",
+    "reason": "CI upper bound -381.70 <= -100.00 (proven below the bar)",
+    "marginElo": 100,
+    "ci": [
+      -381.6970037757299,
+      -381.6970037757299
+    ],
+    "statistic": -381.6970037757299
+  },
+  "p3": {
+    "trigger": "off",
+    "reason": "P1 fail — BC data insufficient, REINFORCE withheld"
+  },
+  "untrainedEloDiff": -381.6970037757299,
+  "trainedEloDiff": -381.6970037757299,
+  "injectedDiagnostic": {
+    "eloDiff": null,
+    "run": false
+  },
+  "corpus": {
+    "windows": 4,
+    "coveredWindows": 4,
+    "notCoveredWindows": 0
+  },
+  "episodes": 2,
+  "checkpoint": {
+    "recordSha256": "df74de697033ea6ce9cece029e21cdaa6ec58639a608c6e63de1bfb6b96f4808",
+    "parameterSha256": "f0bc2d58627e9c15ae9df0c714e267d316aa9c615b3bcb9844c1bfdf318e418a"
+  },
+  "exitCode": 1,
+  "wallMs": 42324,
+  "phaseMs": {
+    "initialize": 49,
+    "untrained-gate": 7170,
+    "harvest": 189,
+    "match-history": 2619,
+    "episode-0": 4945,
+    "episode-1": 4951,
+    "agreement-gate": 9163,
+    "strength-gate": 13236
+  }
+}
