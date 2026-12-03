@@ -38,38 +38,41 @@ const finishCommand = z.strictObject({ kind: z.literal("finish"), returnValue: z
 const closeCommand = z.strictObject({ kind: z.literal("close") });
 const acknowledgeFields = z.strictObject({ selected: z.int().min(0).max(511), journalDigest: digest });
 const headerShape = z.strictObject(header);
+const frameKeys = ["version", "sessionId", "ordinal", "modelId", "command"] as const;
 
 /**
  * Fast learning-frame encoding with `learningRequestShape`-identical
- * semantics: the frame header and the small command fields stay
- * zod-validated; the 1..513-row `request` payload (every score and every
- * acknowledge carries one) takes the tight finite/bounds loop from
- * `validateScoreRequest` instead of a per-element zod pass — a full-
- * candidate exchange paid ~1.4s for that alone, which dominated every BC
- * episode. Parity with the zod schema is test-pinned; the schema stays
- * the canonical contract.
+ * semantics: the frame header and the small command fields stay zod-validated;
+ * the 1..513-row request payload (every score and every acknowledge carries
+ * one) takes the tight finite/bounds loop from `validateScoreRequest` instead
+ * of a per-element zod pass — a full-candidate exchange paid ~1.4s for that
+ * alone. Parity with the zod schema is test-pinned (incl. fuzz mutations);
+ * the schema stays the canonical contract.
  */
 export function encodeLearningRequest(value: LearningRequest): string {
   if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("Learning request: FRAME");
   const record = value as Record<string, unknown>;
-  for (const key of ["version", "sessionId", "ordinal", "modelId", "command"]) {
-    if (!(key in record)) throw new Error("Learning request: FRAME_KEY");
+  for (const key of frameKeys) {
+    if (!Object.prototype.hasOwnProperty.call(record, key)) throw new Error("Learning request: FRAME_KEY");
   }
-  if (Object.keys(record).length !== 5) throw new Error("Learning request: FRAME_KEYS");
+  if (Object.keys(record).length !== frameKeys.length) throw new Error("Learning request: FRAME_KEYS");
   const frame = headerShape.parse({ version: value.version, sessionId: value.sessionId, ordinal: value.ordinal, modelId: value.modelId });
   const command = value.command as Record<string, unknown>;
   if (command === null || typeof command !== "object" || Array.isArray(command)) throw new Error("Learning request: COMMAND");
+  const encode = (checked: unknown): string => {
+    const json = JSON.stringify({ ...frame, command: checked });
+    if (new TextEncoder().encode(json).byteLength > MAX_INFERENCE_BYTES) throw new RangeError("Learning request exceeds byte limit");
+    return json;
+  };
   if (command.kind === "begin" || command.kind === "finish" || command.kind === "close") {
-    const checked = (command.kind === "begin" ? beginCommand : command.kind === "finish" ? finishCommand : closeCommand)
-      .parse(command);
-    return JSON.stringify({ ...frame, command: checked });
+    return encode((command.kind === "begin" ? beginCommand : command.kind === "finish" ? finishCommand : closeCommand).parse(command));
   }
   if (command.kind === "score" || command.kind === "acknowledge") {
     if (Object.keys(command).length !== (command.kind === "score" ? 2 : 4)) throw new Error("Learning request: COMMAND_KEYS");
     const request = validateScoreRequest(command.request);
-    if (command.kind === "score") return JSON.stringify({ ...frame, command: { kind: "score", request } });
+    if (command.kind === "score") return encode({ kind: "score", request });
     const fields = acknowledgeFields.parse({ selected: command.selected, journalDigest: command.journalDigest });
-    return JSON.stringify({ ...frame, command: { kind: "acknowledge", request, ...fields } });
+    return encode({ kind: "acknowledge", request, ...fields });
   }
   throw new Error("Learning request: COMMAND_KIND");
 }

@@ -74,10 +74,9 @@ function stateFeatures(observation: Observation): Float64Array {
 }
 
 function writeActions(output: Float64Array, offset: number, candidate: Candidate, side: StarChessColor): void {
-  // v3: every action-block coordinate is scaled so the action block's feature
-  // mass is comparable to the shared state block (2068/592 ≈ 3.49 → 3.5). The
-  // candidate rows of one observation differ ONLY here, and at v2's scale the
-  // shared state mass swamped the row-discriminative signal.
+  // The action block is written at `actionScale`. The v3 experiment (scale
+  // 3.5) was falsified by the BC pilot at matched step and reverted: the
+  // current contract is v2 byte-identical, with actionScale 1 in the schema.
   const scale = layout.actionScale;
   candidate.actions.forEach((action, index) => {
     const start = offset + index * ACTION_SLOT_FEATURES;

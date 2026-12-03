@@ -1,6 +1,6 @@
 // SPEC: _spec/learning-runtime.puml, _spec/ladder-gate.puml
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ScActionInput } from "@chess-coach/starchess-core/engine";
 import { specialGasCost, UNIT_COST } from "@chess-coach/starchess-core/engine";
@@ -35,7 +35,6 @@ import type { LadderScriptId } from "./schedule";
 import { harvestMatchHistoryWinners } from "./match-history";
 import type { MatchHistoryGame, MatchHistoryWinnerReport } from "./match-history";
 import { MATCH_HISTORY_SEED_BASE } from "./match-history";
-import { readFileSync } from "node:fs";
 
 export const BC_CAMPAIGN_VERSION = "chess-coach.bc-campaign.v1";
 /** Train seed indexes start here; held-out evaluation uses 0..n-1 — disjoint by construction. */
@@ -198,7 +197,7 @@ export function groupBcEpisodes(
   episodeCap?: number,
 ): { slices: readonly BcEpisodeSlice[]; skippedEmptyGames: number } {
   if (!Number.isSafeInteger(cap) || cap < 1 || cap > 64) throw new Error("Bc episodes: CAP");
-  if (episodeCap !== undefined && (!Number.isSafeInteger(episodeCap) || episodeCap < 1)) throw new Error("Bc episodes: EPISODE_CAP");
+  if (episodeCap !== undefined && (!Number.isSafeInteger(episodeCap) || episodeCap < 1 || episodeCap > 512)) throw new Error("Bc episodes: EPISODE_CAP");
   const covered = windows.filter((window) => window.teacherRank !== null);
   const games = new Map<string, BcWindow[]>();
   const seen: string[] = [];
@@ -213,10 +212,17 @@ export function groupBcEpisodes(
     else games.set(key, owned);
   }
   const slices: BcEpisodeSlice[] = [];
+  // Operator directive (2026-12-03): the winner post-reference MUST be
+  // trained. Its games carry seedIndex >= MATCH_HISTORY_SEED_BASE, so a plain
+  // ascending sort would push every winner game past the episode cap whenever
+  // episodes <= train seeds. Post-reference games therefore take priority;
+  // self-play games fill the remaining slots. Deterministic within each group.
   for (const [key, owned] of [...games.entries()].sort((a, b) => {
     const [seedA, unitA] = a[0].split(":").map(Number) as [number, number];
     const [seedB, unitB] = b[0].split(":").map(Number) as [number, number];
-    return seedA - seedB || unitA - unitB || (a[0] < b[0] ? -1 : 1);
+    const refA = seedA >= MATCH_HISTORY_SEED_BASE ? 0 : 1;
+    const refB = seedB >= MATCH_HISTORY_SEED_BASE ? 0 : 1;
+    return refA - refB || seedA - seedB || unitA - unitB || (a[0] < b[0] ? -1 : 1);
   })) {
     const [seedIndex, unit] = key.split(":").map(Number) as [number, number];
     slices.push({ episodeIndex: slices.length, seedIndex, unit, windows: owned.slice(0, cap), overflow: Math.max(0, owned.length - cap) });
@@ -289,15 +295,10 @@ export function buildBcDecision(options: {
   let cumulativeBefore = 0;
   for (let index = 0; index < rank; index += 1) cumulativeBefore += probabilities[index]!;
   const uniform = cumulativeBefore + teacherProbability / 2;
-  let selected: number;
-  try {
-    selected = selectedIndex(options.logits, plan.keys, "sample", uniform);
-  } catch {
-    // The sample rule rejected the engineered midpoint — at deep training the
-    // CDF tail can round to the [0,1) boundary. An honest label refusal,
-    // never a campaign failure.
-    throw new Error("Bc decision: UNIFORM_ENGINEERING");
-  }
+  // A deep-trained tail can round the engineered midpoint onto the sample
+  // rule's [0,1) boundary — that specific case is an honest label refusal.
+  if (!(uniform >= 0 && uniform < 1)) throw new Error("Bc decision: UNIFORM_ENGINEERING");
+  const selected = selectedIndex(options.logits, plan.keys, "sample", uniform);
   if (selected !== rank) throw new Error("Bc decision: UNIFORM_ENGINEERING");
   const candidates = enumerateCandidates(window.observationJson).candidates;
   const candidate = candidates[rank]!;
@@ -550,6 +551,8 @@ export type BcCampaignReceipt = {
   trainedEloDiff: number | null;
   injectedDiagnostic: { eloDiff: number | null; run: boolean } | null;
   corpus: { windows: number; coveredWindows: number; notCoveredWindows: number };
+  /** Post-reference priority can drop self-play games under a tight cap — disclosed here. */
+  droppedSelfPlayGames: number;
   episodes: number;
   checkpoint: { recordSha256: string; parameterSha256: string | null };
   exitCode: 0 | 1 | 2;
@@ -648,15 +651,24 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
   // Operator post-reference (2026-12-03): append the match-history winner
   // windows after the self-play corpus — a distinct label source, receipted
   // per corpus file.
+  let matchHistoryWindows = 0;
   if (config.matchHistoryPaths && config.matchHistoryPaths.length > 0) {
     const matchHistory = await phase("match-history", () => {
-      const files: { path: string; report: MatchHistoryWinnerReport; windows: number; coveredWindows: number }[] = [];
+      const files: { path: string; report?: MatchHistoryWinnerReport; error?: string; windows: number; coveredWindows: number }[] = [];
       for (const [fileIndex, path] of (config.matchHistoryPaths ?? []).entries()) {
-        const history = JSON.parse(readFileSync(path, "utf8")) as { games: MatchHistoryGame[] };
-        // 1000 seed slots per corpus file — game indexes never collide.
-        const result = harvestMatchHistoryWinners(history.games, MATCH_HISTORY_SEED_BASE + 1000 * fileIndex);
-        harvest.windows.push(...result.windows);
-        files.push({ path, report: result.report, windows: result.report.windows, coveredWindows: result.report.coveredWindows });
+        try {
+          const history = JSON.parse(readFileSync(path, "utf8")) as { games: MatchHistoryGame[] };
+          // 1000 seed slots per corpus file — game indexes never collide.
+          const result = harvestMatchHistoryWinners(history.games, MATCH_HISTORY_SEED_BASE + 1000 * fileIndex);
+          harvest.windows.push(...result.windows);
+          matchHistoryWindows += result.windows.length;
+          files.push({ path, report: result.report, windows: result.report.windows, coveredWindows: result.report.coveredWindows });
+        } catch (error) {
+          // Operator-supplied corpus files are fallible inputs: receipt the
+          // failure and continue with the remaining files rather than kill a
+          // multi-hour campaign. The predeclaration still lists the file.
+          files.push({ path, error: String(error).slice(0, 256), windows: 0, coveredWindows: 0 });
+        }
       }
       return files;
     });
@@ -666,6 +678,10 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
     throw new Error("Bc campaign: NO_COVERED_WINDOWS — the corpus yields no supervised labels");
   }
   const grouped = groupBcEpisodes(harvest.windows, config.windowsPerEpisode, config.episodes);
+  if (config.matchHistoryPaths && config.matchHistoryPaths.length > 0 && matchHistoryWindows > 0 &&
+    !grouped.slices.some((slice) => slice.seedIndex >= MATCH_HISTORY_SEED_BASE)) {
+    throw new Error("Bc campaign: POST_REFERENCE_DROPPED — the episode cap excluded every winner game");
+  }
   if (grouped.slices.every((slice) => slice.windows.length === 0)) {
     throw new Error("Bc campaign: NO_EPISODE_WINDOWS — every capped game is label-free");
   }
@@ -792,6 +808,10 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
   const untrainedEloDiff = eloDiffOf(untrained.rating, BC_SCRIPT_ID, STRATEGIC_SCRIPT_ID);
   const trainedEloDiff = eloDiffOf(trained.rating, BC_SCRIPT_ID, STRATEGIC_SCRIPT_ID);
   const p3On = p1Pass && p2Pass && trainedEloDiff !== null && untrainedEloDiff !== null && trainedEloDiff > untrainedEloDiff;
+  const selfPlayGames = new Set(
+    harvest.windows.filter((window) => window.seedIndex < MATCH_HISTORY_SEED_BASE).map((window) => `${window.seedIndex}:${window.unit}`),
+  ).size;
+  const trainedSelfPlayGames = new Set(grouped.slices.filter((slice) => slice.seedIndex < MATCH_HISTORY_SEED_BASE).map((slice) => `${slice.seedIndex}:${slice.unit}`)).size;
   const receipt: BcCampaignReceipt = {
     version: BC_CAMPAIGN_VERSION,
     labelSource: BC_LABEL_SOURCE,
@@ -811,6 +831,7 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
     trainedEloDiff,
     injectedDiagnostic,
     corpus: { windows: harvest.report.windows, coveredWindows: harvest.report.coveredWindows, notCoveredWindows: harvest.report.notCoveredWindows },
+    droppedSelfPlayGames: Math.max(0, selfPlayGames - trainedSelfPlayGames),
     episodes: episodesRun,
     checkpoint: { recordSha256: currentModelId, parameterSha256 },
     // A decisive fail outranks inconclusive: pass requires both, fail if any

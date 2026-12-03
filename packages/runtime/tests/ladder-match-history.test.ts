@@ -68,7 +68,9 @@ test("draws are excluded and player losses make the opponent the reference", () 
   const { report } = harvestMatchHistoryWinners([drawGame]);
   expect(report.drawGamesExcluded).toBe(1);
   expect(report.windows).toBe(0);
-  // A synthetic loss: the winner is the opposite color, and a broken game shape throws.
+  // Malformed entries are skipped and receipted, never fatal to a campaign.
   const loss: MatchHistoryGame = { ...drawGame, result: "loss" as const };
-  expect(() => harvestMatchHistoryWinners([{ ...loss, scfens: [] }])).toThrow("SHAPE");
+  const malformed = harvestMatchHistoryWinners([{ ...loss, scfens: [] }]);
+  expect(malformed.report.malformedGamesSkipped).toBe(1);
+  expect(malformed.windows).toHaveLength(0);
 });

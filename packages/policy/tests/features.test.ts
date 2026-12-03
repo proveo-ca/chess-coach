@@ -21,7 +21,7 @@ describe("new recipient-local feature contract", () => {
     { kind: "tacticalJump", timing: "F", color: "w", from: "d1", to: "d5" },
   ])("encodes categorical fields for $kind", action => {
     const values = encodeFeatures(JSON.stringify(fixture()), [candidate([action])]).values;
-    // v3: the whole action block is mass-equalized against the state block.
+    // The whole action block is written at `actionScale` (v2 restored: 1).
     expect(values[STATE_FEATURES + 1 + layout.actionKinds.indexOf(action.kind)]).toBe(layout.actionScale);
     expect(values[STATE_FEATURES + 8 + layout.timings.indexOf(action.timing)]).toBe(layout.actionScale);
     expect(Array.from(values.slice(STATE_FEATURES + 1, STATE_FEATURES + 8)).reduce((sum, value) => sum + value, 0)).toBe(layout.actionScale);
@@ -50,7 +50,7 @@ describe("new recipient-local feature contract", () => {
     expect(result.values[at("mine.own", "a4")]).toBe(1);
     expect(result.values[at("economic.ownPaidBasis", "f2")]).toBe(1 / 9);
     expect(result.values[at("economic.ownReplacement", "f2")]).toBe(1 / 9);
-    // kvsGap/576 is signed; v3 action values reach the action-scale bound.
+    // kvsGap/576 is signed; action values are bounded by `actionScale`.
     expect(Array.from(result.values).every(value => Number.isFinite(value) && value >= -layout.actionScale && value <= layout.actionScale)).toBe(true);
     expect(result.values.slice(0, STATE_FEATURES)).toEqual(result.values.slice(FEATURES, FEATURES + STATE_FEATURES));
     expect(Array.from(result.values.slice(STATE_FEATURES, FEATURES)).every(value => value === 0)).toBe(true);

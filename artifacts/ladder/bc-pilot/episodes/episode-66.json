@@ -11,7 +11,7 @@
   "sampledDecisions": 20,
   "nonzeroPolicyGradient": true,
   "parameterSha256": "9df3104cc4158e560da99725267ce17ece406a2bb1f13428a3417516ee8bfbc2",
-  "inputRecordSha256": "0f15ce64e140dc6d89ad227f120a7d6d7e2ce4ae681e16571fbabf2b4346670e",
-  "recordSha256": "87d392d04406dfd07b2965c61bbc5c08a43ec4973e791a817bdd64eecf342a12",
-  "wallMs": 23840.691199
+  "inputRecordSha256": "1291399a4400788192425a5fe09ac3151a76ed94f0d29fbff24be344462b0ab4",
+  "recordSha256": "6d63286243c9b1b015032a89c85a109b2b3bb4fa1103b1070185f495b62c63c4",
+  "wallMs": 23849.773585
 }

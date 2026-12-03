@@ -362,6 +362,32 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   exhausted; the frozen mlp-relu-32 with a randomly-seeded hidden layer
   cannot imitate the strategic teacher across positions. Receipts:
   `artifacts/ladder/bc-pilot/`.
+- **Review round over the fast-path + winner post-reference (2026-12-03):
+  adversarial [HIGH] x2, security no [BLOCKER]/[HIGH] — all addressed.**
+  Adversarial [HIGH] 1: the default-on post-reference was SILENTLY DISCARDED
+  by the episode cap (self-play seeds 100.. sort before winner seeds
+  9000/10000; with --episodes <= train seeds every winner game fell past the
+  slice) — the still-running run 7 was STOPPED before it trained zero winner
+  games. Fixed: groupBcEpisodes prioritizes post-reference games (deterministic
+  within each group), a regression test asserts a tight cap picks a winner
+  game, and bcCampaign throws POST_REFERENCE_DROPPED as a backstop; the
+  library episodeCap ceiling is now 512. [HIGH] 2: the recorded OPPONENT's
+  GameAdmissionError from settleGame escaped the match-history replay and
+  aborted the campaign — the catch now includes GameAdmissionError and
+  truncates the game with a receipt. MEDIUMs: malformed/unreadable default
+  corpus files are per-file skip-and-receipt instead of fatal; the engineered-
+  uniform catch is narrowed so genuine CANDIDATE_KEYS/DISTRIBUTION faults
+  propagate; the stale lr pin in architecture.md and the stale v3 comments
+  after the v2 revert were corrected; the replay-integrity claim now says
+  recorded POSITIONS only, with the observation explicitly the current v2
+  projection. LOWs: corpus game/ply caps (1000/64), malformedGame receipts,
+  own-property key checks + byte limit in the fast encoder, duplicate import
+  merged, and SPEC covers/index registration for the three new files.
+  Security confirmed no prototype pollution, argv injection, secrets/network,
+  stream-limit or --out deletion escapes. Post-fix verification: ml:test
+  1081/0, typecheck PASS, plantuml checkonly exit 0. Run 7 relaunch pending
+  reviewer re-confirmation.
+
 - **Post-reference corpus expanded (2026-12-03): the operator supplied a
   second match-history file** (`artifacts/ladder/corpus/
   starchess-match-history-20261202-220030.json`, 73 games exported

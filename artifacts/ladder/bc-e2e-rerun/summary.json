@@ -36,19 +36,20 @@
     "coveredWindows": 4,
     "notCoveredWindows": 0
   },
+  "droppedSelfPlayGames": 0,
   "episodes": 1,
   "checkpoint": {
-    "recordSha256": "d955b1f1252c8796038e512c722680dcf7d3e154bdd0304dafedb25f9fea4469",
+    "recordSha256": "80e8a47e5a3a55705d59c08caa7410aa937288aaf9def72b21a5a46a9f010b1c",
     "parameterSha256": "d7eea264895b1f44fecdd24d6cccb31c0fa8c66811343e265f36286fa2ff4d63"
   },
   "exitCode": 0,
-  "wallMs": 33729,
+  "wallMs": 33922,
   "phaseMs": {
-    "initialize": 55,
-    "untrained-gate": 7288,
-    "harvest": 152,
-    "episode-0": 4990,
-    "agreement-gate": 6706,
-    "strength-gate": 14537
+    "initialize": 56,
+    "untrained-gate": 7426,
+    "harvest": 174,
+    "episode-0": 4994,
+    "agreement-gate": 6774,
+    "strength-gate": 14496
   }
 }

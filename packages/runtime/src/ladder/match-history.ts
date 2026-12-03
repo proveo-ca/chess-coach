@@ -1,7 +1,7 @@
 // SPEC: _spec/ladder-gate.puml
 import { formatScFen, normalizeSnapGas, parseScFen } from "@chess-coach/starchess-core";
 import type { ScActionInput, StarChessColor } from "@chess-coach/starchess-core/engine";
-import { openGame, seedGame, settleGame } from "../../../contracts/src/game-session";
+import { GameAdmissionError, openGame, seedGame, settleGame } from "../../../contracts/src/game-session";
 import type { GameSession } from "../../../contracts/src/game-session";
 import { LadderPlanRejection, validatePlanAgainstParent } from "./drivers";
 import { planKey } from "./plan-key";
@@ -10,6 +10,9 @@ import type { BcWindow } from "./bc-campaign";
 
 /** Match-history winner windows live far above every self-play seed range. */
 export const MATCH_HISTORY_SEED_BASE = 9000;
+/** Bounded operator-supplied corpus input. */
+export const MAX_CORPUS_GAMES = 1000;
+export const MAX_CORPUS_PLIES = 64;
 
 /** The exported match-history JSON (apps/starchess/src/app/historyExport.ts). */
 export type MatchHistoryGame = {
@@ -39,6 +42,8 @@ export type MatchHistoryWinnerReport = {
   drawGamesExcluded: number;
   /** Games whose replay drifted mid-game — pre-drift windows are kept, receipted here. */
   truncatedGames: number;
+  /** Malformed games skipped without aborting the campaign. */
+  malformedGamesSkipped: number;
   perGame: readonly MatchHistoryGameRow[];
   windows: number;
   coveredWindows: number;
@@ -56,33 +61,47 @@ const other = (side: "w" | "b"): "w" | "b" => (side === "w" ? "b" : "w");
  * state) and the winner's committed plan form the label. The replay is
  * integrity-checked ply-by-ply against the recorded snapshots — at the first
  * divergence the game is TRUNCATED (pre-drift windows are exact replays of
- * real positions and stay; the drift ply is receipted). Draws have no winner
- * and are excluded. Callers processing multiple corpus files MUST pass
- * distinct seed bases (1000 slots apart) so game indexes never collide.
+ * recorded POSITIONS — placement, turn, gas, bank — and stay; the drift ply
+ * is receipted). The observation attached to each window is explicitly the
+ * CURRENT v2 projection of that replayed state, not the observation text the
+ * historical player saw (v1-era projection). Draws have no winner and are
+ * excluded. Callers processing multiple corpus files MUST pass distinct seed
+ * bases (1000 slots apart) so game indexes never collide.
  */
 export function harvestMatchHistoryWinners(games: readonly MatchHistoryGame[], seedBase = MATCH_HISTORY_SEED_BASE): {
   windows: BcWindow[];
   report: MatchHistoryWinnerReport;
 } {
   if (!Array.isArray(games)) throw new Error("Match history: GAMES");
+  if (games.length > MAX_CORPUS_GAMES) throw new Error(`Match history: GAMES_CAP ${games.length} > ${MAX_CORPUS_GAMES}`);
   const windows: BcWindow[] = [];
   const perGame: MatchHistoryGameRow[] = [];
   let winnerGames = 0;
   let drawGamesExcluded = 0;
   let truncatedGames = 0;
+  let malformedGamesSkipped = 0;
   let coveredWindows = 0;
   let notCoveredWindows = 0;
 
   for (const [gameIndex, game] of games.entries()) {
+    // Operator-supplied data is fallible: skip-and-receipt a malformed game,
+    // never abort the whole campaign over one bad entry.
+    if (game === null || typeof game !== "object" ||
+      (game.playerColor !== "w" && game.playerColor !== "b") ||
+      !["win", "loss", "draw"].includes(game.result) ||
+      !Array.isArray(game.scfens) || !Array.isArray(game.resolves) ||
+      game.scfens.length < 2 || game.resolves.length !== game.scfens.length - 1 ||
+      game.resolves.length > MAX_CORPUS_PLIES ||
+      game.scfens.some((value: unknown) => typeof value !== "string") ||
+      game.resolves.some((entry: unknown) => !entry || typeof entry !== "object" || !Array.isArray((entry as { queue?: unknown }).queue))) {
+      malformedGamesSkipped += 1;
+      continue;
+    }
     if (game.result === "draw") {
       drawGamesExcluded += 1;
       continue;
     }
-    if (game.result !== "win" && game.result !== "loss") throw new Error(`Match history: RESULT ${String(game.result)}`);
     const winner: StarChessColor = game.result === "win" ? game.playerColor : other(game.playerColor);
-    if (game.scfens.length < 2 || game.resolves.length !== game.scfens.length - 1) {
-      throw new Error(`Match history: SHAPE game ${gameIndex}`);
-    }
     winnerGames += 1;
 
     const actionsOf = (queue: readonly Record<string, unknown>[], color: StarChessColor): readonly ScActionInput[] =>
@@ -137,9 +156,9 @@ export function harvestMatchHistoryWinners(games: readonly MatchHistoryGame[], s
         gameWindows += 1;
         session = settleGame(session, plans).session;
       } catch (error) {
-        if (error instanceof LadderPlanRejection) {
-          // The recorded plan failed admission against the replayed parent —
-          // the engine has diverged from the recording; truncate here.
+        if (error instanceof LadderPlanRejection || error instanceof GameAdmissionError) {
+          // Either side's recorded plan failed admission against the replayed
+          // parent — the engine has diverged from the recording; truncate here.
           truncatedAt = ply;
           break;
         }
@@ -163,6 +182,7 @@ export function harvestMatchHistoryWinners(games: readonly MatchHistoryGame[], s
       winnerGames,
       drawGamesExcluded,
       truncatedGames,
+      malformedGamesSkipped,
       perGame,
       windows: windows.length,
       coveredWindows,

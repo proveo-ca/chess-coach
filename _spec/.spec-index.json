@@ -96,6 +96,7 @@
         "packages/runtime/src/ladder/coverage.ts",
         "packages/runtime/src/ladder/plan-key.ts",
         "packages/runtime/src/ladder/checkpoint-port.ts",
+        "packages/runtime/src/ladder/match-history.ts",
         "packages/runtime/src/ladder/bc-campaign.ts",
         "packages/runtime/src/ladder/decisions.ts",
         "packages/runtime/src/ladder/cli.ts",
@@ -106,6 +107,7 @@
         "packages/runtime/tests/ladder-coverage.test.ts",
         "packages/runtime/tests/ladder.e2e.test.ts",
         "packages/runtime/tests/ladder-bc.e2e.test.ts",
+        "packages/runtime/tests/ladder-match-history.test.ts",
         "packages/runtime/tests/ladder-bc.test.ts",
         "packages/runtime/tests/ladder-fixture.ts",
         "package.json"

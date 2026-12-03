@@ -1,6 +1,9 @@
 @startuml learning_runtime
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 title Frozen MLP episode - supported Burn accumulation
+' covers: packages/contracts/src/learning-channel.ts
+' covers: packages/contracts/tests/learning-channel.test.ts
+' covers: crates/learning/src/batch.rs, crates/learning/src/episode.rs
 start
 :Bind frozen model, baseline and validated F64 device;
 while (Another trusted ACKed decision?) is (yes)

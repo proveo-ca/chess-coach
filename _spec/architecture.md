@@ -52,7 +52,7 @@ The target instruments actual mutations through optional per-game `ResolutionEff
 - Burn owns module parameters, differentiation, optimizer updates and record encoding.
 - No handwritten gradient engine, checkpoint format or dependency resolver.
 - Synthetic optimizer tests do not authorize training on game data.
-- Preserve the summed episodic policy objective, frozen baseline, 64-decision cap, temperature 1, learning rate 0.001 and L2 0.0001 using Burn operations.
+- Preserve the summed episodic policy objective, frozen baseline, 64-decision cap, temperature 1, learning rate 0.05 and L2 0.0001 using Burn operations.
 
 ## Retained requirements versus discarded machinery
 

@@ -84,8 +84,7 @@ test("harvestBcWindows is deterministic, guards the train-seed floor and reconci
   }
 }, 60_000);
 
-test("bcCampaign refuses held-out seeds at or above the train floor, duplicates and non-empty out dirs", async () => {
-  const config = campaignConfig;
+test("bcCampaign refuses held-out seeds at or above the train floor, duplicates and non-empty out dirs", async () => {  const config = campaignConfig;
   await expect(bcCampaign({ ...config(), heldOutSeeds: [BC_TRAIN_SEED_FLOOR] })).rejects.toThrow("HELD_OUT_SEED");
   await expect(bcCampaign({ ...config(), heldOutSeeds: [0, 0] })).rejects.toThrow("HELD_OUT_SEED_DUPLICATE");
   // A non-empty receipt directory from another generation must never interleave.
@@ -111,6 +110,20 @@ test("groupBcEpisodes slices covered windows per game in deterministic order wit
   expect(slices[1]!.windows).toHaveLength(2);
   expect(slices[1]!.overflow).toBe(1);
   expect(groupBcEpisodes(windows, 2, 1).slices).toHaveLength(1);
+  expect(() => groupBcEpisodes(windows, 2, 513)).toThrow("EPISODE_CAP");
+});
+
+test("post-reference games survive a tight episode cap (operator directive)", () => {
+  const reference = (seedIndex: number): Record<string, unknown> => ({
+    seedIndex, unit: 0, window: 0, side: "w", observationJson: "{}",
+    teacherActions: [], teacherKey: "[]", teacherRank: 0,
+  });
+  const windows = [reference(100), reference(101), reference(9000), reference(9010)];
+  const { slices } = groupBcEpisodes(windows as never, 64, 1);
+  // A plain ascending sort would pick seed 100 and silently discard every
+  // winner game — the strict cap must include the post-reference instead.
+  expect(slices).toHaveLength(1);
+  expect(slices[0]!.seedIndex).toBeGreaterThanOrEqual(9000);
 });
 
 test("buildBcDecision journals a true sampled event for the teacher row, at edge and tiny-probability ranks", async () => {
