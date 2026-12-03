@@ -38,19 +38,19 @@
   },
   "episodes": 2,
   "checkpoint": {
-    "recordSha256": "df74de697033ea6ce9cece029e21cdaa6ec58639a608c6e63de1bfb6b96f4808",
+    "recordSha256": "9caa7ee6ac05f5d9a54f1541a9b69ef24d7e68784f6f28cdeaeb925c6ad4533c",
     "parameterSha256": "f0bc2d58627e9c15ae9df0c714e267d316aa9c615b3bcb9844c1bfdf318e418a"
   },
   "exitCode": 1,
-  "wallMs": 42324,
+  "wallMs": 55740,
   "phaseMs": {
-    "initialize": 49,
-    "untrained-gate": 7170,
-    "harvest": 189,
-    "match-history": 2619,
-    "episode-0": 4945,
-    "episode-1": 4951,
-    "agreement-gate": 9163,
-    "strength-gate": 13236
+    "initialize": 54,
+    "untrained-gate": 7371,
+    "harvest": 157,
+    "match-history": 15175,
+    "episode-0": 4995,
+    "episode-1": 5047,
+    "agreement-gate": 9300,
+    "strength-gate": 13638
   }
 }

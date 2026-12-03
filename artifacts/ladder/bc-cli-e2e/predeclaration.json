@@ -2,7 +2,8 @@
   "version": "chess-coach.bc-predeclaration.v1",
   "labelSource": "teacher-committed-plan",
   "postReferences": [
-    "match-history-winner-plan (recorded human-vs-strategic; pre-engine-drift replays)"
+    "match-history-winner-plan: starchess-match-history-20260929-203446.json",
+    "match-history-winner-plan: starchess-match-history-20261202-220030.json"
   ],
   "learningContract": {
     "optimizer": "sgd",
