@@ -1,0 +1,8 @@
+{
+  "version": "chess-coach.model-config.v1",
+  "architecture": "mlp-relu-32",
+  "featureVersion": "chess-coach.features.v2",
+  "inputFeatures": 2660,
+  "hiddenUnits": 32,
+  "recordSha256": "dc64828462c13fc5c905b5e829d2bdaa93d18d5edff9bf8d4087ec29ad0b0ec8"
+}

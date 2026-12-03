@@ -285,7 +285,16 @@ export function buildBcDecision(options: {
   let cumulativeBefore = 0;
   for (let index = 0; index < rank; index += 1) cumulativeBefore += probabilities[index]!;
   const uniform = cumulativeBefore + teacherProbability / 2;
-  if (selectedIndex(options.logits, plan.keys, "sample", uniform) !== rank) throw new Error("Bc decision: UNIFORM_ENGINEERING");
+  let selected: number;
+  try {
+    selected = selectedIndex(options.logits, plan.keys, "sample", uniform);
+  } catch {
+    // The sample rule rejected the engineered midpoint — at deep training the
+    // CDF tail can round to the [0,1) boundary. An honest label refusal,
+    // never a campaign failure.
+    throw new Error("Bc decision: UNIFORM_ENGINEERING");
+  }
+  if (selected !== rank) throw new Error("Bc decision: UNIFORM_ENGINEERING");
   const candidates = enumerateCandidates(window.observationJson).candidates;
   const candidate = candidates[rank]!;
   let minerals = 0;

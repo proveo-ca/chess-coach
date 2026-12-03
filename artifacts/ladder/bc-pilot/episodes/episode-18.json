@@ -7,11 +7,11 @@
   "overflow": 0,
   "skippedLabelWindows": 0,
   "argmaxAgreement": 0,
-  "objective": 95.0294904091387,
+  "objective": 83.37978614141913,
   "sampledDecisions": 20,
   "nonzeroPolicyGradient": true,
-  "parameterSha256": "05ca9ebe08e6bd79fbfb9fcb72f58394e59cc161d979f4e31716632b365ab401",
-  "inputRecordSha256": "86c5b17164278a955bfe788c40d9b5c23d89d395269057484353f3911ba16794",
-  "recordSha256": "534a6bd3fdef3fecd766289bcc0ee67f053f51f7537db1ae1a6c9a699e05485f",
-  "wallMs": 48008.471629
+  "parameterSha256": "af57a78766a942fef161363675d675bc3409bec8f434c857068d29b2990478b9",
+  "inputRecordSha256": "6ee7f17167f4065b298c2a48f0d6e2eebacac5433e4d49b65d95d43bbd761e11",
+  "recordSha256": "c59c10105d4e29714527349eb786e1fdbaebf6a9875979467ae30d08f208cca2",
+  "wallMs": 23411.102694
 }
