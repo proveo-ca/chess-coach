@@ -29,7 +29,7 @@ export type MatchHistoryGameRow = {
   winner: "w" | "b";
   windows: number;
   covered: number;
-  /** Ply where the current engine diverged from the September recording; null = full replay. */
+  /** Ply where the current engine diverged from the historical recording; null = full replay. */
   truncatedAt: number | null;
 };
 
@@ -55,17 +55,10 @@ const other = (side: "w" | "b"): "w" | "b" => (side === "w" ? "b" : "w");
 /**
  * Winner-conditional reference labels from recorded human-vs-strategic games
  * (operator directive 2026-12-03, a post-reference corpus): whichever side
- * WON a game is that game's reference. Each game replays through the session
- * kernel from its recorded initial SCFEN with both sides' recorded plans; the
- * winner-side fogged observation (current v2 projection of the replayed
- * state) and the winner's committed plan form the label. The replay is
- * integrity-checked ply-by-ply against the recorded snapshots — at the first
- * divergence the game is TRUNCATED (pre-drift windows are exact replays of
- * recorded POSITIONS — placement, turn, gas, bank — and stay; the drift ply
- * is receipted). The observation attached to each window is explicitly the
- * CURRENT v2 projection of that replayed state, not the observation text the
- * historical player saw (v1-era projection). Draws have no winner and are
- * excluded. Callers processing multiple corpus files MUST pass distinct seed
+ * WON a game is that game's reference.
+ * Replay from the recorded initial SCFEN with both sides' recorded plans.
+ * Draws have no winner and are excluded.
+ * Callers processing multiple corpus files MUST pass distinct seed
  * bases (1000 slots apart) so game indexes never collide.
  */
 export function harvestMatchHistoryWinners(games: readonly MatchHistoryGame[], seedBase = MATCH_HISTORY_SEED_BASE): {

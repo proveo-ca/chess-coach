@@ -39,17 +39,17 @@
   "droppedSelfPlayGames": 0,
   "episodes": 1,
   "checkpoint": {
-    "recordSha256": "80e8a47e5a3a55705d59c08caa7410aa937288aaf9def72b21a5a46a9f010b1c",
+    "recordSha256": "13ed0a5d7ae7c0ae6d8b547d131442a67d8dd182c43203adf6c105d0c0661c5d",
     "parameterSha256": "d7eea264895b1f44fecdd24d6cccb31c0fa8c66811343e265f36286fa2ff4d63"
   },
   "exitCode": 0,
-  "wallMs": 33922,
+  "wallMs": 35263,
   "phaseMs": {
-    "initialize": 56,
-    "untrained-gate": 7426,
-    "harvest": 174,
-    "episode-0": 4994,
-    "agreement-gate": 6774,
-    "strength-gate": 14496
+    "initialize": 61,
+    "untrained-gate": 7638,
+    "harvest": 173,
+    "episode-0": 5151,
+    "agreement-gate": 7056,
+    "strength-gate": 15183
   }
 }

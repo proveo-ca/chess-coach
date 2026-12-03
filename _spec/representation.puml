@@ -14,5 +14,9 @@ note bottom of FEATURES
   No unseen enemy bank or hidden simulator state.
   Inactive action slots have explicit presence=0.
   Feature version must match model configuration.
+  v3 (actionScale 3.5, mass equalization) was falsified by the BC pilot at the
+  step-matched lr 0.014 (training identical, held-out CI 0.000 vs 0.097) and
+  overshot at lr 0.05: current contract is byte-identical v2 (actionScale 1);
+  the schema keeps the knob so its receipts stay discoverable.
 end note
 @enduml

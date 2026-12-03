@@ -212,11 +212,7 @@ export function groupBcEpisodes(
     else games.set(key, owned);
   }
   const slices: BcEpisodeSlice[] = [];
-  // Operator directive (2026-12-03): the winner post-reference MUST be
-  // trained. Its games carry seedIndex >= MATCH_HISTORY_SEED_BASE, so a plain
-  // ascending sort would push every winner game past the episode cap whenever
-  // episodes <= train seeds. Post-reference games therefore take priority;
-  // self-play games fill the remaining slots. Deterministic within each group.
+  // Post-reference games take priority; self-play fills remaining slots (deterministic within each group).
   for (const [key, owned] of [...games.entries()].sort((a, b) => {
     const [seedA, unitA] = a[0].split(":").map(Number) as [number, number];
     const [seedB, unitB] = b[0].split(":").map(Number) as [number, number];
@@ -295,8 +291,6 @@ export function buildBcDecision(options: {
   let cumulativeBefore = 0;
   for (let index = 0; index < rank; index += 1) cumulativeBefore += probabilities[index]!;
   const uniform = cumulativeBefore + teacherProbability / 2;
-  // A deep-trained tail can round the engineered midpoint onto the sample
-  // rule's [0,1) boundary — that specific case is an honest label refusal.
   if (!(uniform >= 0 && uniform < 1)) throw new Error("Bc decision: UNIFORM_ENGINEERING");
   const selected = selectedIndex(options.logits, plan.keys, "sample", uniform);
   if (selected !== rank) throw new Error("Bc decision: UNIFORM_ENGINEERING");
@@ -664,9 +658,6 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
           matchHistoryWindows += result.windows.length;
           files.push({ path, report: result.report, windows: result.report.windows, coveredWindows: result.report.coveredWindows });
         } catch (error) {
-          // Operator-supplied corpus files are fallible inputs: receipt the
-          // failure and continue with the remaining files rather than kill a
-          // multi-hour campaign. The predeclaration still lists the file.
           files.push({ path, error: String(error).slice(0, 256), windows: 0, coveredWindows: 0 });
         }
       }

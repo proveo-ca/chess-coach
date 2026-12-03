@@ -43,11 +43,8 @@ const frameKeys = ["version", "sessionId", "ordinal", "modelId", "command"] as c
 /**
  * Fast learning-frame encoding with `learningRequestShape`-identical
  * semantics: the frame header and the small command fields stay zod-validated;
- * the 1..513-row request payload (every score and every acknowledge carries
- * one) takes the tight finite/bounds loop from `validateScoreRequest` instead
- * of a per-element zod pass — a full-candidate exchange paid ~1.4s for that
- * alone. Parity with the zod schema is test-pinned (incl. fuzz mutations);
- * the schema stays the canonical contract.
+ * the 1..513-row request payloads take the tight finite/bounds loop.
+ * Parity with `learningRequestShape` is test-pinned (incl. fuzz mutations); the zod schema stays the canonical contract.
  */
 export function encodeLearningRequest(value: LearningRequest): string {
   if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("Learning request: FRAME");

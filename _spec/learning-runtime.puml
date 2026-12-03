@@ -44,6 +44,12 @@ note left
   not spawn-deterministic — parameter
   identity (parameterSha256) is the
   cross-run identity.
+  Learning frames take the same fast path: header + small commands stay
+  zod-validated; 1..513-row score/acknowledge payloads use the tight
+  finite/bounds loop (parity test-pinned; the zod schema stays canonical),
+  removing the ~1.4s/exchange zod tax. A deep-trained CDF midpoint rounding
+  onto the sample rule's [0,1) boundary is an honest UNIFORM_ENGINEERING
+  label refusal; genuine CANDIDATE_KEYS / DISTRIBUTION faults propagate.
 end note
 stop
 @enduml

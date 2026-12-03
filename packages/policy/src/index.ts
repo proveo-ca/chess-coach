@@ -74,9 +74,7 @@ function stateFeatures(observation: Observation): Float64Array {
 }
 
 function writeActions(output: Float64Array, offset: number, candidate: Candidate, side: StarChessColor): void {
-  // The action block is written at `actionScale`. The v3 experiment (scale
-  // 3.5) was falsified by the BC pilot at matched step and reverted: the
-  // current contract is v2 byte-identical, with actionScale 1 in the schema.
+  // The action block is written at `actionScale` (v2 contract: 1).
   const scale = layout.actionScale;
   candidate.actions.forEach((action, index) => {
     const start = offset + index * ACTION_SLOT_FEATURES;
