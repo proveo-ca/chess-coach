@@ -218,6 +218,22 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   indistinguishable to the hidden layer, so the mean-row gradient drag beats
   the teacher's own term even on memorized windows** (probe fresh-window
   agreement 0/8 at every tested lr).
+- **Official BC campaign run 4 (2026-12-02) — features v3 (action ×3.5) at
+  lr 0.05: P1 fail / P2 fail / P3 off — the encoding×lr product OVERSHOT.**
+  Training argmax agreement collapsed to 17/636 (2.7%, was 71/636 at v2+0.05),
+  held-out CI upper fell to 0.017 (was 0.097), and the late-episode objectives
+  EXPLODED past uniform level (185/280 vs ~118 for a 19-window episode) — the
+  ×3.5 action signal at the incumbent lr is ~3.5× run 3's effective step and
+  saturates the softmax on wrong rows. The two operator-approved levers
+  (encoding scale, lr) MULTIPLY; run 4 receipted the overshoot.
+- **Run 5 predeclared (2026-12-03): v3 at the step-matched lr 0.014**
+  (0.05/3.5) — holding the effective action-signal step at run 3's best point
+  under the new encoding so the encoding's contribution is attributable:
+  if CI(0.014, v3) > 0.097 the mass equalization adds beyond step size; if
+  ≈ or below, run 3's 0.097 is this architecture's honest ceiling at any
+  effective step. Commit `cb00c183d` + the lr pin move (episode.rs 0.05 →
+  0.014, exact test pins rederived, learning.md records the three-point
+  trajectory, manifest + bridge rebound).
 - **Official BC campaign run 3 (2026-12-02) — lr 0.05 verdict: P1 fail /
   P2 fail / P3 off, decisively, WITH real movement.** The lr lever moved the
   needle where 0.001 could not: **training argmax agreement 71/636 (11.2%,

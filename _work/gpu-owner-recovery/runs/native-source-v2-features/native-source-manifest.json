@@ -153,7 +153,7 @@
   },
   {
     "path": "crates/learning/src/episode.rs",
-    "sha256": "a86cde7449ed52cf5e07082aedfa5d2e48eacd28cc5f1e73d389d874cf98bedd"
+    "sha256": "392583e7f50c5b812a77bc18bf3849ddb7736a8ddef871765a51f3376f454bde"
   },
   {
     "path": "crates/learning/src/lib.rs",
@@ -177,7 +177,7 @@
   },
   {
     "path": "crates/learning/tests/episode.rs",
-    "sha256": "6811e46a722a2a2f491e58c67d4347cd4c5ff3dd57b1166e57ef8771350e36b2"
+    "sha256": "20ab7079a72ccb1962d4b9058f8aabff993867be8106093814667339f1b75fdc"
   },
   {
     "path": "crates/learning/tests/finite_difference.rs",

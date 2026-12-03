@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export const NATIVE_MANIFEST_PATH = "_work/gpu-owner-recovery/runs/native-source-v2-features/native-source-manifest.json";
-export const NATIVE_MANIFEST_SHA256 = "47e49b35f7d1325d50c69b8e77425a45564851f68c894efd4647fa3c86ce19ec";
+export const NATIVE_MANIFEST_SHA256 = "e4ca15ad95306429a0cb48ce64477740f248e7adb4cf1ab11a7db498369c7c24";
 export const SPEC_POINTER_DELTAS = [
   { path: "Cargo.toml", old: "# SPEC: _spec/architecture.puml", current: "# SPEC: _spec/ml-runtime-architecture.puml" },
   { path: "crates/learning/Cargo.toml", old: "# SPEC: _spec/architecture.puml", current: "# SPEC: _spec/ml-runtime-architecture.puml" },
