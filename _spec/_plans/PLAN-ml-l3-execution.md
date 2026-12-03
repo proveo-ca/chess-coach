@@ -289,168 +289,28 @@ Later levels stay deferred per [PLAN-later-adjutant-levels.md](PLAN-later-adjuta
   ×3.5 action signal at the incumbent lr is ~3.5× run 3's effective step and
   saturates the softmax on wrong rows. The two operator-approved levers
   (encoding scale, lr) MULTIPLY; run 4 receipted the overshoot.
-- **Run 5 predeclared (2026-12-03): v3 at the step-matched lr 0.014**
-  (0.05/3.5) — holding the effective action-signal step at run 3's best point
-  under the new encoding so the encoding's contribution is attributable:
-  if CI(0.014, v3) > 0.097 the mass equalization adds beyond step size; if
-  ≈ or below, run 3's 0.097 is this architecture's honest ceiling at any
-  effective step. Commit `cb00c183d` + the lr pin move (episode.rs 0.05 →
-  0.014, exact test pins rederived, learning.md records the three-point
-  trajectory, manifest + bridge rebound).
-
-- **R1 flagged for the Commit 1–2 adversarial review:** the KVS `captured`
-  estimator read the opponent's true deployed-material deficit between plies —
-  the teacher's existing semantics, mirrored into the observation channel for
-  parity. **RESOLVED 2026-12-02:** the adversarial review judged it dishonest
-  fog, and the fix landed in the core fold as pre-agreed — `captured` now
-  counts only enemy deaths the side witnessed (`witnessedEnemyKillValue` in
-  `witness.ts`: our own shot, our own mine, or a death on a lit/revealed
-  square — the recipient ledger's own gate). All three hosts (contracts
-  session fold, arena `runMatch`, app `SingleScreen`) now fold KVS with the
-  settle witness; the true-material reads and `KvsState.lastDeployed` are
-  gone. Teacher semantics change with it — both read the same fold, as
-  accepted.
-- Commit 2 (action-space injection) verification (2026-12-02): `ml:typecheck`
-  PASS; full `pnpm ml:test` **1063 pass / 0 fail** (1058 + 5 new injection
-  tests: 513th-row argmax, covered-plan dedup, runner hoist+stamp, committed
-  coverage separation, CLI injected agreement); Rust learning + policy-io +
-  gpu-owner suites PASS at `chess-coach.inference.v2` / 513 rows (bins +
-  examples rebuilt offline; max-row tests moved to 513, shape rejection to
-  514); core 432 + arena 24 vitest PASS; `plantuml -checkonly` PASS on
-  `ladder-runtime`, `ladder-gate`, `policy-io`, `learning` diagrams.
-  Receipts: `artifacts/ladder/agreement-injected-e2e` (2 records,
-  `actionSet: enumerated+injected`, 3 of 4 windows carried the injected row,
-  hash scorer exact agreement 0 as expected) and fresh
-  `artifacts/ladder/{coverage,agreement,selfcheck}-e2e-v3`.
-- **Commit 2 measured finding (2026-12-02):** the mini corpus's committed
-  teacher plans measure **exact 0.500 enumerated** (2 of 4 beyond the
-  capacity cut) and **1.000 under injection by construction** — the receipt
-  line `committed=4 committed-exact=0.500 committed-with-injection=1.000`.
-  The full-candidate-list exact coverage stays 0.507; injection closes the
-  committed-plan half of the gap the BC gate needs, without widening the
-  enumeration (capacity enlargement and family-only were rejected).
-- Commit 2 architecture notes (2026-12-02): the runner hoists ONE strategic
-  probe per window for injected seats (probe rng stream, parent-validated
-  before injection so an inadmissible plan is never offered) and reuses the
-  same run for decision entries — probed non-injected seats keep the old
-  post-plan probe. `mlScript` canonicalizes the engine action into the
-  strict candidate shape with planKey identity asserted (the wide engine
-  input type is not the candidate type); the row is deduplicated against
-  enumerated keys. The match-path decision journal moved to
-  `chess-coach.decision.v2` with `injectedCount: 0` (the product path does
-  not inject yet — item 7); `policy-session` and `native-learner` send
-  inference v2. The agreement CLI gained `--budget` (default 10000) because
-  v2 full-candidate request validation exceeds the runner's old 2000ms
-  default (the runner default moved to 10000 with it).
-- **Adversarial review of Commits 1–2 (2026-12-02): READY TO MERGE: no →
-  all findings addressed.** [HIGH] 1 — `CCIntel`'s Set/Map belief state made
-  `GameSession` non-JSON-round-trippable and broke every live journal
-  validator outside `ml:test`'s coverage (campaign-evidence 41/90,
-  qualification-packet 2/12, qualification-evidence 27/267). Fixed at the
-  root: `CCIntel.excluded/dist` are now canonically-sorted JSON-native
-  arrays (`ccIntel.ts`), `campaign-evidence`'s session key list gained
-  `beliefs`, and the reviewer's repro now round-trips true. [HIGH] 2 — the
-  offline qualification toolchain still spoke the dead v1 wire; every pin in
-  `artifacts/training-functional/` moved to inference.v2 / features.v2 /
-  2660 / decision.v2 (evidence checker, packet mock, operator configs,
-  bounds math), and the native-comment-bridge re-bound to a fresh pinned
-  manifest at `_work/gpu-owner-recovery/runs/native-source-v2-features/`
-  (regeneration script + receipt retained; the 14 legitimately-evolved
-  source paths are named in `command.stdout`; historical manifests and
-  receipts untouched). [MEDIUM] 3 — R1 judged dishonest; resolved above.
-  [MEDIUM] 4 — injected games are one omniscient hint per window; the
-  disclosure is now in `representation.md` and this tracker. [MEDIUM] 5 —
-  the engine-plan → strict-candidate contract is now validated inside the
-  probe (`candidate-row.ts`, degrades to no-injection, never a crash) AND
-  pinned receipt-level: the coverage corpus validates every committed plan
-  (`committed-rows=4/4`) and `committed.injectableRows` lands in the report.
-  [LOW] 6 — a hoisted probe attempt (success or failure) is never re-run.
-  [LOW] 7 — `provenance.actionSet` is a per-record fact (a row was actually
-  offered), not a config echo. [LOW] 8 — the by-construction label kept its
-  honest wording. [LOW] 9 — the runner's default ML budget moved to 10000ms.
-  [LOW] 11 — false positive (the gate section already documents `--budget`);
-  its stale wording was refreshed instead. [LOW] 12 — `--baseline` now
-  rejects synthetic ids on both gate and agreement. [LOW] 10 — receipts,
-  closure metafiles and debug scripts committed with this fix set. The one
-  remaining battery failure is environmental, not from this diff:
-  `jssha-archive.test.ts` needs the gitignored
-  `scratch/reference-prep-1/raw/jssha-3.3.2.tgz` bytes that only exist on
-  the original acquisition host.
-- Adversarial-review-fix verification (2026-12-02): `ml:typecheck` PASS; full
-  `pnpm ml:test` **1063 pass / 0 fail** with the witnessed-KVS semantics
-  (coverage/agreement receipts re-measured: the mini corpus's teacher plans
-  are unchanged — captured stays 0 through those windows — 276 plans, exact
-  0.507, committed 4 / exact 0.500 / rows 4/4); core 432 vitest PASS; arena
-  24 PASS (kvs test rewritten to the witnessed semantics); app 790 PASS +
-  `tsgo` typecheck + css-layout ok (the app host now folds KVS with the
-  settle witness, matching the arena and the session); the full
-  `artifacts/training-functional` battery **988/989** (only the environmental
-  jssha scratch failure remains); session JSON round-trip verified true on
-  initial and settled states.
-- **Spec-keeper pass over Commits 1–2 (2026-12-02): two verification reds found
-  and fixed.** [BLOCKER] the pushed Commit 1 missed
-  `crates/learning/src/batch.rs` `STATE_FEATURES` (still the 2271-era 1679);
-  now 2068 (32×64 + 20) — Rust learning suite re-run green at the corrected
-  constant, the `workspace-integration` layout pin passes, policy-io bins
-  rebuilt, and the native-source-v2-features manifest regenerated + rebound
-  (`b11dbb28…`). [HIGH] `workspace-integration.test.ts` still pinned the bare
-  `ml:test` command; the pin now matches the reference-root-prefixed script.
-  Ten spec truths repaired: `representation.puml` state planes/scalars (32/20),
-  `policy-io.md` (features.v2, 2660, inference.v2, 1–513), `architecture.md`
-  (four 2271/512-era lines), `learning.md` (2,660; 1–513 incl. the injected
-  row), `learning-runtime.md`/`.puml` (85,184 trainable coordinates, 2,724
-  sweep coordinates, i=0..2659), `observations.md` (observation v2 + the
-  belief-invariants bullet), `candidate-generation.md` (dropped the dead
-  features.v1 keep), the two strategic-architecture/promotion-defense cadence
-  notes + arrows (kvs folds on the settledResolves witness; new N_KVS
-  witnessed-only note), `cc-focus.puml` (sorted-array excluded, refreshed
-  line pins), `policy-runtime.md` (v1-wire profiling figure marked
-  historical), `representation.md` (kvsCaptured witnessed-only clause).
-  `_spec/.spec-index.json` + the ladder-gate covers list gained
-  `plan-key.ts`. The 17-span REQUEST TO BUILD — REMOVE MIGRATED PROSE list
-  applied verbatim (reasoning now lives in six diagram notes:
-  ladder-runtime ML note, ladder-gate COV note, observations BELIEFS note,
-  strategic-architecture N_KVS, promotion-defense N_CADENCE, cc-focus);
-  every SPEC pointer, one-line label and test-enforced invariant doc kept.
-  Post-application verification: `plantuml -checkonly` exit 0 on the eight
-  touched diagrams, `ml:typecheck` PASS, full `pnpm ml:test` **1063/0**, core
-  432 + arena 24 + app 790, native e2e trio 4/4.
-- Pre-existing environment findings (not slice regressions; files untouched
-  by this loop): (1) `fixed-attempt-gpu-owner.test.ts` "late startup
-  emission" fails even in isolation on this VM — leftover
-  `/tmp/episode-model/attempt-gpu-attempt-0` after abort cleanup;
-  (2) `reference-bundles.test.ts` needs `CHESS_COACH_REFERENCE_ROOT` at a
-  provisioned worktree of pinned commit `b4b24148…` — a detached worktree
-  from this git store reaches 25/26; the final bundle-build test needs that
-  worktree's `node_modules` provisioning (a retained HOST artifact per the
-  readiness docs).
-
-- Spec-keeper pass (2026-12-02): applied verbatim — 3 SPEC-pointer
-  corrections (`schedule.ts`, `ladder-schedule.test.ts`, `record.ts` now own
-  `_spec/ladder-runtime.puml`), covers comments aligned one-line-per-index
-  entry, BOOT role corrected to `<<app>>`, the full abort taxonomy and
-  CLI exit-code semantics added, 12 REQUEST-TO-BUILD prose blocks migrated
-  into the two owning diagrams (notes added for MEM/SNAP/RUN/ML/COV;
-  OPEN/REC/SCHED/BT/BOOT/GATE/DEC/CLI labels extended), and the
-  REMOVE-NOW block deleted. Post-migration: `ml:typecheck` PASS,
-  `plantuml -checkonly` both PASS, ladder suite 51/51 PASS.
-- Adversarial review (2026-12-02): **one [HIGH]** — the coverage corpus
-  teacher context captured the end-of-game bank — **fixed** (value-captured
-  at-window bank), coverage tests re-run green, and the tainted receipt
-  re-measured (see the corrected corpus finding). All other findings were
-  [LOW]; addressed in the same pass: order-insensitive bootstrap (canonical
-  unit sort), gate/rating abort-rate denominator alignment with documented
-  precedence, `abort⇔status` record refine, CLI usage errors throw instead of
-  `process.exit`, `--split train` seed labeling, agreement candidate abort
-  rate, orphan-plan note, budget-default rationale, teacher-list truncation
-  field, and total plan keys for future action fields. Reviewer verdict after
-  the fix scope: all remaining findings [LOW], READY TO MERGE conditional on
-  the [HIGH] fix — which is now applied and verified (51/51 + typecheck).
-- Adversarial scope note: `apps/e2e/scripts/cdp-webgpu-probe.mjs` and
-  `artifacts/host-cdp-probe-1/` are the earlier user-approved CDP probe
-  workstream, not ladder-slice work; they remain declared pending the
-  outstanding WebGPU host command.
-
+- **Official BC campaign run 5 (2026-12-03) — v3 at the step-matched lr
+  0.014: P1 fail / P2 fail / P3 off — the encoding hypothesis is
+  FALSIFIED at matched step.** Training behavior reproduced run 3 exactly
+  (71/636 argmax agreement, objectives falling 112 → ~17) because the
+  effective action-signal step matched — but held-out agreement CI is
+  **0.000** (run 3: 0.097). Mass equalization does not add beyond step
+  size; at matched step it generalizes WORSE, and at the incumbent step
+  (run 4) it overshoots. The full measured grid is now closed:
+  lr 0.001/v2 inert (CI 0.000); **lr 0.05/v2 is the best point (CI
+  0.097)**; ×3.5 encoding at both steps is worse (0.017 / 0.000); Adam
+  worse than SGD at matched lr. **The supervised-BC ceiling of this
+  architecture across every operator-approved lever is 0.097 held-out
+  agreement — one third of the 0.30 bar.** The falsified balance theory
+  sharpens the structural conclusion: with a randomly-seeded hidden
+  layer on StarChess positions, 636 windows do not generalize teacher
+  plan choices across positions, whatever the feature balance. Remaining
+  levers are all bigger forks: ~10-50× more data (bounded by the
+  harvest cost and the deferred learning-channel fast-path would make
+  iteration cheap), an action-encoder architecture (a model-contract
+  change), or curriculum/pretraining. P3 remains off — REINFORCE
+  withheld; item 6 blocked. Receipts: `artifacts/ladder/bc-pilot/`
+  (contract sgd / 0.014 / features.v3 disclosed in the predeclaration).
 ## Loop rules
 
 - Legality stays with `addScAction`; models only rank candidates.
