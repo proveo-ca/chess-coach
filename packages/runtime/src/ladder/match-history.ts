@@ -12,7 +12,7 @@ import type { BcWindow } from "./bc-campaign";
 export const MATCH_HISTORY_SEED_BASE = 9000;
 /** Bounded operator-supplied corpus input. */
 export const MAX_CORPUS_GAMES = 1000;
-export const MAX_CORPUS_PLIES = 64;
+export const MAX_CORPUS_PLIES = 256;
 
 /** The exported match-history JSON (apps/starchess/src/app/historyExport.ts). */
 export type MatchHistoryGame = {
