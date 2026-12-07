@@ -3,6 +3,8 @@
 ' covers: _work/ml-architecture-pilot/search.ts
 ' covers: _work/ml-architecture-pilot/series/panel.ts
 ' covers: _work/ml-architecture-pilot/series/compare.ts
+' covers: _work/ml-architecture-pilot/series/staged-plans.ts
+' covers: _work/ml-architecture-pilot/series/staged-plans.test.ts
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 
 title StarChess · Architecture strength comparisons
@@ -43,6 +45,12 @@ note bottom of RUN
   The runner tags the opt-in opening source.
   Snapshot drivers may request their own
   serialized recipient observation.
+end note
+
+note bottom of STAGED
+  Ranking uses a projected parent. Final plans
+  pass snapshot-tier authority admission.
+  The rated run recorded zero such vetoes.
 end note
 
 note bottom of POST

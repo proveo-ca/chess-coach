@@ -6,7 +6,9 @@
       "covers": [
         "_work/ml-architecture-pilot/search.ts",
         "_work/ml-architecture-pilot/series/panel.ts",
-        "_work/ml-architecture-pilot/series/compare.ts"
+        "_work/ml-architecture-pilot/series/compare.ts",
+        "_work/ml-architecture-pilot/series/staged-plans.ts",
+        "_work/ml-architecture-pilot/series/staged-plans.test.ts"
       ],
       "fingerprint": null
     },

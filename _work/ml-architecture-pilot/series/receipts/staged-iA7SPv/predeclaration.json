@@ -1,0 +1,940 @@
+{
+  "version": "chess-coach.ml-architecture-series.v1",
+  "trial": "staged",
+  "config": {
+    "baseline": "adjutant-strategic-search",
+    "candidate": "adjutant-search-staged",
+    "kind": "superior",
+    "marginElo": 0,
+    "minFinishedUnits": 24,
+    "maxCandidateAbortRate": 0,
+    "level": 0.95,
+    "bootstrap": 2000
+  },
+  "modelId": null,
+  "settings": {
+    "settings": {
+      "strategicPool": 24,
+      "beamWidth": 8,
+      "atomsPerTiming": 12,
+      "atomsPerFamily": 3,
+      "plansPerFamily": 2,
+      "maxActions": 4,
+      "previews": 16,
+      "retainedIncumbent": 2,
+      "maxNominations": 4,
+      "assumedEnemyBank": 4
+    },
+    "stages": [
+      "B",
+      "B",
+      "C",
+      "F",
+      "F"
+    ],
+    "totals": {
+      "windows": 0,
+      "projectedWindows": 0,
+      "partialsAdmitted": 0,
+      "partialsRejected": 0,
+      "nomineesRejectedByReferee": 0,
+      "windowsWithNovelProposal": 0,
+      "novelProposals": 0,
+      "projectedPreviews": 0,
+      "novelFamilies": {}
+    }
+  },
+  "engineBaseCommit": "88d2515063e8f2df25787786ee9a8cb05d333527",
+  "sources": [
+    {
+      "file": "compare.ts",
+      "sha256": "4e68444c8dbb23997cbeb4665937ae3833e5383b534581baa497a7a62cd62c22"
+    },
+    {
+      "file": "panel.ts",
+      "sha256": "260c1d0dfa5a4e8e2a9f9807f9ae1c5f8233f9d6268958ddd0eecf3e10160a94"
+    },
+    {
+      "file": "../search.ts",
+      "sha256": "19cfe42e770f2d9020601a89f969974b766022a0c267a9e8877eaec810497b30"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/drivers.ts",
+      "sha256": "135d57abd3004ea6feadb33b391426326923bb7ee6d203f13786953b66fc44a5"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/openings.ts",
+      "sha256": "bd595f6038215a589cef3d8d262924c9d7b1fa101be436dec3f0b4c49e9ac8e4"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/record.ts",
+      "sha256": "8f33149cd69561af31357e73b2270a775e27393ca7c464f195e9b7d8c8edf7d7"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/runner.ts",
+      "sha256": "d0cd8c2a76f8fe9a9718659802811ce01959fb3f398fc92b9337c64010fed014"
+    },
+    {
+      "file": "staged-plans.ts",
+      "sha256": "c40ac09b12ab9da288880ee84bb967fed20f8db74294940f49d73d0a12c46c5a"
+    }
+  ],
+  "panel": {
+    "settings": {
+      "version": "chess-coach.ladder-opening-experiment-v1",
+      "firstSeed": 2000,
+      "lastSeed": 2511,
+      "trainingCount": 18,
+      "pairedCount": 24,
+      "proposalCount": 12,
+      "minPrologue": 2,
+      "maxPrologue": 6
+    },
+    "skipped": {
+      "admissionOrTerminal": 0,
+      "duplicate": 0
+    },
+    "training": [
+      {
+        "seedIndex": 2000,
+        "identity": "844d61804f15e9865efc5ff790e6c065dbfce3355eb9057651bbf65938d4c76b",
+        "prologueWindows": 5,
+        "historyTailDigest": "2c93cb979907e81ca041c0d21858334b4eda139a19d2c222774fa95b55c7df8f"
+      },
+      {
+        "seedIndex": 2001,
+        "identity": "11b6cb54916c6d7b576a8be5ffcddcdf3b4e2205181e1bf54c61cf0ed5faba63",
+        "prologueWindows": 5,
+        "historyTailDigest": "9a5cabdbfa924dc69d1f9a38584ced87c5ae7d2901cb7a5837a17112dacf727a"
+      },
+      {
+        "seedIndex": 2002,
+        "identity": "00bf9882ba92fb414f06516d70a102696860d46ec3919cbbd65ea05592b0d1d0",
+        "prologueWindows": 5,
+        "historyTailDigest": "2aaecf91da7a155a84e46c8c6931bd81e9182458ca4c77bcb250c87f8a34ab9a"
+      },
+      {
+        "seedIndex": 2003,
+        "identity": "287029b8ea9148f120292d088c78c11eca3c697bf9a6827a74690ed87352fc3e",
+        "prologueWindows": 3,
+        "historyTailDigest": "2f045c71799432beaebd54f34048e0ffdced194940d8f7d265228ed00b3ce63c"
+      },
+      {
+        "seedIndex": 2004,
+        "identity": "89b8e23b040c46334de92a8504f8b1e26ae7bd5da796b9a85897699d21cd2214",
+        "prologueWindows": 2,
+        "historyTailDigest": "0073784e4ed5a8f3b969bf2ab7e375e30fd2e3e5174fa423b02207f3d1c2ba61"
+      },
+      {
+        "seedIndex": 2005,
+        "identity": "4cd9aeb79e2bd0db0ac79e1167e649062c59f8454d61e5f3f78bb19ecd8744cd",
+        "prologueWindows": 2,
+        "historyTailDigest": "43ab83e03c4687c10363092c2eefaab9066db6c609c4008beab24a28fe421ff8"
+      },
+      {
+        "seedIndex": 2006,
+        "identity": "8c5e98945dfa56666efec72aec65f44b38dc6a81193aaf3a4f492a9b5774c0c9",
+        "prologueWindows": 5,
+        "historyTailDigest": "f0ad2ed0acbbfbedb6f49b947a9fd72d1e8ba5956dcad4c111d0cda75c212685"
+      },
+      {
+        "seedIndex": 2007,
+        "identity": "b0b62a78e919e154196827f042fe857af9415b1d17a90766e0d76273044a4b1e",
+        "prologueWindows": 4,
+        "historyTailDigest": "192d8f9aa6a0c939543d11424d15e2355c465571f32a107566deaa576652c095"
+      },
+      {
+        "seedIndex": 2008,
+        "identity": "5d58d2e726027357e8e7f51ca5840b954664254fd950eb605a61679735a66a6a",
+        "prologueWindows": 3,
+        "historyTailDigest": "74f5d8e42c7a34b6145c65a4a362bc51a5bf36f621ee80055d5cea809229feba"
+      },
+      {
+        "seedIndex": 2009,
+        "identity": "ea67837256917025fba4f72dad4f3e9099ccf9935776c87fab823639becacb45",
+        "prologueWindows": 2,
+        "historyTailDigest": "88f48a8adf4ca00ecaba37215f65c4dcc636f7ff6561a4ab0622c48817d57ec1"
+      },
+      {
+        "seedIndex": 2010,
+        "identity": "a2ee40988044712bc7e1c54ecda81b3e56a3a0ab2783e90937b19c0158b8acd7",
+        "prologueWindows": 3,
+        "historyTailDigest": "40794a039a4db754302ccc332cfb483f9b8c0208aff4d8db6f271ba85b0b00b4"
+      },
+      {
+        "seedIndex": 2011,
+        "identity": "98f02c397850847ba27127d404c6c7e6a7dd10f3c8863cb3d53dc829bcfedd0a",
+        "prologueWindows": 5,
+        "historyTailDigest": "a49994dad9d78117e9b264b67a07afe2f8f7e79951fadca65cf2ce30d23a69bd"
+      },
+      {
+        "seedIndex": 2012,
+        "identity": "6e0d0d7adcbaa67c324db47c6696a737d791eb149d061e0b57aa597e7b22bcca",
+        "prologueWindows": 6,
+        "historyTailDigest": "88b6f295b70b5246a3456ad28e4dfdfce8aaca6d5ec0c360bb3e82779f8cedba"
+      },
+      {
+        "seedIndex": 2013,
+        "identity": "fe5d0c95bb972708aca776b22d5f6751d454cc577dee48e882b9f0cefd641f2e",
+        "prologueWindows": 2,
+        "historyTailDigest": "827309f1f98f457456a096e04a51bcb5e471c6b84acd90b81423886e28d3dd56"
+      },
+      {
+        "seedIndex": 2014,
+        "identity": "227978275d32a2e3f6a608f66c1839c7d0e484988508729f9e8380d0b6fe3221",
+        "prologueWindows": 3,
+        "historyTailDigest": "508c44f943b466675ad2d3bda9c39b86c6eb2849880c36d8c037187a8a4ce3d3"
+      },
+      {
+        "seedIndex": 2015,
+        "identity": "cc3b87979366260faecf17d70babe6ae0b2236bab9ba751d3e4838f98e1998e1",
+        "prologueWindows": 6,
+        "historyTailDigest": "c6460f50b27d98dec5e8cf701e3457100389797d05fc85b2ba8d12b53f4b21aa"
+      },
+      {
+        "seedIndex": 2016,
+        "identity": "3bb31a7a8b48e01692ec124ddff3e19c75123329626a5092608b3e4aa290a7ae",
+        "prologueWindows": 5,
+        "historyTailDigest": "552973a8fdb9b83c03853df75aefabc8f8c9ce5dc79c0c1c3bd66e54367e18ed"
+      },
+      {
+        "seedIndex": 2017,
+        "identity": "dff01051d6cc6e4af614be367571fca84220b0ed957d1f37b262a4ead5bcf1b8",
+        "prologueWindows": 5,
+        "historyTailDigest": "d243950cc091d7cd07d8284252ee07386d2991d939506d4f266913b55835d19a"
+      }
+    ],
+    "heldOut": {
+      "anchor": [
+        {
+          "seedIndex": 2018,
+          "identity": "666025799ceccfe2b5d86c5d9f815a20f2955d50644139d59d1ce8211ff5a17a",
+          "prologueWindows": 4,
+          "historyTailDigest": "7179f4dc447fe0249cd633b1baedbdcb08ec8a4c322b4205bcd021b9ab8bd3c6"
+        },
+        {
+          "seedIndex": 2019,
+          "identity": "3d2e4c595564d07726ec14e09167fe9680c507aa355f0980f84bb31887f7c151",
+          "prologueWindows": 6,
+          "historyTailDigest": "18eb6ef0bcbb888883a302d41b8e741859902941655c280ed99126bdbf55515d"
+        },
+        {
+          "seedIndex": 2020,
+          "identity": "55fddce1ad3abe1c0f92fcbb61034167d2bc7617aa842459cf4decfd321008f6",
+          "prologueWindows": 4,
+          "historyTailDigest": "e6f519f977fac09e5079a67799cfe8da32caa886f1e5c238d8452d6ec0410098"
+        },
+        {
+          "seedIndex": 2021,
+          "identity": "6138f9ee825c80fcdfccd01121f1733f290afe2ab4a7a95f388af48729bba494",
+          "prologueWindows": 3,
+          "historyTailDigest": "d9eb7d6256d7f9122e4a4e20147b277042c2a3a9f50ddcae2e55a59b5fa2b1f7"
+        },
+        {
+          "seedIndex": 2022,
+          "identity": "381ba4fd5ae4a88f844ead520392fdd8a50225e99075b2b886d224a21bc103a0",
+          "prologueWindows": 6,
+          "historyTailDigest": "fc8a65b2d6b090a1bd177dd7f96e2b76891985771d8ea3ef2e7d1779934e2cf0"
+        },
+        {
+          "seedIndex": 2023,
+          "identity": "b06957762197e9b338eda4ad2f1ec43792abb6c53d4119e2eaa63282dbcc4247",
+          "prologueWindows": 4,
+          "historyTailDigest": "40aa2d9b77762ee576adb7cf7c8c4e9d68b9261cf177ea56c255a6667457a97b"
+        },
+        {
+          "seedIndex": 2024,
+          "identity": "3caa19673cc159f2ff07900d8bbd952f32a46bad50b8ed1edcb0c5c2431985f1",
+          "prologueWindows": 5,
+          "historyTailDigest": "75ed85a54d79c303138be7562bc295cb51f78c1b23f56084549ecd343f83a714"
+        },
+        {
+          "seedIndex": 2025,
+          "identity": "7fe9362b446fe4d0dd68ea34f34a2ed40c0012d013da52e62dbbc6481655a86e",
+          "prologueWindows": 2,
+          "historyTailDigest": "c0c41e5add7891747fe163293dfe25040da37c0c8b0a33bab744fe03b7630366"
+        },
+        {
+          "seedIndex": 2026,
+          "identity": "a01053df3b6cf7ef3432efd71880fc3fda7b838daa031f8139502ae5ac2fac44",
+          "prologueWindows": 5,
+          "historyTailDigest": "f97cbaffeb14987542aa7fe5a6d4eaa2ec35b70405f54eb916ac83f6f34f0e32"
+        },
+        {
+          "seedIndex": 2027,
+          "identity": "a793f7b1b361fbd82bbfc430dea4ed25b753004c45fcbdc815820a6679e3c775",
+          "prologueWindows": 5,
+          "historyTailDigest": "f7820ff5e19cfe1a3684a736ae8a4004846180f340f7e7b55d1c92620ac1f6cb"
+        },
+        {
+          "seedIndex": 2028,
+          "identity": "5f5fa527087160f346c4ef6ab079752b485094c233bc1935a83171b5bb8bbb50",
+          "prologueWindows": 4,
+          "historyTailDigest": "ff49b1f8fa6b7d6ea47512d4b635b69bc510c43cc2c3790a33d13dd81cd42eba"
+        },
+        {
+          "seedIndex": 2029,
+          "identity": "9158567fb0f5a35f1e1165e3442dee60d487ce8eb2044206c467e2222443211f",
+          "prologueWindows": 2,
+          "historyTailDigest": "3ddd705b07847632ffcf45b31094e2af786ffaf24c02e101be1da5022a57309f"
+        },
+        {
+          "seedIndex": 2030,
+          "identity": "2e8fa3e2329f5b2983af73cc0efbd65c4c681801cf8375b5ab72a94a9a97f28e",
+          "prologueWindows": 2,
+          "historyTailDigest": "1fc4b38f23b12a068dc8610f18936c94334b8fdc7603b3f36b01a47d7aaf5d75"
+        },
+        {
+          "seedIndex": 2031,
+          "identity": "45deed6edf49a830a85c13e6c63abf90d3693b65755b650e64cc44519dd696b3",
+          "prologueWindows": 5,
+          "historyTailDigest": "a63c3920bc7b394085042bd0a61e6da2172e9407f0cff74f1e2bf0b9c88755fb"
+        },
+        {
+          "seedIndex": 2032,
+          "identity": "9372d86b024cb83de1f594a2730e9323abd19e921d92bc636cbc0c63e33ad830",
+          "prologueWindows": 6,
+          "historyTailDigest": "deb7b728568342968d7a6e8c60a6c3c0b8b997ee95851da4445cb8b8c398ab75"
+        },
+        {
+          "seedIndex": 2033,
+          "identity": "afa97300d0a494b34138898c16a5f36f76e9c5f6c42b9df20fb70adb9c567d96",
+          "prologueWindows": 2,
+          "historyTailDigest": "91b3a578ae2e94e02211b8a70628bfdd5eab5d6811dfaa03b602d48f79d34ffd"
+        },
+        {
+          "seedIndex": 2034,
+          "identity": "29c0e82d7191504d1ae2cf4522e1e2ed833897ed67bda9dafa7f2218c2a49582",
+          "prologueWindows": 6,
+          "historyTailDigest": "bd438e08cf64b3b9a8594db1c842252b9bfefe2db596bf6c4373895aba7c54e7"
+        },
+        {
+          "seedIndex": 2035,
+          "identity": "a6775c852869f2b4b368f17dee922d53aab804b45f86440b7c1ced4fd1813bf6",
+          "prologueWindows": 6,
+          "historyTailDigest": "a4f9d5a85f692f3c3abcb2a95d0a52266c3525c7abeb1eadfe133be4dd4e157f"
+        },
+        {
+          "seedIndex": 2036,
+          "identity": "7a06d943f92ab0b6bc5fac4277ec7b4d1dd5d7194472c38af7bfdabdf4bd8d67",
+          "prologueWindows": 6,
+          "historyTailDigest": "d70958ca71735e5c41e079328d2ebfdc723298908f019751a50494f4c5f4642a"
+        },
+        {
+          "seedIndex": 2037,
+          "identity": "a002fd4d2562064ae036de6dad612f16f13b458ddfba054e6ded9a4c64444655",
+          "prologueWindows": 5,
+          "historyTailDigest": "42c6c4a748244b9bb14abe1f5a1416dcc2081205552b11dd9c29a6fce15e4fcb"
+        },
+        {
+          "seedIndex": 2038,
+          "identity": "80aeca244838a41859e03488761803ac4c91eb0efcbfb10a8fa33fbb5e92b991",
+          "prologueWindows": 4,
+          "historyTailDigest": "2153cdbb7c03eba462a537c4a2654ac620b496859b2f9b1e6e7a495732d2a651"
+        },
+        {
+          "seedIndex": 2039,
+          "identity": "90e084517e71fc4798bb22de48f8a426562044b0157ddc26334cabd2a6078263",
+          "prologueWindows": 2,
+          "historyTailDigest": "e21f84c24acdeb68796815be724c2d464f6767aa804b2914cefc0bbab39a4345"
+        },
+        {
+          "seedIndex": 2040,
+          "identity": "ec14890848f6a2659a11119dbd5cab78c27132bb04548374f0b78f665f5b61b0",
+          "prologueWindows": 6,
+          "historyTailDigest": "9a9e77215d40481d949e5da03cd7ca0ebb49809d4c3fba679f2e3539b8015264"
+        },
+        {
+          "seedIndex": 2041,
+          "identity": "d134bad90faacb85ddb0435eb3deb80c23160b547fafd90bcf035f093daf2bc7",
+          "prologueWindows": 2,
+          "historyTailDigest": "b9527c0e7fc648dd1c6b7374bfad883ab874cdca6caaa16e422cbfe552d988e4"
+        }
+      ],
+      "split": [
+        {
+          "seedIndex": 2042,
+          "identity": "43af6752ea1f049f684bd84fbf1b410299080d24604879c95011256878775082",
+          "prologueWindows": 4,
+          "historyTailDigest": "37845999574b52a0c70817e93d70f44cc035652d114ff295c2ed5690734d4f5e"
+        },
+        {
+          "seedIndex": 2043,
+          "identity": "6dbf704bc6ff38f2e7da0ffae0e4378f7c29abd4d10d96f66e2918ceb192f42a",
+          "prologueWindows": 3,
+          "historyTailDigest": "55ec88bff81381361e06b04ad84aa9749224b274de96ae7f89feaffac526c185"
+        },
+        {
+          "seedIndex": 2044,
+          "identity": "2aec621eaa043d68e3ee9c90eedd1080a6f6e12bd818ae24355b7a3df404eabe",
+          "prologueWindows": 4,
+          "historyTailDigest": "18d490d56dbdf90ebf8fc13343d8e89f8a7bd619cd23182da2344b1259073478"
+        },
+        {
+          "seedIndex": 2045,
+          "identity": "e021760057ad12a363bad2a77c80cbcbcb9400461566b8b1a54c3298f53d6fb7",
+          "prologueWindows": 5,
+          "historyTailDigest": "c349734d3b685a54aa1e3acd247aaaff9f17bd2c5bcc58f34dbace706279627e"
+        },
+        {
+          "seedIndex": 2046,
+          "identity": "5bc84437ba90e4e80981a6c6e3ec1dc280eadffdda1d4f685eb484d87412f43e",
+          "prologueWindows": 5,
+          "historyTailDigest": "b0a7c7525ee1e2477dbcfbfa836601a77f4d68d6d2a4d0f485e33b1363b46aac"
+        },
+        {
+          "seedIndex": 2047,
+          "identity": "da42727e34ae486eb78b57848468575d994cd49eacd6d701f46c716cd99c2df9",
+          "prologueWindows": 4,
+          "historyTailDigest": "83f88e1d0a35b82314ac93234eae4376e2a69f31a1a51545e46f825285ec588d"
+        },
+        {
+          "seedIndex": 2048,
+          "identity": "e649a42f81f6324836e2c7052231d7dadfddbe4a2bc212843f606a2b9c196841",
+          "prologueWindows": 5,
+          "historyTailDigest": "30e6cc62c1e37319e3f16fe4c638d7e0419c88f374b53aec4d3cd655c07f33fc"
+        },
+        {
+          "seedIndex": 2049,
+          "identity": "0eab42a70d6c5e06a2c2ac3824d5f5cd4f4ea45ad95b3d39fbdb00642f4fe4e5",
+          "prologueWindows": 2,
+          "historyTailDigest": "7baf46f91c0755d738204ac41ef0f484b39bc56ac7d472f822ecad66e5d6ac23"
+        },
+        {
+          "seedIndex": 2050,
+          "identity": "aaba78942aff5fc484e807660c5625c3fdf80f3e7b9e037e951e60b11b466963",
+          "prologueWindows": 2,
+          "historyTailDigest": "e7252d1caabbcd18e44f71b17749b679e293c5522dbaa0caaa6610182e696b42"
+        },
+        {
+          "seedIndex": 2051,
+          "identity": "54eda5d9853aa1de8b2683b28f27410c640f7f54e4b0995bb26607bbe6b853fb",
+          "prologueWindows": 3,
+          "historyTailDigest": "585a3dff6515562ea8fa2a545ead66c0fd1da65c6086b2457f949e8df16cb365"
+        },
+        {
+          "seedIndex": 2052,
+          "identity": "bb8c77a5f5917a917b4dd3e5b62993b66bdb6ea5bb61408cf15eaad5c52e4cea",
+          "prologueWindows": 6,
+          "historyTailDigest": "9ffdb36700097fed47d497c6723e5d71bed3aab2175303b9ad7e8a0feaca3b19"
+        },
+        {
+          "seedIndex": 2053,
+          "identity": "36754f66e043d7cf09f8afd7f9772d7281b69845129948fdb43a240f8e393578",
+          "prologueWindows": 5,
+          "historyTailDigest": "073fb5491fb7500ce860cafd3d6e398dc4117cde4214369d0f7fedde23ce3f79"
+        },
+        {
+          "seedIndex": 2054,
+          "identity": "0e2d1169921275ce718cc185e79c1befa11f21aa57dafe4738c0af6c4f1e04d0",
+          "prologueWindows": 2,
+          "historyTailDigest": "c7d4a57ec12bc769939fc0c354d40a117a8def7a2b487d8ffb6cc4b760e3dfef"
+        },
+        {
+          "seedIndex": 2055,
+          "identity": "81974437b8b52de2e752ed17950bbc0f6e8cfc7da2734e50c44f0d5a0c0ead41",
+          "prologueWindows": 4,
+          "historyTailDigest": "f411a8664e6841464b799989515126c5cc455eae17d3256d02175346185b3c0f"
+        },
+        {
+          "seedIndex": 2056,
+          "identity": "180620b9d25f9649a0d7908a79eed45bed5df98da23234a68e1d293e6ee11258",
+          "prologueWindows": 3,
+          "historyTailDigest": "1ab6c9712ba9603eb63eb5926b4289d9b6d9bcaf9dd791869f75ac53643ac159"
+        },
+        {
+          "seedIndex": 2057,
+          "identity": "7b2a651406d6edb4ebeccb044358a54ca086bbe327b17f4209fb18fbd2084326",
+          "prologueWindows": 4,
+          "historyTailDigest": "ebc7e59d8c0ca2cd48b7a5daf241177a6a6ad2abf458a789cb27c6ad5638affe"
+        },
+        {
+          "seedIndex": 2058,
+          "identity": "666516396b58da51c7e3fc8dd7dff35849954b4466d60e42e7e9ebb422e1f9ef",
+          "prologueWindows": 4,
+          "historyTailDigest": "f5f8f81ccad438d87a7f544431907c0e9f319580de89fbc48684ca5b7bc2af07"
+        },
+        {
+          "seedIndex": 2059,
+          "identity": "3e564ddb621683118c12a5c54f082a9af5834c2bb6dc5b4aae2ac851f6c9a5f7",
+          "prologueWindows": 3,
+          "historyTailDigest": "c650e3627163cc233662145967577443b6052dea1c6301b40a7efa419e7ee36e"
+        },
+        {
+          "seedIndex": 2060,
+          "identity": "7ea1cc2dda9f71897c1f7ef1eeecf610b0a8a398fe31131e7239cc55e21a57fd",
+          "prologueWindows": 4,
+          "historyTailDigest": "cadc96dc16bb61b8f074f8a798bc96b31ad9939f8afba20f5e83875c7af17d82"
+        },
+        {
+          "seedIndex": 2061,
+          "identity": "1efafb8acae9fafbe55b558b96988e5f0ec95ccbc7150c457cfd000f87599756",
+          "prologueWindows": 6,
+          "historyTailDigest": "adbc6bcc03ed4e24ea80b37ad1924f788eaed2884d7a2d24f955517832744318"
+        },
+        {
+          "seedIndex": 2062,
+          "identity": "425b4dc5ce0a3bc17badb46192d069abfeeb7d04d343993f88ce471bc6d1ca7e",
+          "prologueWindows": 5,
+          "historyTailDigest": "cc3e12ffe36ff82eacaba167c410adfbde733a32d2e0c8d09c51b3e5b2797ada"
+        },
+        {
+          "seedIndex": 2063,
+          "identity": "ca8c1f2daa08e4d61c8a7953aaa75bff5c4ae1a17cd8e4ed254b9addb0169a5f",
+          "prologueWindows": 2,
+          "historyTailDigest": "5627f717de5fb611439f000d08b7778f7d74981ffbef6306193c3ae5b1706edf"
+        },
+        {
+          "seedIndex": 2064,
+          "identity": "5613da9d6a45e400dbdd724db8696c0f5b57ad4a65b6a9fa306df49dc5a5ad86",
+          "prologueWindows": 4,
+          "historyTailDigest": "bc6d4cfc966e0a9f5877c40b1dba51bc2fd0c2e694ef44d2b967db3eb16fa3aa"
+        },
+        {
+          "seedIndex": 2065,
+          "identity": "f1e48795fa6096944e7eeef30a42f8df6751b2ecc3e778f95206d8452b3ae1d1",
+          "prologueWindows": 6,
+          "historyTailDigest": "dd60eb1ab858f047e3933973573b735c4571dfef8e73b2ecef0f5096ab7c1341"
+        }
+      ],
+      "staged": [
+        {
+          "seedIndex": 2066,
+          "identity": "4f4647eedb99d48f31a60b09d1863ffd5f63202428282f445c7522c8cc9b1391",
+          "prologueWindows": 5,
+          "historyTailDigest": "19aa726c69a53d16985e7852e75f0796d0fad762d67c41742550d2b9717924bb"
+        },
+        {
+          "seedIndex": 2067,
+          "identity": "b17ba3afb16cd9b382d8f4a4f481c290e6b11d396f6aa8d2ebbf7ef986fc28fc",
+          "prologueWindows": 4,
+          "historyTailDigest": "5c9c890ffdfae06f8b4c7f777f32214fde5f460b7204cf4f3f6deed4114ad112"
+        },
+        {
+          "seedIndex": 2068,
+          "identity": "f63f3fdd086a25244071ab3ec273811a6f84007d02a6bc3c92bcff346e5c25d4",
+          "prologueWindows": 5,
+          "historyTailDigest": "28278cb229f745fd40dcf048de702b78fff231bfd74d5ef39f87ce5484e1b62b"
+        },
+        {
+          "seedIndex": 2069,
+          "identity": "03d6f4d7699b8b50a423d5cb11e07cb13d1d895308168a95bac0eb9e7a991c37",
+          "prologueWindows": 6,
+          "historyTailDigest": "b6713e729e194c584d3a57b1254a48c53ab3c688a7a91d2cf9a6e567673561d5"
+        },
+        {
+          "seedIndex": 2070,
+          "identity": "ace07adb91af248a5ba9d1c5ddf7157f6a6f31ddfbf838798b91b0d2310c2eb9",
+          "prologueWindows": 4,
+          "historyTailDigest": "9f948b8d7e604b0c7991050235364f748352d590478c6718a7ec04d5a3a5ee06"
+        },
+        {
+          "seedIndex": 2071,
+          "identity": "f90b67f65eb751959118bc1633d80ac946b0acdd2507c979a0086a6e96ebab96",
+          "prologueWindows": 3,
+          "historyTailDigest": "d475d8ddc9a6a6ca77ba5672dfbe1aec1d35c61162a907e7686383639d3f4d17"
+        },
+        {
+          "seedIndex": 2072,
+          "identity": "a85832e7cdca823e9ac1e9d1a16d174d02353a1c951321a2b938306c5c103702",
+          "prologueWindows": 6,
+          "historyTailDigest": "b83dbb49877aabc1459a36053bb5216ddd5787238b070973a429ffe4a1b51174"
+        },
+        {
+          "seedIndex": 2073,
+          "identity": "3813a3b17056e6ee8abcedd3afbe678501e238e74d60eb44cfcc78a0bf2d3ffd",
+          "prologueWindows": 3,
+          "historyTailDigest": "8257315744a725504a4f04da28d3c38dea2894361586944c016d92be5cec4296"
+        },
+        {
+          "seedIndex": 2074,
+          "identity": "d308e72552d01adc22a170f22dfc25297b7877fa46ec5a21b7d9ff5ca0cc9555",
+          "prologueWindows": 4,
+          "historyTailDigest": "33926dbc48cd7ff2e6647f0c2450dc73c8bb738c975f3d9a0a931f950c359d86"
+        },
+        {
+          "seedIndex": 2075,
+          "identity": "b8b0bdb2716adcbe3a23c1abadfd802608b75a94f0cf14ceb4e6a6d8bfcc2ab6",
+          "prologueWindows": 3,
+          "historyTailDigest": "88c908b637aa022e078ff8736a60f772a20de8e2435a57194adcc818a2070a4f"
+        },
+        {
+          "seedIndex": 2076,
+          "identity": "48576809a7b4d31789a1b8e079031b3d2451c0607956fb4d70fe30ffcfe0d4f2",
+          "prologueWindows": 5,
+          "historyTailDigest": "f377c340c3746ac6edb55a02e8a5deed6e16ede7d5a42d2ab5f38919e72159c3"
+        },
+        {
+          "seedIndex": 2077,
+          "identity": "221bf33c60a0e62830578c32cddb22ab67c639cdab3280530b6796a3d8e9f551",
+          "prologueWindows": 2,
+          "historyTailDigest": "6fdb40180532b12d638b0feacfa3bab02eb88b6f98844c114efe27e25ff78598"
+        },
+        {
+          "seedIndex": 2078,
+          "identity": "c5ca62ce43c26fa38f8e62b2a540cdcad801e880f5299573350bf8bb5082df57",
+          "prologueWindows": 4,
+          "historyTailDigest": "8421017631243cc1c927cdc9116c9806ac76b6a02c6529096d39f9d7a5db77a3"
+        },
+        {
+          "seedIndex": 2079,
+          "identity": "d445d050f19d38fc5a04e7e04a72d24dd88aded0344e46946525178d2a5251c1",
+          "prologueWindows": 3,
+          "historyTailDigest": "e1b362a3be3d3e3710669b0fb08c5bd6ccef6d5da95db0a503e0242384d5e513"
+        },
+        {
+          "seedIndex": 2080,
+          "identity": "08e15ae9fcb7eb51c59844540e60b1ee73721ad79060a622ca9eb0234d78e976",
+          "prologueWindows": 3,
+          "historyTailDigest": "fbd6f84c6a3290b2238b5af00b76666e537c6b0a4746252ea872841620946cb0"
+        },
+        {
+          "seedIndex": 2081,
+          "identity": "b814512c29d509f8ae47957331f19e3359f45826dfe9093773912014d85f9cde",
+          "prologueWindows": 2,
+          "historyTailDigest": "015b88e2d644899205ce92efe1c0e6fda7725bba9e63a41580494172d887866d"
+        },
+        {
+          "seedIndex": 2082,
+          "identity": "9e58acadda214b835a831434083796754711f09308d9ef9ae3baa32a7ac89e3d",
+          "prologueWindows": 2,
+          "historyTailDigest": "a14de03918a300a1ef948e2de343c6469748af5d15e7e7d76f768353d0019e7b"
+        },
+        {
+          "seedIndex": 2083,
+          "identity": "4da299aefeda84df984d0a16e888898ed5bf6908b158d30f35810323e726709d",
+          "prologueWindows": 2,
+          "historyTailDigest": "04eee7b6efda7867e39d585f4fefbe1bd039b9986c469758dcbc9571f283ba39"
+        },
+        {
+          "seedIndex": 2084,
+          "identity": "4d3bed9f9a967343a94d29f5cf809fca94a972c5db02ce2749bb1d87269b7e8d",
+          "prologueWindows": 4,
+          "historyTailDigest": "6ff25928971fda3054862c00dd5e64e6a53187389035320a3e5f9f1bd40bbfb1"
+        },
+        {
+          "seedIndex": 2085,
+          "identity": "815a1aad8f80f568af1ee090048d7d5c553d5cb29d43a5d7add60d911f8b1e68",
+          "prologueWindows": 3,
+          "historyTailDigest": "4f9010c6961b427fcd84f287ad722cd9ec41958114b0b069517e86528a031a73"
+        },
+        {
+          "seedIndex": 2086,
+          "identity": "0fdf5891349efc85ff8b56295cc50c5452b8ff0ee7348ed5e1ce8ddf350d1bb3",
+          "prologueWindows": 2,
+          "historyTailDigest": "bc483a042a58262b35a9e01efe075746a58daba26ad5da2128b6b7a787f61613"
+        },
+        {
+          "seedIndex": 2087,
+          "identity": "d9fc177916122276310d748923d16d1d52495163fbbc2fcc8757a30b3632491d",
+          "prologueWindows": 3,
+          "historyTailDigest": "efb5b9549499a6ccf91b57401bdb9ddcbcea20143ffdf40822fddd750ea458d9"
+        },
+        {
+          "seedIndex": 2088,
+          "identity": "9227563969545513f152d062afa9dec1d85a9212b67a240a3973592610eda14b",
+          "prologueWindows": 3,
+          "historyTailDigest": "c22024196fa070ca2958d6d2f62cb674b9d304e5bc36e8b3f8e3120a9f67c910"
+        },
+        {
+          "seedIndex": 2089,
+          "identity": "b7eec23229f7850481b1b844f73910533ee86442a76eff1ed0d4de4e6594a5f3",
+          "prologueWindows": 4,
+          "historyTailDigest": "cfe631d88a708c8841f6e5eb207db95e1d624993d01d7d5e2efc0c13bc5959a8"
+        }
+      ],
+      "value": [
+        {
+          "seedIndex": 2090,
+          "identity": "9a18a477fabd678bca806ceebcae4703a5ab2099675d36e3a12e5ab7c4117b17",
+          "prologueWindows": 6,
+          "historyTailDigest": "48e9b605d0f4884693298e4cc8df8f6e3ed2f49e40664463b97e17d10d952385"
+        },
+        {
+          "seedIndex": 2091,
+          "identity": "e393c98070c9415186fea8c451699e1eab3a4e1ef43b2cd8c6154f0e30e47ac2",
+          "prologueWindows": 5,
+          "historyTailDigest": "17dbf40570150f84831a907eaaa8324663322a6c7495d091f04a189bb607cb63"
+        },
+        {
+          "seedIndex": 2092,
+          "identity": "48f73126c6be048a24fcb20198f4b59cc4b18e19d178c940ac2e4e8e44e29029",
+          "prologueWindows": 4,
+          "historyTailDigest": "ad33293de0764197b6ea84193d96c2c2ea9ec792cada9b21adb4b135cfe9caec"
+        },
+        {
+          "seedIndex": 2093,
+          "identity": "2ad5f142518c6104a79fdaae6b8256b613c170822f5d5aa7c15e6845e4a193d8",
+          "prologueWindows": 6,
+          "historyTailDigest": "c1fd69e50f16e00e5397a994faa9c4b81c8dab7aa9230cd1a707a6eebf5fcad5"
+        },
+        {
+          "seedIndex": 2094,
+          "identity": "f40ed6ad095a3d6db5971984e0deec1f6db4f00e932c00019087d68814e84746",
+          "prologueWindows": 3,
+          "historyTailDigest": "cf4a90a5e3103f6f4645bc97cfb2472a239fbca8f484ebde74e116f59f7217ea"
+        },
+        {
+          "seedIndex": 2095,
+          "identity": "50be5ae430d918c0c097d19275f7da22795a231296ac8fa265c40d5ae3ab4809",
+          "prologueWindows": 5,
+          "historyTailDigest": "907f7657b4dea9564df3ed439c1534d37b1fa5897711cbd0bb3722a353ef7d8c"
+        },
+        {
+          "seedIndex": 2096,
+          "identity": "770843dd815af8f8d3983fe25a5294b60c729c127b12dd03e23be327024e4cc8",
+          "prologueWindows": 5,
+          "historyTailDigest": "d592565db7d39e3a264ebfb1aaed68bf70e5623d42b80b25850155140515b331"
+        },
+        {
+          "seedIndex": 2097,
+          "identity": "1a432500d0ab82ab83ba5f83d759c63229e7d2d11085afa996326d4d415da3f5",
+          "prologueWindows": 3,
+          "historyTailDigest": "22db4c6922c099ee682c92e37c07867cdab0b3a527aaba2c9c7bee17b39d1932"
+        },
+        {
+          "seedIndex": 2098,
+          "identity": "07cefcf108db0424f074dee4125974e43d431614e5a970dac9e4da48c07e6821",
+          "prologueWindows": 3,
+          "historyTailDigest": "cf63ed4299d04cfb91e16f5fadf06d47756d2b8feeecf542e7673b411f0e973c"
+        },
+        {
+          "seedIndex": 2099,
+          "identity": "b185991eb6b489d4033310cb5afd5684b60839ac0d2c985cf6fc26538151c8a5",
+          "prologueWindows": 2,
+          "historyTailDigest": "fcfc496d96cdb3259c9a560c2c328e68a6cb7b25d3ffd34ae6f3b7e3b84af5ff"
+        },
+        {
+          "seedIndex": 2100,
+          "identity": "3044998e545aaf9847f14689f7b67ead705c0a43dafdf9ef0978965f2c60fc8b",
+          "prologueWindows": 5,
+          "historyTailDigest": "f0d72438bc873403e7be27d4b0e42c1406cad7cb46ba3f181a49068ea70a8933"
+        },
+        {
+          "seedIndex": 2101,
+          "identity": "11048705876e4f9f862a79c72104f2e672a64d8ce7ca93fbcf9c573b8e824557",
+          "prologueWindows": 2,
+          "historyTailDigest": "9c35cbc42872cf854ab55ab85b1a2bf26e30c140423bef7c94735e2101fb8231"
+        },
+        {
+          "seedIndex": 2102,
+          "identity": "904bbd7ca8ef1991bd681aa7bea7e12e842f0f9cac41205f68ba3754d2e669ed",
+          "prologueWindows": 3,
+          "historyTailDigest": "f17db695d661699f458c4a60cf273dc6034fe4591f440f96e710560a0ddd188a"
+        },
+        {
+          "seedIndex": 2103,
+          "identity": "709ce20ea7a97f629a62e5365891dfa0422ea8435aa500d4a993056b36dcc5e6",
+          "prologueWindows": 2,
+          "historyTailDigest": "a6655e527684d99c05c504fea921bcd00c909bb032a432cf342d9efbf470e00a"
+        },
+        {
+          "seedIndex": 2104,
+          "identity": "39201e78080475f5b279b9d4174d1c07cf56668d519e097aee7473ffa08c3289",
+          "prologueWindows": 6,
+          "historyTailDigest": "bed0fa10cb08330efc8d2b5ef8578876dba7a2300474292614d1c0f54b8afdd2"
+        },
+        {
+          "seedIndex": 2105,
+          "identity": "84f5c7ab456aabea0f0d88b47ec172550b17d8df2076ad4642b65f3ecaaa3ed7",
+          "prologueWindows": 3,
+          "historyTailDigest": "8aa5cc30199a463e74be4cebe106071fb856c4acf88e0c7c0e65e639c1c6109d"
+        },
+        {
+          "seedIndex": 2106,
+          "identity": "297658eaa74105009eb890da38194e4524146c36418eedcd1a5ecb222d013845",
+          "prologueWindows": 6,
+          "historyTailDigest": "6e49d52b67ba471a42666cf7f82343128a5411f7c178175a65fcf88f54dace6f"
+        },
+        {
+          "seedIndex": 2107,
+          "identity": "c63075e340d00bf63f1909848693f91f8ea00b1b2823c43eaeadde3508a95272",
+          "prologueWindows": 4,
+          "historyTailDigest": "f8fdf2da7002ab47f3c408b7f9fa477266473a8aa9f7b4e3fdabf4deb926ddd2"
+        },
+        {
+          "seedIndex": 2108,
+          "identity": "149d5e13145d2caa34ef5e5dc77103c788958c1938e60dfe3f75424c7fe985d2",
+          "prologueWindows": 2,
+          "historyTailDigest": "3721419a4b3022851de5d7d878d4560bcb0eee0f10365df1518cdcfc9168106d"
+        },
+        {
+          "seedIndex": 2109,
+          "identity": "6f187ff451c6a8904a564039f0bc69cd95bfa2b99a7c1e025a6a73ee1a5aff0f",
+          "prologueWindows": 4,
+          "historyTailDigest": "10a1afd97d352f0b4679befc7438882e5042584c546bf156b7a87c003386ba83"
+        },
+        {
+          "seedIndex": 2110,
+          "identity": "26388cdd5d816f1cdf22d866723b8a334affd3281b523718d8dc74683dc2812b",
+          "prologueWindows": 3,
+          "historyTailDigest": "45e0a0c96ce8763d0452918334651f44d535a5177f24b8e920a4d55c7994d50e"
+        },
+        {
+          "seedIndex": 2111,
+          "identity": "63ac9cef155a83bf391371900de70a06070ec414bfc2b46cad990dd5eebcb5ee",
+          "prologueWindows": 3,
+          "historyTailDigest": "89647a3418d9ce485039ea65dbf918f7529a14df66a78f70095ef3fb89b9a040"
+        },
+        {
+          "seedIndex": 2112,
+          "identity": "ed14f5a9d86de7b51dc1763c6c14d431e9a8679fdddded2de0a4ef1d74d9958b",
+          "prologueWindows": 3,
+          "historyTailDigest": "12d95047fc75d6ee2b168728f70e91f32725dcc52862dee3a71a0c19469ad4e1"
+        },
+        {
+          "seedIndex": 2113,
+          "identity": "d01018266fb1027521e9740a09c498ff171796a72d7b6b450b3364e6c0b6a089",
+          "prologueWindows": 3,
+          "historyTailDigest": "0b01428a2705eb8b512f804a291accb5f38fd3fad5033bb9dedd3f7b64c5c4a9"
+        }
+      ],
+      "distilled": [
+        {
+          "seedIndex": 2114,
+          "identity": "ec45f8bcae8bdf4d43008c2027b01d03773e27ce517472696989741211ec59fc",
+          "prologueWindows": 6,
+          "historyTailDigest": "cf49397778e52aaab4a5a65e185e664ecf33afeb102f04e50092ab86975cc27b"
+        },
+        {
+          "seedIndex": 2115,
+          "identity": "202c4764bd149e945ce723f401b2f805a8e4093212e454e782788f71758b73e5",
+          "prologueWindows": 2,
+          "historyTailDigest": "9cf600d9f6ac7012e8b6961dfddb46ab9459c1f76ac3037d6a6dfd53bc53edab"
+        },
+        {
+          "seedIndex": 2116,
+          "identity": "e7a1f10fb45751e79f3874472c01bdf5b265a83ef556940fa77e66fc6872c4f7",
+          "prologueWindows": 5,
+          "historyTailDigest": "a8f863e1b1b7971e81eadeca8165d288190173481223e056b9d87ac740567bdb"
+        },
+        {
+          "seedIndex": 2117,
+          "identity": "8640044468390a00838a40cec8e3bc03bc28e97f24b86af2e9ce3c3da9b36a72",
+          "prologueWindows": 4,
+          "historyTailDigest": "9bd92b4fdc847327c9a1d518e3d6a3bb08a66f73f551e445f3b1020efe9b02c7"
+        },
+        {
+          "seedIndex": 2118,
+          "identity": "c4a747b0e403bcbdc3a4869966e7af9e34844e99f8a041c97faf8d625aa98b1d",
+          "prologueWindows": 4,
+          "historyTailDigest": "f9a78e2f82aaf716d23928bf45a787fa07037fb0ac1f76743a62dcc5a1f77d26"
+        },
+        {
+          "seedIndex": 2119,
+          "identity": "3539f1f5f08303f1ce230bce7435d4ae8686054b7e4534d045c037f330ec5259",
+          "prologueWindows": 5,
+          "historyTailDigest": "cdc4dc25fb534e9374143124dcd561784362cff9eb9b3b7778f0e8df42fb24a5"
+        },
+        {
+          "seedIndex": 2120,
+          "identity": "6554072ab600e5d9c92e5e31c8dbe9c16fdbd24943030dae75cc3936c27d6436",
+          "prologueWindows": 2,
+          "historyTailDigest": "e0e942cdc95504b28bd657ccdec88f0dc8e1a7d1a56dfeed8a86c3faa996e69f"
+        },
+        {
+          "seedIndex": 2121,
+          "identity": "7ce41a526239a453c18db3486705364d42a09d672c52b50927a2f3a985421808",
+          "prologueWindows": 4,
+          "historyTailDigest": "eabda02d3f60db7d7e31d244a009a758b8c3e04ba8deccfab7efad8bd1be86f7"
+        },
+        {
+          "seedIndex": 2122,
+          "identity": "36ef2280385f4f0c7aa493ed2a64e728bd8499cc37982bd09e881435c8439f90",
+          "prologueWindows": 2,
+          "historyTailDigest": "1a414212acf1d8e1ba2c16883f910b0d6602d60760aad9c02a74d6592b1967a9"
+        },
+        {
+          "seedIndex": 2123,
+          "identity": "f00e1aca036f209846a0a5c13d3a66636e39065ba0bd77b74420e9a483d24cdb",
+          "prologueWindows": 6,
+          "historyTailDigest": "df4851d44a4d19be73bbdeda3a698fce74e2e83e4afd6d86ceb02494609cd411"
+        },
+        {
+          "seedIndex": 2124,
+          "identity": "71c2de4cafba2615afa50f5e7c2e9161f373931e4edbaef9a651cacea8305739",
+          "prologueWindows": 3,
+          "historyTailDigest": "5ba40dd9c07eebc1a884e5b594bc3274532b79f45ac1cd647d569388eb35395b"
+        },
+        {
+          "seedIndex": 2125,
+          "identity": "74570d8f39f47c80a616d706c9766ea5698575b6fcaffee50c7d9c9a002bf824",
+          "prologueWindows": 6,
+          "historyTailDigest": "0ad4bd4d8e7f52c9f1ab791b603429f243fd8201424afc78c04dc45c65e5ca67"
+        },
+        {
+          "seedIndex": 2126,
+          "identity": "b9d10bb43a4e26cec19e393c65c772ae790986de24028133b24917ba5e4dd4c4",
+          "prologueWindows": 3,
+          "historyTailDigest": "64612e546dcfa725a93ce3be88012d3dc4e9e9d5428471269893c86c71596cdd"
+        },
+        {
+          "seedIndex": 2127,
+          "identity": "f5620cd20cbfa15d7cd45c63adb87cf2381a1b69f91a726f92580c79eba550ae",
+          "prologueWindows": 5,
+          "historyTailDigest": "d8f360714ef8e1e02cdc20d5449a2aaf6d7880d58dfb2bf27d752199524d3840"
+        },
+        {
+          "seedIndex": 2128,
+          "identity": "7e79628a0dc0e58a2f1778130a2cb9fed72eeb1f119fe77227c4f0f2514916f2",
+          "prologueWindows": 2,
+          "historyTailDigest": "ef38acd4c8764d0710c3204438c2e9b4dfc711237852bd3a079285378a1f526b"
+        },
+        {
+          "seedIndex": 2129,
+          "identity": "106f9fe398ea616ce09e0f88003bf62b9ef93c016bba652e634a0d9bfd00461b",
+          "prologueWindows": 6,
+          "historyTailDigest": "ea7cb6855533e33bea7b669a66003aa237fcb0ac454deac08a02ca5a1de1ef4e"
+        },
+        {
+          "seedIndex": 2130,
+          "identity": "8bb427b31862cd8e4ba14fb2566b67836b4fed3e7a4d88443531d46ee3f68e45",
+          "prologueWindows": 3,
+          "historyTailDigest": "b5d0cabd26f8256fbfe7f70dfb55f35a6c54471dbc91ce985b672e3d9cb9427c"
+        },
+        {
+          "seedIndex": 2131,
+          "identity": "30ead75eb9710cef0644ae76a5584979ca20cfec36d617edcfa91e52ebf0c2b2",
+          "prologueWindows": 4,
+          "historyTailDigest": "7661a99d3568dde4c3f540ab16f0afe37135354b555b6a3b584b99ebb0f46fb1"
+        },
+        {
+          "seedIndex": 2132,
+          "identity": "ea40122a1a694c21e8d70e4cdbc3d35511d4b7b2865ce6a26bd367afe18e6b4a",
+          "prologueWindows": 4,
+          "historyTailDigest": "2ca66d01c0c512a63be9920f2afd6ce760c95e8cd0476784fe2ba2c866c425cf"
+        },
+        {
+          "seedIndex": 2133,
+          "identity": "75b6e94f69b07d8125878654bde3090b42c849714fd6276fa7adf5f74de19c42",
+          "prologueWindows": 2,
+          "historyTailDigest": "6479f333c14d60ca10f4d6b8c87934ef83b216794b3c5c994e907d2c409a5c98"
+        },
+        {
+          "seedIndex": 2134,
+          "identity": "9443e0664f0ee8896ece3c889845374b20649b87d80d9a324c7fe7c59203e5ee",
+          "prologueWindows": 2,
+          "historyTailDigest": "5c7fb18f409b1ca16a71fd1a619dba3f138927d80d826df73bf402201c13b858"
+        },
+        {
+          "seedIndex": 2135,
+          "identity": "2e079f66cf293847decbea0ec4da85832f7f438cfb0b0f95d8947614f6c0793f",
+          "prologueWindows": 2,
+          "historyTailDigest": "772befbd792270633c15e049f6124713e4e598855d56f90928ecee7352e269bd"
+        },
+        {
+          "seedIndex": 2136,
+          "identity": "0a3d204bfbbb70d9f914ad947e73e77b5e582ca0e03651da5cbd7c30b7f40737",
+          "prologueWindows": 4,
+          "historyTailDigest": "52469d5f9149c375963b38ff5c2af444d3c57dcc50a11ceb592b995f67160b18"
+        },
+        {
+          "seedIndex": 2137,
+          "identity": "cf76d0fa02755dd6593e0c6ae75550836b8878933a36e295b38733c0fafce4ed",
+          "prologueWindows": 4,
+          "historyTailDigest": "8996db5b8ec991626a12e84c0c512ee483854cbd850cbff6010b647dbb4a2b30"
+        }
+      ]
+    }
+  }
+}
