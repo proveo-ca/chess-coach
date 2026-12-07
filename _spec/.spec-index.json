@@ -2,6 +2,36 @@
   "version": 1,
   "specs": [
     {
+      "spec": "_spec/apps/starchess/architecture/ml-adjutant.puml",
+      "covers": [
+        "packages/starchess-ml/**",
+        "packages/contracts/src/plan.ts",
+        "packages/runtime/src/ladder/candidate-row.ts",
+        "packages/runtime/src/ladder/plan-key.ts",
+        "packages/starchess-arena/src/players/ml.ts",
+        "packages/starchess-arena/src/run/runMatch.ts",
+        "packages/starchess-arena/src/cli/main.ts",
+        "apps/starchess/src/ml/opponent.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/ml/sessionHistory.ts",
+        "apps/starchess/src/app/MatchStoreContext.tsx",
+        "apps/starchess/src/app/matchReducer.ts",
+        "apps/starchess/src/components/features/NewGamePanel.tsx",
+        "apps/starchess/src/screens/SingleScreen.tsx",
+        "apps/starchess/src/screens/ReviewScreen.tsx",
+        "apps/starchess/src/types/newGame.ts",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/src/store/matchSessionStore.ts",
+        "apps/starchess/src/store/matchHistoryStore.ts",
+        "apps/starchess/src/utils/matchTitle.ts",
+        "apps/starchess/vite.config.ts",
+        "apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts",
+        "apps/e2e/tests/starchess/starchess-review-turns.spec.ts",
+        "_work/ml-architecture-pilot/series/search-distillation.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-stockfish-gate.puml",
       "covers": [
         "_work/ml-architecture-pilot/series/panel.ts",

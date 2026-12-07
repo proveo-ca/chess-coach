@@ -1,15 +1,17 @@
 // SPEC: _spec/ml-architecture-pilot.puml
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { FEATURES, FEATURE_VERSION, STATE_FEATURES, encodeFeatures, enumerateCandidates } from "../../packages/policy/src/index";
+import { FEATURES, FEATURE_VERSION, STATE_FEATURES, enumerateCandidates } from "../../packages/policy/src/index";
 import { harvestBcWindows, type BcWindow } from "../../packages/runtime/src/ladder/bc-campaign";
 import { injectedCandidateRow } from "../../packages/runtime/src/ladder/candidate-row";
 import { planKey } from "../../packages/runtime/src/ladder/plan-key";
+import { encodeRankingInput, HIDDEN, rankerForward, type ModelKind, type RankingInput } from "../../packages/starchess-ml/src/ranker";
+export { encodeRankingInput } from "../../packages/starchess-ml/src/ranker";
 
 export const rankerTrainingSettings = Object.freeze({
   epochs: 8,
   learningRate: 0.05,
-  hidden: 32,
+  hidden: HIDDEN,
   initSeed: 91671,
   shuffleSeed: 75797,
 });
@@ -24,13 +26,7 @@ const settings = {
   bootstrapIterations: 2000,
 };
 const ACTION_FEATURES = FEATURES - STATE_FEATURES;
-const HIDDEN = settings.hidden;
 
-type Sparse = { columns: number[]; values: number[] };
-type RankingInput = {
-  state: Sparse;
-  actions: Sparse[];
-};
 type RankingWindow = RankingInput & {
   seed: number;
   keys: string[];
@@ -44,26 +40,6 @@ function random(seed: number) {
     seed ^= seed >>> 17;
     seed ^= seed << 5;
     return (seed >>> 0) / 0x1_0000_0000;
-  };
-}
-
-function sparse(values: Float64Array): Sparse {
-  const columns: number[] = [];
-  const active: number[] = [];
-  for (let i = 0; i < values.length; i++) {
-    const value = values[i]!;
-    if (value === 0) continue;
-    columns.push(i);
-    active.push(value);
-  }
-  return { columns, values: active };
-}
-
-export function encodeRankingInput(observationJson: string, rows: readonly string[]): RankingInput {
-  const batch = encodeFeatures(observationJson, rows);
-  return {
-    state: sparse(batch.values.subarray(0, STATE_FEATURES)),
-    actions: rows.map((_, row) => sparse(batch.values.subarray(row * FEATURES + STATE_FEATURES, (row + 1) * FEATURES))),
   };
 }
 
@@ -93,23 +69,13 @@ function weights(inputs: number, rng: () => number, limit: number): Float64Array
   return Float64Array.from({ length: inputs * HIDDEN }, () => (2 * rng() - 1) * limit);
 }
 
-function accumulate(target: Float64Array, input: Sparse, vector: Float64Array, start: number, scale: number): void {
+function accumulate(target: Float64Array, input: RankingInput["state"], vector: Float64Array, start: number, scale: number): void {
   for (let i = 0; i < input.columns.length; i++) {
     const offset = input.columns[i]! * HIDDEN;
     const value = input.values[i]! * scale;
     for (let k = 0; k < HIDDEN; k++) target[offset + k]! += value * vector[start + k]!;
   }
 }
-
-function project(target: Float64Array, start: number, input: Sparse, matrix: Float64Array): void {
-  for (let i = 0; i < input.columns.length; i++) {
-    const offset = input.columns[i]! * HIDDEN;
-    const value = input.values[i]!;
-    for (let k = 0; k < HIDDEN; k++) target[start + k]! += value * matrix[offset + k]!;
-  }
-}
-
-type ModelKind = "legacy-mlp" | "split-encoders" | "action-only";
 
 export class Ranker {
   readonly stateWeights: Float64Array;
@@ -126,25 +92,7 @@ export class Ranker {
   }
 
   forward(window: RankingInput) {
-    const legacy = this.kind === "legacy-mlp";
-    const state = new Float64Array(HIDDEN);
-    if (this.kind !== "action-only") project(state, 0, window.state, this.stateWeights);
-    if (!legacy) state.forEach((value, k) => { state[k] = Math.tanh(value); });
-    const context = this.output.map((value, k) => legacy ? value : value + state[k]!);
-    const rows = new Float64Array(window.actions.length * HIDDEN);
-    const logits = window.actions.map((action, row) => {
-      const start = row * HIDDEN;
-      rows.set(this.bias, start);
-      if (legacy) for (let k = 0; k < HIDDEN; k++) rows[start + k]! += state[k]!;
-      project(rows, start, action, this.actionWeights);
-      let score = 0;
-      for (let k = 0; k < HIDDEN; k++) {
-        rows[start + k] = Math.max(0, rows[start + k]!);
-        score += rows[start + k]! * context[k]!;
-      }
-      return score;
-    });
-    return { state, context, rows, logits };
+    return rankerForward(this.kind, this, window);
   }
 
   train(window: RankingInput & { teacher: number }): number {

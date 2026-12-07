@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-arena/arena.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 /**
  * Arena player contracts — the shapes the runner drives.
  *
@@ -6,8 +7,6 @@
  * turn's spawn). The runner threads the arena-owned mineral bank and the
  * known-vs-seen accumulator through `SideContext` (`storedFor` mirrors the
  * app host; `kvs` mirrors the strategic host's `StrategicAdjutantContext`).
- *
- * // SPEC: _spec/packages/starchess-arena/arena.puml
  */
 
 import type { AttackerMemory, CCIntel, RunnerMemory, Rng } from "@chess-coach/starchess-core";
@@ -25,6 +24,8 @@ export type SideContext = {
   storedFor: number;
   /** Arena-owned mineral bank (spendMinerals debits the owning side). */
   bank: { w: number; b: number };
+  planningParent?: { snapshot: ScFenSnapshot; bank: Readonly<{ w: number; b: number }> };
+  observationJson?: string;
   /** Known-vs-seen intel about the *opponent* accumulated so far. */
   kvs: KnownVsSeen;
   /** CC search state — the host threads the previous CCIntel and last Hoverbike probe. */
@@ -55,6 +56,7 @@ export type ScriptPlan = {
 /** One script player (sync or async; the runner awaits). */
 export type ScriptPlayer = {
   readonly name: string;
+  readonly recipientObservation?: true;
   play(snap: ScFenSnapshot, ctx: SideContext): ScriptPlan | Promise<ScriptPlan>;
 };
 

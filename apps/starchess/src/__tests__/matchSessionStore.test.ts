@@ -121,4 +121,19 @@ describe("the resume blob remembers the opponent script", () => {
     expect(loaded).not.toBeNull();
     expect(loaded?.opponent).toBeUndefined();
   });
+
+  it("restores the opened ML window and the in-progress mineral debit", () => {
+    const state = createInitialMatchState();
+    state.turnStartChecksApplied = true;
+    state.planningMineralSpend.w = 3;
+    saveMatchSession(matchSessionFromState(state, "eclipse", {
+      id: "sc-ml",
+      startedAt: "2026-01-01T00:00:00.000Z",
+      opponent: "ml",
+    }));
+    expect(loadMatchSession()).toMatchObject({
+      opponent: "ml",
+      planningWindow: { turnStartChecksApplied: true, planningMineralSpend: { w: 3, b: 0 } },
+    });
+  });
 });

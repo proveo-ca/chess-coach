@@ -31,6 +31,7 @@ export {
 export type { SideContext, ScriptPlan, ScriptPlayer, Players } from "./players/types";
 export { naiveScript, NAIVE_SCRIPT_NAME } from "./players/naive";
 export { strategicScript, STRATEGIC_SCRIPT_NAME } from "./players/strategic";
+export { mlScript, ML_SCRIPT_NAME } from "./players/ml";
 
 export type {
   EngineFeed,

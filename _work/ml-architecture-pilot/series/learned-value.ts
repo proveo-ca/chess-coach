@@ -8,20 +8,15 @@ import { strategicDriver } from "../../../packages/runtime/src/ladder/strategic-
 import { drawStream } from "../../../packages/runtime/src/rng";
 import {
   beginScTurn,
-  CC_MAX_LIVES,
-  MAX_GAME_TURNS,
-  MAX_STORED_MATERIAL,
-  placementToMap,
   scOutcome,
-  UNIT_COST,
   type ScFenSnapshot,
   type StarChessColor,
 } from "../../../packages/starchess-core/src/engine/index";
-import { replyScenarios, resolvePlans, select, value, type SearchEvaluator } from "../search";
+import { replyScenarios, resolvePlans, select, value } from "../search";
 import { snapshotContext, trainingOpenings, type PanelOpening } from "./panel";
+import { createValueEvaluator, dot, valueFeatures as features, VALUE_FEATURES as FEATURES, VALUE_LIMITS } from "../../../packages/starchess-ml/src/value";
 
 type Side = StarChessColor;
-type Bank = Record<Side, number>;
 type Sample = { features: number[]; heuristic: number; turn: number; side: Side };
 type LabeledSample = Sample & { target: number };
 export type ValueTrainingGame = {
@@ -33,11 +28,6 @@ export type ValueTrainingGame = {
 };
 
 const SIDES = ["w", "b"] as const;
-const FEATURES = [
-  "intercept", "cc-lives", "minerals", "gas", "materiel",
-  "runner-count", "runner-progress", "knight-count", "rook-count", "queen-count",
-  "cc-pressure", "endgame-cc-lives", "endgame-materiel",
-] as const;
 const SETTINGS = {
   version: "starchess.outcome-ridge.v1",
   selfPlayOpenings: 6,
@@ -46,54 +36,8 @@ const SETTINGS = {
   terminalScale: 100,
   discountPerWindow: 0.985,
   ridge: 0.25,
-  correctionWeight: 0.35,
-  maxCorrection: 20,
-  maxNonterminalValue: 99,
+  ...VALUE_LIMITS,
 } as const;
-
-const opposite = (side: Side): Side => side === "w" ? "b" : "w";
-const bounded = (value: number, maximum: number): number => Math.max(-maximum, Math.min(maximum, value));
-
-function squareDistance(left: string, right: string): number {
-  return Math.max(Math.abs(left.charCodeAt(0) - right.charCodeAt(0)), Math.abs(Number(left[1]) - Number(right[1])));
-}
-
-function features(snapshot: ScFenSnapshot, bank: Bank, side: Side): number[] {
-  const opponent = opposite(side);
-  const board = placementToMap(snapshot.placement);
-  const centers: Partial<Record<Side, string>> = {};
-  for (const [at, piece] of board) {
-    if (piece.type === "k") centers[piece.color] = at;
-  }
-  let materiel = 0;
-  let runners = 0;
-  let runnerProgress = 0;
-  let knights = 0;
-  let rooks = 0;
-  let queens = 0;
-  let pressure = 0;
-  for (const [at, piece] of board) {
-    if (piece.type === "k") continue;
-    const sign = piece.color === side ? 1 : -1;
-    materiel += sign * UNIT_COST[piece.type];
-    if (piece.type === "p") {
-      runners += sign;
-      runnerProgress += sign * (piece.color === "w" ? Number(at[1]) - 1 : 8 - Number(at[1]));
-    }
-    if (piece.type === "n") knights += sign;
-    if (piece.type === "r") rooks += sign;
-    if (piece.type === "q") queens += sign;
-    const target = centers[opposite(piece.color)];
-    if (target) pressure += sign * UNIT_COST[piece.type] * (1 - squareDistance(at, target) / 7);
-  }
-  const ccLives = (snapshot.ccLives[side] - snapshot.ccLives[opponent]) / CC_MAX_LIVES;
-  const phase = snapshot.turn / MAX_GAME_TURNS;
-  return [
-    1, ccLives, (bank[side] - bank[opponent]) / MAX_STORED_MATERIAL, (snapshot.gas[side] - snapshot.gas[opponent]) / 3,
-    materiel / 20, runners / 6, runnerProgress / 24, knights / 4, rooks / 4, queens / 3,
-    pressure / 16, phase * ccLives, phase * materiel / 20,
-  ];
-}
 
 function projectedSample(snapshot: ScFenSnapshot, context: LadderSnapshotContext, plan: GamePlans[Side]): Sample | undefined {
   const { side } = context;
@@ -221,10 +165,6 @@ function ridgeCoefficients(games: readonly ValueTrainingGame[]): number[] {
   return coefficient;
 }
 
-function dot(left: readonly number[], right: readonly number[]): number {
-  return left.reduce((sum, value, index) => sum + value * right[index]!, 0);
-}
-
 function errorMetrics(games: readonly ValueTrainingGame[], coefficients: ReadonlyMap<string, readonly number[]>) {
   const weights = weightsFor(games);
   let baseline = 0;
@@ -270,10 +210,7 @@ export function fitLearnedValue(games: readonly ValueTrainingGame[]) {
   const digest = createHash("sha256");
   for (const game of games) digest.update(JSON.stringify([game.opening.identity, game.searchSeats, game.winner, game.samples]));
   const dataSha256 = digest.digest("hex");
-  const evaluate: SearchEvaluator = (snapshot, bank, side, heuristic) => {
-    const delta = SETTINGS.correctionWeight * dot(coefficients, features(snapshot, bank, side));
-    return bounded(heuristic + bounded(delta, SETTINGS.maxCorrection), SETTINGS.maxNonterminalValue);
-  };
+  const evaluate = createValueEvaluator(coefficients);
   const leaveOneOpeningOut = new Map(openings.map(identity =>
     [identity, ridgeCoefficients(usable.filter(game => game.opening.identity !== identity))]));
   return {

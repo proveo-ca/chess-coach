@@ -73,6 +73,8 @@ export type StarChessScreenProps = {
   boardVariant?: BoardSkin;
   pieceSet?: PieceSet;
   autoQueueOpponent?: (snap: ScFenSnapshot) => AutoQueueOpponentResult;
+  opponentPlan?: "ml" | "strategic";
+  opponentReady?: boolean;
   onExitToMenu?: () => void;
   matchTitle?: string;
   bannerTitle?: string;
@@ -763,6 +765,8 @@ export const BaseScreen: Component<StarChessScreenProps> = (props) => {
           <MatchBoardHost.BoardHost
             class={styles.boardHost}
             data-testid="starchess-play-layout"
+            data-opponent-plan={props.opponentPlan}
+            data-opponent-ready={props.opponentReady}
             ref={(el) => {
               boardHost = el;
             }}

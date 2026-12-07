@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/replay-import.puml, _spec/_plans/game-export-localstorage.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md
+// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/replay-import.puml, _spec/_plans/game-export-localstorage.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml
 /**
  * Match history list + DualNav replay — `/review` and `/review/:id`.
  * List chrome mirrors Coach Review: Playing as + date (no First move, no title).
@@ -7,6 +7,7 @@
  * async loading/error/unreachable states; ?game= / ?scfens= deep-links.
  */
 import { A, useNavigate, useParams } from "@solidjs/router";
+import { parseScFen } from "@chess-coach/starchess-core";
 import {
   For,
   Show,
@@ -20,6 +21,7 @@ import {
 } from "solid-js";
 
 import { AchievementsModal } from "~/components/features/AchievementsModal";
+import { achievementOpponent } from "~/achievements/opponentTier";
 import { MatchHistoryFilters } from "@chess-coach/ui-web/atoms/MatchHistoryFilters";
 import { StarChessMobileBanner as MobileBanner } from "@chess-coach/ui-web/atoms/StarChessMobileBanner";
 import { StarChessMobileSubBanner as MobileSubBanner } from "@chess-coach/ui-web/atoms/StarChessMobileSubBanner";
@@ -39,6 +41,7 @@ import {
 import type { StarChessGameRecord } from "~/types/review";
 import { clampPlayerName } from "~/utils/playerName";
 import {
+  adjutantKindLabel,
   formatMatchLabel,
   formatMatchResultTitle,
   formatScriptLabel,
@@ -84,6 +87,23 @@ const formatDate = (iso: string): string => {
 const resultLabel = (r: StarChessGameRecord["result"]): string =>
   r.charAt(0).toUpperCase() + r.slice(1);
 
+const turnCountLabel = (turns: number): string => `${turns} ${turns === 1 ? "turn" : "turns"}`;
+
+const strategicFallbackLabel = (game: StarChessGameRecord): string | undefined => {
+  const fallbackTurns = game.opponentPlanCounts?.strategic ?? 0;
+  return fallbackTurns > 0 ? `Strategic fallback on ${turnCountLabel(fallbackTurns)}` : undefined;
+};
+
+const savedTurnCountLabel = (game: StarChessGameRecord): string | undefined => {
+  const final = game.scfens.at(-1);
+  if (!final) return;
+  try {
+    return turnCountLabel(parseScFen(final, { repairGas: true }).turn);
+  } catch {
+    return;
+  }
+};
+
 const MatchList: Component<{
   games: StarChessGameRecord[];
   activeId?: string;
@@ -113,7 +133,9 @@ const MatchList: Component<{
               <span class={styles.result} data-result={g.result}>
                 {resultLabel(g.result)}
               </span>
-              <span class={styles.date}>{formatDate(g.endedAt)}</span>
+              <span class={styles.date}>
+                {[formatDate(g.endedAt), savedTurnCountLabel(g)].filter(Boolean).join(" · ")}
+              </span>
             </div>
             <div
               class={`${styles.meta} ${styles.metaClamp}`}
@@ -125,7 +147,7 @@ const MatchList: Component<{
             >
               <Show
                 when={g.arenaPlayers}
-                fallback={`You (${g.playerColor === "w" ? "Blue" : "Red"}) · Adjutant · ${g.map.charAt(0).toUpperCase() + g.map.slice(1)}`}
+                fallback={`You (${g.playerColor === "w" ? "Blue" : "Red"}) · ${g.opponent ? adjutantKindLabel(g.opponent) : "Adjutant"} · ${g.map.charAt(0).toUpperCase() + g.map.slice(1)}`}
               >
                 {(players) =>
                   `${formatScriptLabel(players().w)} (Blue) vs ${formatScriptLabel(players().b)} (Red) · ${g.map.charAt(0).toUpperCase() + g.map.slice(1)}`
@@ -134,6 +156,9 @@ const MatchList: Component<{
             </div>
             <Show when={g.playerName}>
               <div class={styles.name}>{clampPlayerName(g.playerName)}</div>
+            </Show>
+            <Show when={strategicFallbackLabel(g)}>
+              {(label) => <div class={styles.meta}>{label()}</div>}
             </Show>
           </A>
         )}
@@ -506,10 +531,11 @@ const reviewAchievements = (record: StarChessGameRecord) => {
   const other = player === "w" ? "b" : "w";
   const winner =
     record.result === "win" ? player : record.result === "loss" ? other : null;
+  const opponent = achievementOpponent(record);
   // Only a live game has a human side; an arena import is script vs script.
   return {
     winner,
-    opponent: !record.arenaPlayers && record.opponent ? { [player]: record.opponent } : undefined,
+    opponent: !record.arenaPlayers && opponent ? { [player]: opponent } : undefined,
   };
 };
 
@@ -544,8 +570,10 @@ const ReviewDetail: Component<{ record: StarChessGameRecord }> = (props) => {
   };
 
   const isArena = !!props.record.arenaPlayers;
+  const final = pack.settledSnapshots.at(-1);
   const matchTitle = {
-    resultLine: formatMatchResultTitle(props.record),
+    resultLine: [formatMatchResultTitle(props.record), final && turnCountLabel(final.turn), strategicFallbackLabel(props.record)]
+      .filter(Boolean).join(" · "),
     result: props.record.result,
     matchup: formatMatchLabel(props.record),
   };
@@ -558,7 +586,7 @@ const ReviewDetail: Component<{ record: StarChessGameRecord }> = (props) => {
         reviewLabel={
           isArena
             ? `${resultLabel(props.record.result)} · ${formatScriptLabel(props.record.arenaPlayers!.w)} (Blue) vs ${formatScriptLabel(props.record.arenaPlayers!.b)} (Red)`
-            : `${resultLabel(props.record.result)} · You ${props.record.playerColor === "w" ? "(Blue)" : "(Red)"}`
+            : `${resultLabel(props.record.result)} · You ${props.record.playerColor === "w" ? "(Blue)" : "(Red)"}${props.record.opponent ? ` vs ${adjutantKindLabel(props.record.opponent)}` : ""}`
         }
         variant={props.record.map}
         playerColor={props.record.playerColor}

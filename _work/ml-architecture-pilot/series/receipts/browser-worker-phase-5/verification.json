@@ -1,0 +1,29 @@
+{
+  "phase": 5,
+  "runtime": "browser module worker",
+  "modelId": "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13",
+  "qualifiedSource": "../stockfish-gate-z74KtQ/predeclaration.json",
+  "checks": {
+    "modelParity": { "decisionFixtures": 64, "passed": true },
+    "mlUnitTests": { "passed": 6 },
+    "arenaUnitTests": { "passed": 37 },
+    "appUnitTests": { "passed": 810 },
+    "browserTests": {
+      "runner": "Playwright with disposable contexts on host CDP port 9222",
+      "passed": 3,
+      "specs": [
+        "apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts",
+        "apps/e2e/tests/starchess/starchess-review-turns.spec.ts"
+      ]
+    },
+    "arenaCli": { "pairing": "strategic:ml", "status": "finished", "turns": 20 },
+    "static": ["strict TypeScript", "PlantUML", "production build", "bundle boundary", "dependency boundary", "CSS layout"]
+  },
+  "phase4ReviewImport": {
+    "hostCdpPort": 9222,
+    "records": 48,
+    "distinctBoardTimelines": 48,
+    "byPlayerColor": { "w": 24, "b": 24 },
+    "finalTurnRange": [13, 45]
+  }
+}

@@ -1,0 +1,105 @@
+@startuml starchess-ml-adjutant
+' purpose: deploy the qualified StarChess ML opponent in the browser and arena.
+' covers: packages/starchess-ml/**
+' covers: packages/contracts/src/plan.ts
+' covers: packages/runtime/src/ladder/candidate-row.ts
+' covers: packages/runtime/src/ladder/plan-key.ts
+' covers: packages/starchess-arena/src/players/ml.ts
+' covers: packages/starchess-arena/src/run/runMatch.ts
+' covers: packages/starchess-arena/src/cli/main.ts
+' covers: apps/starchess/src/ml/opponent.ts
+' covers: apps/starchess/src/ml/opponent.worker.ts
+' covers: apps/starchess/src/ml/sessionHistory.ts
+' covers: apps/starchess/src/app/MatchStoreContext.tsx
+' covers: apps/starchess/src/app/matchReducer.ts
+' covers: apps/starchess/src/components/features/NewGamePanel.tsx
+' covers: apps/starchess/src/screens/SingleScreen.tsx
+' covers: apps/starchess/src/screens/ReviewScreen.tsx
+' covers: apps/starchess/src/types/newGame.ts
+' covers: apps/starchess/src/types/mlOpponent.ts
+' covers: apps/starchess/src/store/matchSessionStore.ts
+' covers: apps/starchess/src/store/matchHistoryStore.ts
+' covers: apps/starchess/src/utils/matchTitle.ts
+' covers: apps/starchess/vite.config.ts
+' covers: apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts
+' covers: apps/e2e/tests/starchess/starchess-review-turns.spec.ts
+' covers: _work/ml-architecture-pilot/series/search-distillation.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+
+title StarChess · Phase 5 local ML Adjutant
+
+component "NewGamePanel.tsx\nML opponent selection" as SETUP <<app>>
+component "SingleScreen.tsx / MatchStoreContext.tsx\nTurn open and submission" as MATCH <<app>>
+component "opponent.worker.ts\nLocal module worker" as WORKER <<async>>
+component "packages/starchess-ml\nRecipient view, policy, reply search, and value" as INFERENCE <<app>>
+database "Frozen Float64 parameters\nPhase 4 model dec318…" as WEIGHTS <<db>>
+component "starchess-arena / players/ml.ts\nHeadless ScriptPlayer" as ARENA <<app>>
+component "starchess-core\nStrategic fallback and action admission" as CORE <<app>>
+database "StarChess match session and history\nPacked causal history for ML sessions" as HISTORY <<db>>
+component "ReviewScreen.tsx\nSaved match list" as REVIEW <<app>>
+
+SETUP ARROW_MAIN MATCH : start an ML match
+MATCH ARROW_QUEUE WORKER : plan from the turn-open parent
+WORKER ARROW_MAIN INFERENCE : rank and search the legal plans
+INFERENCE ARROW_MAIN WEIGHTS : load frozen policy and value
+WORKER ARROW_QUEUE MATCH : request ID and opponent actions
+ARENA ARROW_MAIN INFERENCE : plan from its sealed turn parent
+MATCH ARROW_MAIN CORE : admit opponent actions and resolve
+ARENA ARROW_MAIN CORE : admit the whole plan
+MATCH ARROW_OPTIONAL CORE : use Strategic when ML is unavailable
+ARENA ARROW_OPTIONAL CORE : use Strategic when ML is unavailable
+MATCH ARROW_MAIN HISTORY : persist the match and causal history
+HISTORY ARROW_MAIN MATCH : restore the ML session
+HISTORY ARROW_MAIN REVIEW : display recorded result and total turns
+
+note right of WORKER
+  Capture the canonical snapshot and mineral
+  ledger before either side queues actions.
+  The worker evaluates that fixed parent
+  with the opponent's observation and beliefs.
+end note
+
+note bottom of WORKER
+  The local worker runs Float64 inference on CPU.
+  The WebLLM runtime decision is open.
+end note
+
+note left of MATCH
+  Tie each response to its request identifier
+  and the active planning parent.
+  Discard obsolete or mismatched responses
+  before revalidating and admitting actions.
+end note
+
+note right of MATCH
+  Indicate the latest planning source in play.
+  Persist both planning totals and the last
+  planned turn number with the ML session.
+end note
+
+note bottom of CORE
+  Revalidate the opponent's queued actions and
+  mineral debit before committing them together.
+  Strategic supplies a legal fallback at early
+  submission or when the response is missing.
+end note
+
+note right of CORE
+  Evaluate ML match outcomes with scOutcome.
+  Apply the ladder's turn-45 endpoint.
+end note
+
+note bottom of HISTORY
+  Store the packed causal history with the
+  live ML session. Restore the recipient
+  observation and tactical beliefs by replaying
+  that history after a refresh.
+end note
+
+note right of REVIEW
+  Display the numerical turn encoded in the
+  terminal SCFEN. Turn-opening chip plies share
+  an index until simultaneous settlement
+  advances the turn.
+end note
+@enduml

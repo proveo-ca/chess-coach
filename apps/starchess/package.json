@@ -35,6 +35,7 @@
   "dependencies": {
     "@chess-coach/client-platform": "workspace:*",
     "@chess-coach/starchess-core": "workspace:*",
+    "@chess-coach/starchess-ml": "workspace:*",
     "@chess-coach/ui-web": "workspace:*",
     "@solidjs/router": "^0.16.1",
     "chess.js": "^1.4.0",

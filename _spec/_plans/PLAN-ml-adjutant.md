@@ -159,16 +159,37 @@ CC lives and material margin, with 45-turn episodes.
 **Done when** the ML evaluator beats the Stockfish feed on the ladder at equal wall-clock, and
 `nodeStockfishFeed` plus the server's UCI driver can be deleted from the arena path.
 
-## Phase 5 — The player (`ml/player/`)
+## Phase 5 — The player (`packages/starchess-ml/`)
 
-`mlScript(): ScriptPlayer` — rank candidates by the evaluator, commit through `applyCandidate`, fall
-back to `strategicAdjutant` when no model is loaded. App side: `AdjutantKind` gains `"ml"`, the New
-Game modal gains a third row, and `SingleScreen` threads the same cross-ply memories it already
-threads (they are the model's belief input, not just the script's).
+**Status** · Local-worker implementation verified. WebLLM runtime selection awaits the Executor's decision. [Architecture](../apps/starchess/architecture/ml-adjutant.puml)
 
-**Browser budget.** Inference must fit the live turn (10s cap at income tier 1, but sub-second for
-feel) inside the PWA — model size, WebGPU availability and a worker path are the constraints, and
-`apps/chess`'s `EnginePool` scheduler is the precedent for keeping heavy work off the main thread.
+Phase 5 completion requires a third playable opponent that runs the qualified trained weights through WebLLM. The Executor will then play a personal 100-game trial.
+
+The current browser implementation runs the Float64 numeric ranker and leaf evaluator on CPU in a local module worker. The installed `@mlc-ai/web-llm` package lists LLM, embedding, and VLM model types. WebGPU shader arithmetic supports `f32` and optional `f16`. A WebLLM implementation of this planner needs a custom numeric path and a decision-parity check for any change in precision.
+
+Use the qualified policy and value coefficients to build a versioned Float64 artifact. Share the inference functions across the Phase 4 planner, the arena `mlScript()` player, and the StarChess module worker. Verify the artifact against the policy, value, and model digests from the passing run. [Phase 4 receipt](../../_work/ml-architecture-pilot/series/receipts/stockfish-gate-z74KtQ/predeclaration.json)
+
+Add `ml` to the New Game opponent selector and preserve it in live sessions and completed records. Capture the turn-open parent, recipient observation, and cross-ply beliefs before planning. Plan on a worker for each live ML match. Bind replies to the request and turn. At submission, admit the opponent plan through StarChess legality and debit its confirmed deploy cost. Use Strategic when the current ML plan is unavailable, expired, or rejected. Track Strategic fallback turns and show the last turn's planning source.
+
+Persist the packed causal history, both planning counts, and the last planned turn number for ML sessions. Reconstruct the recipient view and beliefs when play resumes. Apply the ladder's turn-45 `scOutcome` endpoint to ML matches. Display each saved game's terminal SCFEN turn in Review. Turn-opening chip plies share an existing turn index.
+
+| Verification | Acceptance criterion |
+|---|---|
+| Frozen inference | Model digests match Phase 4 and fixed positions select the same queues in both colors |
+| Simultaneous planning | Preserve the human queue and admit the opponent queue and mineral debit together |
+| Worker lifecycle | Resolve early submission, stale replies, model errors, and timeouts with Strategic fallback |
+| Browser play | Select ML in New Game and observe a worker-planned turn under the live clock |
+| Match persistence | Resume the ML opponent with its causal history and show the terminal SCFEN turn in Review |
+| Static checks | Build StarChess and validate the package boundaries, TypeScript, and PlantUML |
+| WebLLM | Play the third opponent option using the qualified weights through WebLLM |
+
+### Local-worker verification
+
+The extracted model matched 64 fixed-position planning decisions. The arena CLI finished an ML versus Strategic game in 20 turns. All 810 StarChess app, 37 arena, and 6 ML tests passed. Strict TypeScript and the StarChess production build, bundle, dependency, and CSS layout checks passed.
+
+Three Playwright cases in disposable host CDP contexts verified worker planning, packed history and planning counts after resume, the turn-45 result in Review, and turn counts for a replay containing a chip ply. [Verification receipt](../../_work/ml-architecture-pilot/series/receipts/browser-worker-phase-5/verification.json)
+
+The 48 Phase 4 Review imports had unique timelines. The host browser stored 24 games for each color with terminal turns ranging from 13 to 45. Every visible row showed its turn label. [Phase 4 Review export](../../_work/ml-architecture-pilot/series/receipts/stockfish-gate-z74KtQ/games.review.json)
 
 ---
 

@@ -157,6 +157,9 @@ importers:
       '@chess-coach/starchess-core':
         specifier: workspace:*
         version: link:../../packages/starchess-core
+      '@chess-coach/starchess-ml':
+        specifier: workspace:*
+        version: link:../../packages/starchess-ml
       '@chess-coach/ui-web':
         specifier: workspace:*
         version: link:../../packages/ui/web
@@ -282,6 +285,9 @@ importers:
       '@chess-coach/starchess-core':
         specifier: workspace:*
         version: link:../starchess-core
+      '@chess-coach/starchess-ml':
+        specifier: workspace:*
+        version: link:../starchess-ml
     devDependencies:
       '@types/node':
         specifier: ^22.15.0
@@ -311,6 +317,21 @@ importers:
       vitest:
         specifier: ^4.1.5
         version: 4.1.10(@types/node@26.6.6)(@vitest/coverage-v8@4.1.10)(jsdom@28.1.0)(vite@7.3.6(@types/node@26.6.6)(terser@5.49.2)(tsx@4.23.12)(yaml@2.9.0))
+
+  packages/starchess-ml:
+    dependencies:
+      '@chess-coach/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@chess-coach/policy':
+        specifier: workspace:*
+        version: link:../policy
+      '@chess-coach/starchess-core':
+        specifier: workspace:*
+        version: link:../starchess-core
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
 
   packages/ui/web:
     dependencies:

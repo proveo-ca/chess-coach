@@ -55,7 +55,6 @@ export const LEVEL_FOR_ADJUTANT: Record<AdjutantTier, AchievementLevel> = {
 
 const TIERS = new Set<string>(Object.keys(LEVEL_FOR_ADJUTANT));
 
-/** Shipped scripts are naive | strategic. ML, RLHF, and RLCD are later tiers. */
 export const tierForOpponent = (opponent: string | undefined): AdjutantTier | null =>
   opponent != null && TIERS.has(opponent) ? (opponent as AdjutantTier) : null;
 

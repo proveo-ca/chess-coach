@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/deployment.puml
+// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 import { URL, fileURLToPath } from "node:url";
 
 import { defineConfig } from "vite";
@@ -64,15 +64,17 @@ export default defineConfig({
   ],
   resolve: {
     dedupe: ["solid-js", "chess.js"],
-    alias: {
-      "~": fileURLToPath(new URL("./src", import.meta.url)),
-      "@chess-coach/starchess-core": fileURLToPath(
-        new URL("../../packages/starchess-core/src/index.ts", import.meta.url),
-      ),
-      "@chess-coach/client-platform": fileURLToPath(
-        new URL("../../packages/client-platform/src/index.ts", import.meta.url),
-      ),
-    },
+    alias: [
+      { find: "~", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+      {
+        find: /^@chess-coach\/starchess-core$/,
+        replacement: fileURLToPath(new URL("../../packages/starchess-core/src/index.ts", import.meta.url)),
+      },
+      {
+        find: "@chess-coach/client-platform",
+        replacement: fileURLToPath(new URL("../../packages/client-platform/src/index.ts", import.meta.url)),
+      },
+    ],
   },
   server: {
     port: 5175,

@@ -3,19 +3,15 @@ import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { openGame, settleGame, type GamePlans } from "../../../packages/contracts/src/game-session";
 import { FEATURE_VERSION } from "../../../packages/policy/src/index";
-import { injectedCandidateRow as candidateRow } from "../../../packages/runtime/src/ladder/candidate-row";
-import { planKey } from "../../../packages/runtime/src/ladder/plan-key";
 import { deriveLadderStream } from "../../../packages/runtime/src/ladder/rng";
 import { drawStream } from "../../../packages/runtime/src/rng";
-import type { StarChessColor } from "../../../packages/starchess-core/src/engine/index";
+import { createPolicyProposer, encodePolicyPlans, PROPOSAL_COUNT, SEARCH_SLOTS } from "../../../packages/starchess-ml/src/policy";
 import { encodeRankingInput, epochOrders, Ranker, rankerTrainingSettings, verifyGradient } from "../ranker";
 import {
   replyScenarios,
   scorePlan,
   select,
   strategicShortlist,
-  type Plan,
-  type SearchEvaluator,
   type SearchProposer,
 } from "../search";
 import { prepareLearnedValue } from "./learned-value";
@@ -27,19 +23,12 @@ const SETTINGS = {
   trainingCount: 18,
   windowsPerGame: 16,
   sampleEvery: 2,
-  proposalCount: 12,
-  searchSlots: 4,
+  proposalCount: PROPOSAL_COUNT,
+  searchSlots: SEARCH_SLOTS,
 } as const;
 
 type ModelInput = ReturnType<typeof encodeRankingInput>;
 type Sample = ModelInput & { teacher: number };
-
-function encodePlans(plans: readonly Plan[], side: StarChessColor) {
-  return plans.flatMap((plan, index) => {
-    const candidate = candidateRow(plan, side);
-    return candidate ? [{ ...candidate, plan, index }] : [];
-  });
-}
 
 function harvest() {
   const openings = trainingOpenings().slice(0, SETTINGS.trainingCount);
@@ -79,7 +68,7 @@ function harvest() {
           counts.unsupported++;
           continue;
         }
-        const rows = encodePlans(pool, side).flatMap(row => {
+        const rows = encodePolicyPlans(pool, side).flatMap(row => {
           const score = scorePlan(row.plan, side, scenarios);
           return score === null ? [] : [{ ...row, score }];
         });
@@ -139,38 +128,28 @@ export function prepareDistilledPolicy() {
   }
   const policyId = digest.digest("hex");
   const live = { calls: 0, changedOrder: 0, repeatedTrainingObservations: 0, unscorableRows: 0 };
+  const proposeFromWeights = createPolicyProposer(model, (unscorableRows, changedOrder) => {
+    live.unscorableRows += unscorableRows;
+    if (changedOrder) live.changedOrder++;
+  });
 
-  const propose: SearchProposer = (_snapshot, context, incumbent, strategic) => {
+  const propose: SearchProposer = (snapshot, context, incumbent, strategic) => {
     live.calls++;
     const observation = context.observationJson;
     assert(observation);
     if (data.observations.has(observation)) live.repeatedTrainingObservations++;
-    const first = incumbent[0];
-    if (!first) return incumbent;
-    const pool = strategic(SETTINGS.proposalCount);
-    const rows = encodePlans(pool, context.side);
-    live.unscorableRows += pool.length - rows.length;
-    if (rows.length === 0) return incumbent;
-    const { logits } = model.forward(encodeRankingInput(observation, rows.map(row => row.row)));
-    assert(logits.every(Number.isFinite));
-    const ranked = rows.map((row, index) => ({ ...row, score: logits[index]! }))
-      .sort((left, right) => right.score - left.score || left.index - right.index);
-    const candidates = [first];
-    const chosen = new Set([planKey(first)]);
-    for (const plan of [...ranked.map(row => row.plan), ...incumbent]) {
-      const key = planKey(plan);
-      if (chosen.has(key)) continue;
-      candidates.push(plan);
-      chosen.add(key);
-      if (candidates.length === SETTINGS.searchSlots) break;
-    }
-    if (candidates.map(planKey).join("\n") !== incumbent.map(planKey).join("\n")) live.changedOrder++;
-    return candidates;
+    return proposeFromWeights(snapshot, context, incumbent, strategic);
   };
 
   return {
     propose,
     policyId,
+    policyWeights: {
+      stateWeights: model.stateWeights,
+      actionWeights: model.actionWeights,
+      output: model.output,
+      bias: model.bias,
+    },
     evidence: {
       settings: SETTINGS,
       trainingSettings: rankerTrainingSettings,
@@ -190,8 +169,8 @@ export function prepareDistilledPolicy() {
   };
 }
 
-export async function prepareDistilled(): Promise<{ propose: SearchProposer; evaluate: SearchEvaluator; modelId: string; evidence: object }> {
-  const { propose, policyId, evidence } = prepareDistilledPolicy();
+export async function prepareDistilled() {
+  const { propose, policyId, policyWeights, evidence } = prepareDistilledPolicy();
   const value = await prepareLearnedValue();
   const modelId = createHash("sha256").update(JSON.stringify([policyId, value.modelId])).digest("hex");
   const { settings, trainingSettings, objective, featureVersion, policyId: identity, live, ...training } = evidence;
@@ -199,6 +178,8 @@ export async function prepareDistilled(): Promise<{ propose: SearchProposer; eva
     propose,
     evaluate: value.evaluate,
     modelId,
+    policyWeights,
+    valueCoefficients: value.evidence.coefficients,
     evidence: {
       settings,
       trainingSettings,

@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/_plans/forfeit-as-loss.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md
+// SPEC: _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/_plans/forfeit-as-loss.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml
 /**
  * Single-player match — `/starchess/single?map=&team=` (+ optional `scfen=`).
  * Adjutant script always plays the opposite of `team` (White or Black).
@@ -40,6 +40,7 @@ import {
   achievementBubbles,
 } from "~/achievements/achievementLive";
 import { foldPlyFromResolve } from "~/achievements/analysis";
+import { achievementOpponent } from "~/achievements/opponentTier";
 import { createMatchStore } from "~/app/MatchStoreContext";
 import { AchievementBubblesProvider } from "~/presentation/board/achievementBubbles";
 import { MatchStoreProvider, useMatchStore } from "~/ports/matchStore";
@@ -47,6 +48,8 @@ import { createMatchStateFromScfen } from "~/app/matchReducer";
 import { BaseScreen } from "~/app/BaseScreen.tsx";
 import { MatchResultModal } from "~/components/features/MatchResultModal";
 import { NewAchievementsModal } from "~/components/features/NewAchievementsModal";
+import { createMlOpponent } from "~/ml/opponent";
+import { restoreMlSessionHistory } from "~/ml/sessionHistory";
 import { noteAchievementUnlocks, unlockedLevel } from "~/store/achievementStore";
 import { LiveMatchShell } from "~/screens/LiveMatchShell";
 import { STAR_STARTING_SCFEN } from "~/app/seeds";
@@ -65,6 +68,8 @@ import {
 import { playerName } from "~/store/settingsStore";
 import type { BoardVariant } from "~/types/board";
 import type { AchievementBubble } from "~/types/achievements";
+import type { MatchPlanningWindow } from "~/types/match";
+import type { OpponentPlanCounts, SavedMlSessionHistory } from "~/types/mlOpponent";
 import type { StarChessMatchResult } from "~/types/review";
 import { isAdjutantKind, type AdjutantKind } from "~/types/newGame";
 import { liveAdjutantMatchTitle } from "~/utils/matchTitle";
@@ -89,6 +94,10 @@ type MatchBootstrap = {
   scfen: string;
   storedW: number;
   storedB: number;
+  planningWindow?: MatchPlanningWindow;
+  opponentPlanCounts?: OpponentPlanCounts;
+  opponentPlanTurn?: number;
+  mlHistory?: SavedMlSessionHistory;
 };
 
 /** Resolve opening SCFEN + ids once per LiveMatchSession mount. */
@@ -105,6 +114,7 @@ const bootstrapMatch = (
       scfen: STAR_STARTING_SCFEN,
       storedW: 3,
       storedB: 3,
+      ...(opponent === "ml" ? { opponentPlanCounts: { ml: 0, strategic: 0 } } : {}),
     };
   }
 
@@ -128,6 +138,10 @@ const bootstrapMatch = (
     scfen: queryScfen ?? resume?.scfen ?? STAR_STARTING_SCFEN,
     storedW: resume?.economies.w.stored ?? 3,
     storedB: resume?.economies.b.stored ?? 3,
+    planningWindow: resume?.planningWindow,
+    opponentPlanCounts: resume ? resume.opponentPlanCounts : opponent === "ml" ? { ml: 0, strategic: 0 } : undefined,
+    opponentPlanTurn: resume?.opponentPlanTurn,
+    mlHistory: resume?.mlHistory,
   };
 };
 
@@ -137,6 +151,7 @@ const MatchInner: Component<{
   opponent: AdjutantKind;
   matchId: string;
   startedAt: string;
+  mlOpponent?: ReturnType<typeof createMlOpponent>;
   onExitToMenu: () => void;
   onMatchFinished: (id: string, result: StarChessMatchResult, earned: readonly AchievementBubble[]) => void;
 }> = (props) => {
@@ -201,6 +216,8 @@ const MatchInner: Component<{
     void shell.liveSnapshot;
     void shell.economies;
     void shell.playerColor;
+    void shell.opponentPlanCounts;
+    void shell.opponentPlanTurn;
     if (shell.phase === "gameOver") return;
     saveMatchSession(
       matchSessionFromState(untrack(store.state), props.boardVariant, {
@@ -242,7 +259,7 @@ const MatchInner: Component<{
     });
     if (!record || !result) return;
     historySaved = true;
-    const earned = finalizeAchievementLive(result, props.opponent);
+    const earned = finalizeAchievementLive(result, achievementOpponent(record));
     addMatchRecord(record);
     clearMatchSession();
     props.onMatchFinished(props.matchId, result, earned);
@@ -261,7 +278,9 @@ const MatchInner: Component<{
         turnChrome="sidebar"
         matchTitle={liveAdjutantMatchTitle(props.opponent)}
         onExitToMenu={props.onExitToMenu}
-        autoQueueOpponent={(snap) => {
+        opponentPlan={props.mlOpponent?.lastSource()}
+        opponentReady={props.mlOpponent?.ready()}
+        autoQueueOpponent={props.opponent === "ml" ? undefined : (snap) => {
           const color = opponentColor();
           const storedFor = (c: StarChessColor) => store.shell().economies[c].stored;
           if (props.opponent !== "strategic") return adjutant(snap, { color, storedFor });
@@ -292,7 +311,8 @@ const LiveMatchSession: Component<{
   const boot = bootstrapMatch(props.map, props.team, props.opponent, {
     rematch: props.epoch > 0,
   });
-  const seeded = createMatchStateFromScfen(boot.scfen, boot.storedW);
+  const seeded = createMatchStateFromScfen(boot.scfen, boot.storedW, props.opponent === "ml");
+  const restoredHistory = props.opponent === "ml" ? restoreMlSessionHistory(boot.mlHistory) : undefined;
   // Prefer SCFEN `B:` when present; else session / opening seed.
   const economies = {
     w: {
@@ -308,15 +328,24 @@ const LiveMatchSession: Component<{
     ...seeded.liveSnapshot,
     stored: { w: economies.w.stored, b: economies.b.stored },
   };
+  const mlOpponent = props.opponent === "ml" ? createMlOpponent({
+    matchId: boot.matchId,
+    side: props.team === "w" ? "b" : "w",
+  }) : undefined;
   const store = createMatchStore({
     turnBonuses: true,
+    planningOpponent: mlOpponent,
     initial: {
       ...seeded,
       viewer: props.team,
       playerColor: props.team,
       liveSnapshot,
       settledSnapshots: [liveSnapshot, ...seeded.settledSnapshots.slice(1)],
+      ...restoredHistory,
       economies,
+      ...boot.planningWindow,
+      opponentPlanCounts: boot.opponentPlanCounts,
+      opponentPlanTurn: boot.opponentPlanTurn,
     },
   });
 
@@ -328,6 +357,7 @@ const LiveMatchSession: Component<{
         opponent={props.opponent}
         matchId={boot.matchId}
         startedAt={boot.startedAt}
+        mlOpponent={mlOpponent}
         onExitToMenu={props.onExitToMenu}
         onMatchFinished={props.onMatchFinished}
       />
