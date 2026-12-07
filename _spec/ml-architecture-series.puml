@@ -5,6 +5,8 @@
 ' covers: _work/ml-architecture-pilot/series/compare.ts
 ' covers: _work/ml-architecture-pilot/series/staged-plans.ts
 ' covers: _work/ml-architecture-pilot/series/staged-plans.test.ts
+' covers: _work/ml-architecture-pilot/series/learned-value.ts
+' covers: _work/ml-architecture-pilot/series/search-distillation.ts
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 
 title StarChess · Architecture strength comparisons
@@ -51,6 +53,12 @@ note bottom of STAGED
   Ranking uses a projected parent. Final plans
   pass snapshot-tier authority admission.
   The rated run recorded zero such vetoes.
+end note
+
+note bottom of DISTILL
+  Fit preference labels from projected search.
+  Fit the value residual from game results.
+  The standalone value arm is an ablation.
 end note
 
 note bottom of POST

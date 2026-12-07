@@ -6,17 +6,20 @@ import { harvestBcWindows, type BcWindow } from "../../packages/runtime/src/ladd
 import { injectedCandidateRow } from "../../packages/runtime/src/ladder/candidate-row";
 import { planKey } from "../../packages/runtime/src/ladder/plan-key";
 
+export const rankerTrainingSettings = Object.freeze({
+  epochs: 8,
+  learningRate: 0.05,
+  hidden: 32,
+  initSeed: 91671,
+  shuffleSeed: 75797,
+});
 const settings = {
   trainSeeds: Array.from({ length: 12 }, (_, index) => 500 + index),
   heldOutSeeds: Array.from({ length: 8 }, (_, index) => 600 + index),
   robustnessSeeds: Array.from({ length: 10 }, (_, index) => 610 + index),
   windowsPerGame: 10,
   robustnessWindowsPerGame: 16,
-  epochs: 8,
-  learningRate: 0.05,
-  hidden: 32,
-  initSeed: 91671,
-  shuffleSeed: 75797,
+  ...rankerTrainingSettings,
   bootstrapSeed: 2161,
   bootstrapIterations: 2000,
 };
@@ -24,13 +27,15 @@ const ACTION_FEATURES = FEATURES - STATE_FEATURES;
 const HIDDEN = settings.hidden;
 
 type Sparse = { columns: number[]; values: number[] };
-type RankingWindow = {
+type RankingInput = {
+  state: Sparse;
+  actions: Sparse[];
+};
+type RankingWindow = RankingInput & {
   seed: number;
   keys: string[];
   teacher: number;
   teacherInjected: boolean;
-  state: Sparse;
-  actions: Sparse[];
 };
 
 function random(seed: number) {
@@ -54,6 +59,14 @@ function sparse(values: Float64Array): Sparse {
   return { columns, values: active };
 }
 
+export function encodeRankingInput(observationJson: string, rows: readonly string[]): RankingInput {
+  const batch = encodeFeatures(observationJson, rows);
+  return {
+    state: sparse(batch.values.subarray(0, STATE_FEATURES)),
+    actions: rows.map((_, row) => sparse(batch.values.subarray(row * FEATURES + STATE_FEATURES, (row + 1) * FEATURES))),
+  };
+}
+
 function buildWindow(window: BcWindow): RankingWindow {
   const enumerated = enumerateCandidates(window.observationJson).candidates;
   const keys = enumerated.map(candidate => planKey(candidate.actions));
@@ -67,15 +80,12 @@ function buildWindow(window: BcWindow): RankingWindow {
     rows.push(injected.row);
   }
   if (new Set(keys).size !== keys.length) throw new Error("Duplicate candidate keys");
-  const batch = encodeFeatures(window.observationJson, rows);
-  const actions = rows.map((_, row) => sparse(batch.values.subarray(row * FEATURES + STATE_FEATURES, (row + 1) * FEATURES)));
   return {
+    ...encodeRankingInput(window.observationJson, rows),
     seed: window.seedIndex,
     keys,
     teacher,
     teacherInjected: teacher >= enumerated.length,
-    state: sparse(batch.values.subarray(0, STATE_FEATURES)),
-    actions,
   };
 }
 
@@ -101,7 +111,7 @@ function project(target: Float64Array, start: number, input: Sparse, matrix: Flo
 
 type ModelKind = "legacy-mlp" | "split-encoders" | "action-only";
 
-class Ranker {
+export class Ranker {
   readonly stateWeights: Float64Array;
   readonly actionWeights: Float64Array;
   readonly output = new Float64Array(HIDDEN);
@@ -115,7 +125,7 @@ class Ranker {
     this.actionWeights = weights(ACTION_FEATURES, rng, legacy ? legacyLimit : Math.sqrt(6 / (ACTION_FEATURES + HIDDEN)));
   }
 
-  forward(window: RankingWindow) {
+  forward(window: RankingInput) {
     const legacy = this.kind === "legacy-mlp";
     const state = new Float64Array(HIDDEN);
     if (this.kind !== "action-only") project(state, 0, window.state, this.stateWeights);
@@ -137,7 +147,7 @@ class Ranker {
     return { state, context, rows, logits };
   }
 
-  train(window: RankingWindow): number {
+  train(window: RankingInput & { teacher: number }): number {
     const { state, context, rows, logits } = this.forward(window);
     const peak = Math.max(...logits);
     const probabilities = logits.map(value => Math.exp(value - peak));
@@ -172,7 +182,7 @@ class Ranker {
   }
 }
 
-function verifyGradient(kind: ModelKind, window: RankingWindow): number {
+export function verifyGradient(kind: ModelKind, window: RankingInput & { teacher: number }): number {
   const model = new Ranker(kind);
   model.train(window);
   model.train(window);
@@ -279,7 +289,7 @@ function uniqueObservations(windows: readonly BcWindow[], excluded: ReadonlySet<
   });
 }
 
-function epochOrders(size: number): number[][] {
+export function epochOrders(size: number): number[][] {
   const rng = random(settings.shuffleSeed);
   return Array.from({ length: settings.epochs }, () => {
     const indices = Array.from({ length: size }, (_, index) => index);
@@ -291,79 +301,81 @@ function epochOrders(size: number): number[][] {
   });
 }
 
-const started = performance.now();
-const trainCorpus = await harvestBcWindows({ seeds: settings.trainSeeds, units: 1, maxWindows: settings.windowsPerGame });
-const heldOutCorpus = await harvestBcWindows({ seeds: settings.heldOutSeeds, units: 1, maxWindows: settings.windowsPerGame });
-const robustnessCorpus = await harvestBcWindows({
-  seeds: settings.robustnessSeeds, units: 1, maxWindows: settings.robustnessWindowsPerGame,
-});
-const trainObservations = new Set(trainCorpus.windows.map(window => window.observationJson));
-const heldOutCrossSplit = heldOutCorpus.windows.filter(window => !trainObservations.has(window.observationJson));
-const heldOutWindows = uniqueObservations(heldOutCrossSplit, trainObservations);
-const robustnessWindows = uniqueObservations(robustnessCorpus.windows, new Set([
-  ...trainObservations, ...heldOutCorpus.windows.map(window => window.observationJson),
-]));
-const train = trainCorpus.windows.map(buildWindow);
-const heldOutRaw = heldOutCrossSplit.map(buildWindow);
-const selected = new Set(heldOutWindows);
-const heldOut = heldOutRaw.filter((_, index) => selected.has(heldOutCrossSplit[index]!));
-const robustness = robustnessWindows.map(buildWindow);
-if (train.length === 0 || heldOut.length === 0 || robustness.length === 0) throw new Error("Empty corpus split");
-const orders = epochOrders(train.length);
-function trainAndEvaluate(kind: ModelKind) {
-  const model = new Ranker(kind);
-  const untrained = { heldOut: evaluate(model, heldOut), robustness: evaluate(model, robustness) };
-  const gradientMaxAbsoluteError = verifyGradient(kind, train[0]!);
-  const epochCrossEntropy = orders.map(order => order.reduce((sum, index) => sum + model.train(train[index]!), 0) / order.length);
-  return {
-    kind,
-    untrained,
-    gradientMaxAbsoluteError,
-    epochCrossEntropy,
-    training: evaluate(model, train),
-    heldOut: evaluate(model, heldOut),
-    heldOutIncludingWithinCohortDuplicates: evaluate(model, heldOutRaw),
-    robustness: evaluate(model, robustness),
+if (import.meta.main) {
+  const started = performance.now();
+  const trainCorpus = await harvestBcWindows({ seeds: settings.trainSeeds, units: 1, maxWindows: settings.windowsPerGame });
+  const heldOutCorpus = await harvestBcWindows({ seeds: settings.heldOutSeeds, units: 1, maxWindows: settings.windowsPerGame });
+  const robustnessCorpus = await harvestBcWindows({
+    seeds: settings.robustnessSeeds, units: 1, maxWindows: settings.robustnessWindowsPerGame,
+  });
+  const trainObservations = new Set(trainCorpus.windows.map(window => window.observationJson));
+  const heldOutCrossSplit = heldOutCorpus.windows.filter(window => !trainObservations.has(window.observationJson));
+  const heldOutWindows = uniqueObservations(heldOutCrossSplit, trainObservations);
+  const robustnessWindows = uniqueObservations(robustnessCorpus.windows, new Set([
+    ...trainObservations, ...heldOutCorpus.windows.map(window => window.observationJson),
+  ]));
+  const train = trainCorpus.windows.map(buildWindow);
+  const heldOutRaw = heldOutCrossSplit.map(buildWindow);
+  const selected = new Set(heldOutWindows);
+  const heldOut = heldOutRaw.filter((_, index) => selected.has(heldOutCrossSplit[index]!));
+  const robustness = robustnessWindows.map(buildWindow);
+  if (train.length === 0 || heldOut.length === 0 || robustness.length === 0) throw new Error("Empty corpus split");
+  const orders = epochOrders(train.length);
+  function trainAndEvaluate(kind: ModelKind) {
+    const model = new Ranker(kind);
+    const untrained = { heldOut: evaluate(model, heldOut), robustness: evaluate(model, robustness) };
+    const gradientMaxAbsoluteError = verifyGradient(kind, train[0]!);
+    const epochCrossEntropy = orders.map(order => order.reduce((sum, index) => sum + model.train(train[index]!), 0) / order.length);
+    return {
+      kind,
+      untrained,
+      gradientMaxAbsoluteError,
+      epochCrossEntropy,
+      training: evaluate(model, train),
+      heldOut: evaluate(model, heldOut),
+      heldOutIncludingWithinCohortDuplicates: evaluate(model, heldOutRaw),
+      robustness: evaluate(model, robustness),
+    };
+  }
+  const legacy = trainAndEvaluate("legacy-mlp");
+  const split = trainAndEvaluate("split-encoders");
+  const actionOnly = trainAndEvaluate("action-only");
+  const results = [legacy, split, actionOnly];
+  const fingerprint = createHash("sha256");
+  for (const { observationJson, seedIndex, window, side, teacherKey } of [...trainCorpus.windows, ...heldOutCrossSplit, ...robustnessWindows]) {
+    fingerprint.update(JSON.stringify([seedIndex, window, side, observationJson, teacherKey]) + "\n");
+  }
+  for (const { keys } of [...train, ...heldOutRaw, ...robustness]) fingerprint.update(JSON.stringify(keys) + "\n");
+  const historical = JSON.parse(readFileSync(new URL("../../artifacts/ladder/bc-pilot/summary.json", import.meta.url), "utf8"));
+  const checkpoint = new URL("../../artifacts/ladder/bc-pilot/checkpoint/model.bpk", import.meta.url);
+  const receipt = {
+    settings,
+    featureVersion: FEATURE_VERSION,
+    corpusSha256: fingerprint.digest("hex"),
+    train: trainCorpus.report,
+    heldOut: {
+      corpus: heldOutCorpus.report,
+      trainingOverlapsExcluded: heldOutCorpus.windows.length - heldOutRaw.length,
+      internalDuplicatesExcluded: heldOutRaw.length - heldOut.length,
+    },
+    robustness: { corpus: robustnessCorpus.report, overlapsAndDuplicatesExcluded: robustnessCorpus.windows.length - robustness.length },
+    meanCandidates: [...train, ...heldOut].reduce((sum, window) => sum + window.keys.length, 0) / (train.length + heldOut.length),
+    historicalCampaign: {
+      p1: historical.p1,
+      trainedEloDiff: historical.trainedEloDiff,
+      expectedCheckpointPresent: existsSync(checkpoint),
+      directRescore: false,
+      comparison: "Different corpus and training schedule. The controlled legacy baseline is a fresh architecture reproduction.",
+    },
+    splitMinusLegacyPairedSeedBootstrap: {
+      heldOut: pairedIntervals(split.heldOut, legacy.heldOut),
+      robustness: pairedIntervals(split.robustness, legacy.robustness),
+    },
+    results,
+    elapsedMs: Math.round(performance.now() - started),
   };
+  writeFileSync(new URL("./ranker.json", import.meta.url), JSON.stringify(receipt, null, 2) + "\n");
+  console.log(JSON.stringify(results.map(({ kind, heldOut, robustness }) => ({
+    kind, heldOut: heldOut.total, robustness: robustness.total,
+  })), null, 2));
 }
-const legacy = trainAndEvaluate("legacy-mlp");
-const split = trainAndEvaluate("split-encoders");
-const actionOnly = trainAndEvaluate("action-only");
-const results = [legacy, split, actionOnly];
-const fingerprint = createHash("sha256");
-for (const { observationJson, seedIndex, window, side, teacherKey } of [...trainCorpus.windows, ...heldOutCrossSplit, ...robustnessWindows]) {
-  fingerprint.update(JSON.stringify([seedIndex, window, side, observationJson, teacherKey]) + "\n");
-}
-for (const { keys } of [...train, ...heldOutRaw, ...robustness]) fingerprint.update(JSON.stringify(keys) + "\n");
-const historical = JSON.parse(readFileSync(new URL("../../artifacts/ladder/bc-pilot/summary.json", import.meta.url), "utf8"));
-const checkpoint = new URL("../../artifacts/ladder/bc-pilot/checkpoint/model.bpk", import.meta.url);
-const receipt = {
-  settings,
-  featureVersion: FEATURE_VERSION,
-  corpusSha256: fingerprint.digest("hex"),
-  train: trainCorpus.report,
-  heldOut: {
-    corpus: heldOutCorpus.report,
-    trainingOverlapsExcluded: heldOutCorpus.windows.length - heldOutRaw.length,
-    internalDuplicatesExcluded: heldOutRaw.length - heldOut.length,
-  },
-  robustness: { corpus: robustnessCorpus.report, overlapsAndDuplicatesExcluded: robustnessCorpus.windows.length - robustness.length },
-  meanCandidates: [...train, ...heldOut].reduce((sum, window) => sum + window.keys.length, 0) / (train.length + heldOut.length),
-  historicalCampaign: {
-    p1: historical.p1,
-    trainedEloDiff: historical.trainedEloDiff,
-    expectedCheckpointPresent: existsSync(checkpoint),
-    directRescore: false,
-    comparison: "Different corpus and training schedule. The controlled legacy baseline is a fresh architecture reproduction.",
-  },
-  splitMinusLegacyPairedSeedBootstrap: {
-    heldOut: pairedIntervals(split.heldOut, legacy.heldOut),
-    robustness: pairedIntervals(split.robustness, legacy.robustness),
-  },
-  results,
-  elapsedMs: Math.round(performance.now() - started),
-};
-writeFileSync(new URL("./ranker.json", import.meta.url), JSON.stringify(receipt, null, 2) + "\n");
-console.log(JSON.stringify(results.map(({ kind, heldOut, robustness }) => ({
-  kind, heldOut: heldOut.total, robustness: robustness.total,
-})), null, 2));

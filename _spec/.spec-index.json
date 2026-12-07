@@ -8,7 +8,9 @@
         "_work/ml-architecture-pilot/series/panel.ts",
         "_work/ml-architecture-pilot/series/compare.ts",
         "_work/ml-architecture-pilot/series/staged-plans.ts",
-        "_work/ml-architecture-pilot/series/staged-plans.test.ts"
+        "_work/ml-architecture-pilot/series/staged-plans.test.ts",
+        "_work/ml-architecture-pilot/series/learned-value.ts",
+        "_work/ml-architecture-pilot/series/search-distillation.ts"
       ],
       "fingerprint": null
     },
