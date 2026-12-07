@@ -1,18 +1,13 @@
 @startuml gpu_cooperative_policy_reconstruction
-' purpose: document reconstructed Rust/Bun lease gates and telemetry failure precedence
+' purpose: specify Rust and Bun lease gates and telemetry failure precedence
 ' covers: crates/gpu-owner/src/**
 ' covers: tooling/runtime/gpu-policy.ts
 ' covers: packages/runtime/tests/gpu-policy.test.ts
 ' covers: packages/runtime/tests/gpu-policy-conformance.test.ts
 ' covers: tooling/runtime/fixtures/gpu-policy-traces.json
-' status: SOURCE_RECONSTRUCTED / VERIFIED_TEST_SUBSETS / SOURCE_REVIEWS_ACCEPTED_SCOPED / trainingReady:false
-' verification: closure policy 352/1262 and all 33 traces pass; current source reviews accepted in scope
-' render: offline render receipts are indexed in _spec/verification.md
 ' see: _spec/gpu-cooperative-policy.md
 ' see: _spec/gpu-owner.puml
-' see: _spec/recovery.md
-' see: _spec/reference/object-graph-authentication.puml
-title GPU cooperative policy - scoped source accepted, operations unqualified
+title GPU cooperative policy
 
 participant "crates/gpu-owner\nrun_once / run_once_with" as CALLER
 participant "tooling/runtime/gpu-policy.ts\ncrates/gpu-owner/src/policy.rs" as POLICY

@@ -278,10 +278,11 @@ pub(crate) fn fixture(root: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::scratch;
 
     #[test]
     fn cgroup_projection_reads_only_selected_fixture_files_and_omits_sources() {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         fixture(root.path());
         let mut result = CgroupFacts::default();
         collect(root.path(), &mut result).unwrap();
@@ -293,7 +294,7 @@ mod tests {
 
     #[test]
     fn cgroup_missing_v2_files_remain_unavailable_not_qualified() {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         fixture(root.path());
         std::fs::remove_file(root.path().join("sys/fs/cgroup/cgroup.controllers")).unwrap();
         std::fs::write(
@@ -313,7 +314,7 @@ mod tests {
 
     #[test]
     fn cgroup_byte_bound_and_malformed_controllers_preserve_prior_facts() {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         fixture(root.path());
         std::fs::write(root.path().join("proc/self/mountinfo"), vec![b'x'; 262_145]).unwrap();
         let mut result = CgroupFacts::default();
@@ -393,7 +394,7 @@ mod tests {
 
     #[test]
     fn cgroup_statx_requires_a_supported_nonzero_ordinary_mount_id() {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         fixture(root.path());
         let directory = ObservationDirectory::open(root.path()).unwrap();
         let mut metadata = statx(
@@ -418,7 +419,7 @@ mod tests {
 
     #[test]
     fn cgroup_controller_reads_stay_with_the_pinned_directory_after_replacement() {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         fixture(root.path());
         let directory = ObservationDirectory::open(root.path()).unwrap();
         std::fs::rename(
@@ -441,7 +442,7 @@ mod tests {
 
     #[test]
     fn cgroup_failed_binding_leaves_the_view_unknown_and_retains_partial_facts() {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         fixture(root.path());
         let mut result = CgroupFacts::default();
         let _guard = collect(root.path(), &mut result).unwrap();
@@ -464,7 +465,7 @@ mod tests {
 
     #[test]
     fn cgroup_directory_symlinks_block_before_mount_binding() {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         fixture(root.path());
         std::fs::rename(root.path().join("sys"), root.path().join("old-sys")).unwrap();
         std::os::unix::fs::symlink("old-sys", root.path().join("sys")).unwrap();

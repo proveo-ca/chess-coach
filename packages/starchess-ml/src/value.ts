@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 import {
   CC_MAX_LIVES,
   MAX_GAME_TURNS,

@@ -8,9 +8,10 @@ Retain the actual stable unit/mine identities, accepted action references, deplo
 
 ## Data and ownership
 
-The consolidation places implementation ownership in `packages/starchess-core/src/engine`, with actual physical mutations in `src/resolve/submit-turn.ts` and `src/resolve/resolve-turn.ts`. [engine-consolidation.puml](engine-consolidation.puml) states the contract. **Move tests; retire shim** removes the former `packages/game-core` forwarding workspace and places the retained causal suites at `packages/starchess-core/tests/native/causal-events.test.ts` and `causal-parity.test.ts`. All canonical core source stays byte-identical during that layout task. Fresh layout verification is pending; the earlier scoped Bun pass is historical. Native/runtime/training qualifications remain separate.
-
-Current command: `bun test packages/starchess-core/tests/native`. Retained fixture bytes/modes and historical source fields do not change. New source/closure receipts belong under `artifacts/engine-layout`; old verification commands and frozen evidence remain as recorded. Canonical product/native closures must still exclude the host producer, while obsolete retired-package negatives now reject unapproved or unresolved imports.
+`packages/starchess-core/src/engine` owns the private journal. The resolver emits events at the
+physical mutation sites in `src/resolve/submit-turn.ts` and `src/resolve/resolve-turn.ts`.
+`packages/starchess-core/tests/native` contains the event and sink-parity checks.
+[Engine boundary](engine-consolidation.puml)
 
 `@chess-coach/starchess-core/causal-producer` remains host-only. `/causal-types` exposes constructor-free contracts, and `/engine` exposes pure rules/planning without collector constructors. Product and native ML admission keep explicit, distinct contracts around one physical kernel. Neither the sink's presence nor journal construction may choose validation. A per-game `ResolutionEffects` sink records actual mutations; final-state diffing and app-facing product events cannot substitute for it.
 
@@ -114,16 +115,10 @@ The collector never issues a planning permit or authorizes training.
 - Standard JSON/Zod rejects malformed, oversized, unordered or inconsistent journal data.
 - Model-facing source closure rejects collector imports, including type-only and transitive paths.
 
-## Source ownership and historical evidence
+## Source ownership
 
-The implementation places the private `CausalJournal` collector in `packages/starchess-core/src/engine/causal-events.ts`.
-`packages/starchess-core/src/resolve/resolve-turn.ts` and `submit-turn.ts` emit effects at actual mutation sites through constructor-free sink types.
-`packages/starchess-core/src/engine/causal-producer.ts` exposes host-only begin/end wrappers with starting/final snapshot checks.
-`packages/contracts/src/causal-journal.ts` implements the bounded standard JSON/Zod state/journal codec and exports JSON Schema.
-Model-facing roots do not reexport collector constructors or host producer/codec/session entrypoints.
-
-The earlier persisted sink-parity suite checked all 11,045 canonical begin/admission/settlement outcomes with and without the sink.
-Historical collector tests checked identity, mine multiplicity, common causal preimages, promotion, snapshot drift, failure closure and separate evaluation/applied operands.
-Historical contract tests rejected malformed ordering, targets, traces, counters, side/mode substitutions and byte exhaustion.
-[recipient-production.md](recipient-production.md) records the implemented continuing recipient, bank-owner and replay slice.
-Those bounded static fixtures are not fresh verification of consolidation, an independently qualified F9 runtime or a training-ready claim. Fresh checks must retain grouping preimages, deployment/no-birth dispositions, mine order, deferred discovery consumption and `v1` identities while covering both approved corrections.
+`packages/starchess-core/src/engine/causal-events.ts` owns the private collector.
+Resolver mutation sites emit through optional sink types. The host-only causal producer verifies
+starting and final snapshots. Contracts validate the bounded journal and state codecs.
+Retained tests check parity with and without the sink, recipient privacy, and source-bound replay.
+[Recipient production](recipient-production.md)

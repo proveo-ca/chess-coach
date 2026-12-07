@@ -136,6 +136,3 @@ _apalache-out/
 __pycache__/
 *.py[cod]
 *.bpk
-/_work/gpu-owner-recovery/scratch/
-/_work/gpu-owner-recovery/cache/
-/artifacts/training-functional/scratch/

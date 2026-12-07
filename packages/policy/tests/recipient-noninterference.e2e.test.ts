@@ -1,6 +1,6 @@
 // SPEC: _spec/recipient-production.puml, _spec/representation.puml, _spec/policy-io.puml
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "bun:test";
 import { decodeScoreResponse, encodeScoreRequest } from "@chess-coach/contracts";
@@ -8,6 +8,7 @@ import type { ScoreRequest } from "@chess-coach/contracts";
 import { openGame, seedGame, settleGame } from "@chess-coach/contracts/game-session";
 import { FEATURES, encodeFeatures, enumerateCandidates } from "../src";
 import { causalBoard } from "../../contracts/tests/causal-fixture";
+import { repositoryScratch } from "../../runtime/tests/repository-scratch";
 
 test("actual hidden-state twins preserve continuing planning, features and native frozen Burn scores", () => {
   const snapshot = causalBoard([["a1", "b", "w"], ["h1", "k", "w"], ["a8", "k", "b"], ["g7", "p", "b"], ["f5", "n", "b"]]);
@@ -29,7 +30,7 @@ test("actual hidden-state twins preserve continuing planning, features and nativ
   const generator = fileURLToPath(new URL("../../../target/debug/examples/initial-record", import.meta.url));
   const record = Bun.spawnSync([generator], { stdout: "pipe", stderr: "pipe", timeout: 10_000, env: { ...process.env, RAYON_NUM_THREADS: "2" } });
   expect(record.exitCode).toBe(0);
-  const root = mkdtempSync("/tmp/opencode/chess-coach-ii-recipient-policy-"), model = `${root}/fixture.bpk`, config = `${root}/config.json`;
+  const root = repositoryScratch("recipient-policy-"), model = `${root}/fixture.bpk`, config = `${root}/config.json`;
   const modelId = createHash("sha256").update(record.stdout).digest("hex");
   writeFileSync(model, record.stdout, { mode: 0o600 });
   writeFileSync(config, JSON.stringify({ version: "chess-coach.model-config.v1", architecture: "mlp-relu-32",

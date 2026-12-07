@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { decodeObservation } from "@chess-coach/contracts";
 import { createCanonicalGame, mapToPlacement, placementToMap } from "@chess-coach/starchess-core/engine";
-import { recordedPlanCorpus } from "../../../_work/ml-architecture-pilot/series/browser-model-fixtures";
+import { FROZEN_PLAN_CORPUS, recordedPlanCorpus } from "../../../tooling/ml/series/browser-model-fixtures";
 import artifact from "../src/frozen-model.json";
 import { FROZEN_MODEL_ID, loadFrozenModel, observeMlParent, planMl, type MlPlanningContext } from "../src";
 import { decodeFrozenWeights } from "../src/model";
@@ -24,12 +24,9 @@ test("the bundled Float64 vectors match the qualified model byte for byte", () =
   expect(loadFrozenModel().modelId).toBe(FROZEN_MODEL_ID);
 });
 
-test("the shipped planner reproduces the Phase 4 decision corpus in both colors", () => {
+test("the shipped planner reproduces the qualified decision corpus in both colors", () => {
   const model = loadFrozenModel();
-  expect(recordedPlanCorpus((snapshot, context) => planMl(snapshot, context, model))).toEqual({
-    plansChecked: 64,
-    planDigest: "81cdb11fe839202a6e27d4dcca07f489e2431e4abecf5eb17bced9365ee30f27",
-  });
+  expect(recordedPlanCorpus((snapshot, context) => planMl(snapshot, context, model))).toEqual(FROZEN_PLAN_CORPUS);
 }, 15_000);
 
 test("snapshot-only ML observations preserve hidden enemy placement and resource privacy", () => {

@@ -331,7 +331,7 @@ fn cuda_f64_policy_channel_subprocesses_agree_and_reload() {
         .ancestors()
         .nth(2)
         .unwrap()
-        .join("_work/gpu-owner-recovery/scratch");
+        .join(".cache/ml/scratch");
     fs::create_dir_all(&root).unwrap();
     let directory = tempfile::Builder::new()
         .prefix("cuda-policy-channel-")

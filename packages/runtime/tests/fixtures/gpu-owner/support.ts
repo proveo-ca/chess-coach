@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { resolve } from "node:path";
 
 export function gpuOwnerTestRoot(label: string): string {
-  const scratch = resolve(import.meta.dir, "../../../../..", "_work/gpu-owner-recovery/scratch");
+  const scratch = resolve(import.meta.dir, "../../../../..", ".cache/ml/scratch");
   mkdirSync(scratch, { recursive: true, mode: 0o700 });
   return mkdtempSync(resolve(scratch, `${label}-`));
 }

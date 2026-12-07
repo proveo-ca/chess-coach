@@ -1,23 +1,8 @@
-# GPU cooperative policy — reconstructed source contract
+# GPU cooperative policy
 
-CURRENT: `SOURCE_RECONSTRUCTED` / `VERIFIED_TEST_SUBSETS` / `SOURCE_REVIEWS_ACCEPTED_SCOPED` / OPERATIONAL QUALIFICATION OPEN / `trainingReady:false`.
-
-See [recovery.md](recovery.md) for provenance, consumed grants, missing bytes, and historical-only results.
-`runs/closure-policy-1/` freshly records 352 passing Bun tests / 1,262 assertions with `sourceChanged:false` beneath `_work/gpu-owner-recovery/`; `custody-policy-final-1` remains a distinct prior generation.
-The corrected owner run `runs/corrected-source-owner-final-2/` also passes all 33 semantic traces inside one Rust conformance case; source/test typechecks pass in the recorded custody runs.
-Current Rust C1 security, authenticated TypeScript packet-5 security, scoped integer-contract, and final adversarial source-only verdicts are accepted, as scoped in [verification.md](verification.md#current-scoped-source-review-acceptance); operational qualification remains open.
-The old TypeScript security verdict is historical before physical-reference pinning and integer regressions; it accepts no current source, full legacy suite, or operational behavior.
-The [sequence diagram](gpu-cooperative-policy.puml) describes the pure policy contract.
-[gpu-owner.md](gpu-owner.md) owns clocks, queries, launch, ownership, cleanup, and the separate Bun job.
-This policy neither reserves VRAM nor guarantees uninterrupted host/display use.
-
-## Exact recovered file boundary
-
-The Bun implementation is `tooling/runtime/gpu-policy.ts`.
-Its tests are `packages/runtime/tests/gpu-policy.test.ts` and `packages/runtime/tests/gpu-policy-conformance.test.ts`.
-The corresponding reconstructed Rust policy lives inside `crates/gpu-owner` and is connected to `run_once` / `run_once_with`.
-Both suites consume `tooling/runtime/fixtures/gpu-policy-traces.json`.
-These are the recovered historical paths, not proposed replacements under runtime source.
+The Bun and Rust implementations consume shared conformance traces.
+The GPU owner supplies samples and applies the policy's bounded decisions.
+[GPU owner](gpu-owner.md) · [Policy sequence](gpu-cooperative-policy.puml)
 
 ## Pure boundary and exact objects
 
@@ -140,13 +125,7 @@ Schedule the next query at `q0 + I`, but no later than `nextCheck - Q - J`.
 Do not add grace at cadence, freshness, cold-start, normal-work, or final-cleanup boundaries.
 Maintain at most one query while multiplexing manager, attach, query, and timer readiness.
 
-## Reconstruction verification targets
+## Verification
 
-Exactly 33 shared Rust/Bun JSON traces reconstruct the accepted semantics; five reason expectations were corrected without changing the trace count.
-Do not claim their bytes match the lost historical fixtures.
-The recreated `tooling/runtime/fixtures/gpu-policy-traces.json` may receive a new content identity for fresh verification; no original fixture bytes or historical fixture hash were recovered.
-Cover field closure, ranges, UUID identity, stable total, clock regressions, duplicate samples, threshold equality, old-expiry precedence, wide addition, absolute deadlines, terminal latching, and exactly-once admission/abort actions.
-Test native Proxy rejection separately before traps or reflection can run.
-All fixtures and bounded receipts belong inside the repository.
-Earlier 276-test policy passes are `PRE_FIDELITY_CORRECTION`; they do not verify this corrected precedence contract.
-No policy trace qualifies the real GPU, provider, runtime, storage, clock scheduling, or actual cleanup.
+The shared Rust and Bun test vectors cover field validation, clock regressions, freshness,
+threshold boundaries, terminal latching, and exactly-once admission and abort decisions.

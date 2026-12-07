@@ -1,8 +1,0 @@
-*.tsbuildinfo
-*.tgz
-*.tar
-*.gz
-freshverification-*/fixtures/
-freshverification-*/compiler-output/
-fullverification-*/fixtures/
-fullverification-*/compiler-output/

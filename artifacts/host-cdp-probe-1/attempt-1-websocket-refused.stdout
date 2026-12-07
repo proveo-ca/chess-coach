@@ -1,5 +1,0 @@
-{
-  "status": "FAIL",
-  "endpoint": "http://host.docker.internal:9222",
-  "reason": "websocket error — the tab may have closed, or Chrome may require --remote-allow-origins"
-}

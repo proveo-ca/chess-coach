@@ -1,14 +1,13 @@
 // SPEC: _spec/runtime-protocol.puml, _spec/gate-closure.puml
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { repositoryScratch } from "./repository-scratch";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 async function closure(entry: string): Promise<string[]> {
-  const evidence = resolve(root, "artifacts/engine-layout");
-  mkdirSync(evidence, { recursive: true });
-  const output = mkdtempSync(resolve(evidence, "closure-"));
+  const output = repositoryScratch("closure-");
   const build = Bun.spawnSync([process.execPath, "--no-env-file", "--no-install", "build", "--target=bun", `--metafile=${output}/metafile.json`,
     `--outfile=${output}/audit-only.js`, "--external=/app/reference/*", resolve(root, entry)], { cwd: root, stdout: "pipe", stderr: "pipe", timeout: 10_000 });
   if (build.exitCode !== 0) throw new Error(new TextDecoder().decode(build.stderr));

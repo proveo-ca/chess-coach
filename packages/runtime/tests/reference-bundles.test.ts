@@ -1,5 +1,5 @@
 // SPEC: _spec/runtime-protocol.puml, _spec/gate-closure.puml
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,14 +14,10 @@ import { StrategicDriver } from "../src/strategic";
 import { deriveStream } from "../src/rng";
 import { initializeGame, openGame } from "../../contracts/src/game-session";
 import selected from "../../../tooling/reference-entrypoints.json";
+import { repositoryScratch as temporary } from "./repository-scratch";
 
 const workspace = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
 const referenceObjectBound = 4 * 1024 * 1024, referenceEntryBound = 16_384;
-function temporary(label: string) {
-  const root = resolve(workspace, "_work/gpu-owner-recovery/scratch");
-  mkdirSync(root, { recursive: true, mode: 0o700 });
-  return mkdtempSync(resolve(root, label));
-}
 function git(root: string, ...args: string[]) {
   return gitCommand(root, args);
 }

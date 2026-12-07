@@ -1,6 +1,6 @@
 // SPEC: _spec/ladder-gate.puml
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { decodeLadderGame, deterministicCore } from "../src/ladder/record";
 import { gate } from "../src/ladder/gate";
 import { hashScorer, mlScript } from "../src/ladder/ml-script";
@@ -9,6 +9,7 @@ import { rate } from "../src/ladder/rating";
 import { runSchedule } from "../src/ladder/runner";
 import { schedule } from "../src/ladder/schedule";
 import { naiveDriver, strategicDriver } from "../src/ladder/strategic-script";
+import { repositoryScratch } from "./repository-scratch";
 
 const SYNTHETIC_MODEL_ID = "0".repeat(64);
 
@@ -52,8 +53,7 @@ test("schedule → run → rate → gate with real heuristic games", async () =>
 }, 60_000);
 
 test("the CLI gate command writes receipts and exits with the verdict code", async () => {
-  const out = "artifacts/ladder/selfcheck-e2e";
-  rmSync(out, { recursive: true, force: true });
+  const out = repositoryScratch("ladder-e2e-");
   const code = await ladderCli([
     "gate",
     "--baseline",
@@ -99,8 +99,7 @@ test("the CLI gate command writes receipts and exits with the verdict code", asy
 }, 60_000);
 
 test("the CLI agreement command writes a verdict receipt", async () => {
-  const out = "artifacts/ladder/agreement-e2e";
-  rmSync(out, { recursive: true, force: true });
+  const out = repositoryScratch("ladder-agreement-");
   const code = await ladderCli([
     "agreement",
     "--candidate",
@@ -128,8 +127,7 @@ test("the CLI agreement command writes a verdict receipt", async () => {
 }, 60_000);
 
 test("the CLI agreement command injects the teacher plan for the injected script id", async () => {
-  const out = "artifacts/ladder/agreement-injected-e2e";
-  rmSync(out, { recursive: true, force: true });
+  const out = repositoryScratch("ladder-agreement-injected-");
   const code = await ladderCli([
     "agreement",
     "--candidate",
@@ -170,8 +168,7 @@ test("the CLI agreement command injects the teacher plan for the injected script
 }, 60_000);
 
 test("the CLI coverage command writes a report receipt", async () => {
-  const out = "artifacts/ladder/coverage-e2e";
-  rmSync(out, { recursive: true, force: true });
+  const out = repositoryScratch("ladder-coverage-");
   const code = await ladderCli([
     "coverage",
     "--games",

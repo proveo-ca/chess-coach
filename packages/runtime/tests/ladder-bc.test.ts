@@ -1,5 +1,7 @@
 // SPEC: _spec/learning-runtime.puml, _spec/ladder-gate.puml
 import { expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { repositoryScratch } from "./repository-scratch";
 import { FEATURES } from "@chess-coach/policy";
 import { enumerateCandidates } from "@chess-coach/policy";
 import { CheckpointScorer } from "../src/ladder/checkpoint-port";
@@ -42,7 +44,7 @@ const campaignConfig = (overrides: Partial<BcCampaignConfig> = {}): BcCampaignCo
   },
   budgetMs: 30_000,
   skipInjectedDiagnostic: true,
-  out: "artifacts/ladder/bc-test-unused",
+  out: `${repositoryScratch("bc-")}/unused`,
   ...overrides,
 });
 
@@ -88,7 +90,9 @@ test("bcCampaign refuses held-out seeds at or above the train floor, duplicates 
   await expect(bcCampaign({ ...config(), heldOutSeeds: [BC_TRAIN_SEED_FLOOR] })).rejects.toThrow("HELD_OUT_SEED");
   await expect(bcCampaign({ ...config(), heldOutSeeds: [0, 0] })).rejects.toThrow("HELD_OUT_SEED_DUPLICATE");
   // A non-empty receipt directory from another generation must never interleave.
-  await expect(bcCampaign({ ...config(), out: "artifacts/ladder" })).rejects.toThrow("OUT_DIR_NOT_EMPTY");
+  const out = repositoryScratch("bc-existing-");
+  writeFileSync(`${out}/existing`, "prior run");
+  await expect(bcCampaign({ ...config(), out })).rejects.toThrow("OUT_DIR_NOT_EMPTY");
 }, 30_000);
 
 test("groupBcEpisodes slices covered windows per game in deterministic order with overflow counted", () => {

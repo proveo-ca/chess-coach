@@ -1,11 +1,12 @@
 // SPEC: _spec/checkpoint-runtime.puml, _spec/match-runtime.puml
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "bun:test";
+import { repositoryScratch } from "./repository-scratch";
 import { PrivateState } from "../src/private-state";
 
 test("private retained journal refs bind actual exclusive cumulative bytes and global record ordinals", () => {
-  const root = `${mkdtempSync("/tmp/opencode/chess-coach-ii-private-state-")}/packet`, state = new PrivateState(root);
+  const root = `${repositoryScratch("private-state-")}/packet`, state = new PrivateState(root);
   const first = state.attempt("first");
   const a = state.appendJournal("first", '{"ordinal":0,"kind":"synthetic"}\n');
   const second = state.attempt("second");
@@ -21,7 +22,7 @@ test("private retained journal refs bind actual exclusive cumulative bytes and g
 });
 
 test("private write exhaustion and attempt reuse preserve earlier bytes and close the publisher", () => {
-  const root = `${mkdtempSync("/tmp/opencode/chess-coach-ii-private-state-")}/packet`, state = new PrivateState(root);
+  const root = `${repositoryScratch("private-state-")}/packet`, state = new PrivateState(root);
   const path = state.attempt("first");
   state.write("first", "started", Buffer.from("retained"));
   expect(() => state.write("first", "oversize", new Uint8Array(64 * 1024 * 1024 + 1))).toThrow("BOUND");
@@ -34,7 +35,7 @@ test("private write exhaustion and attempt reuse preserve earlier bytes and clos
 });
 
 test("C15 predeclared packets retain C9 bounds and exhaustion closes every packet without replacement", () => {
-  const root = `${mkdtempSync("/tmp/opencode/chess-coach-ii-private-state-")}/packet`, state = new PrivateState(root, 6);
+  const root = `${repositoryScratch("private-state-")}/packet`, state = new PrivateState(root, 6);
   state.attempt("first", 0);
   state.attempt("last", 49);
   state.write("first", "retained", Buffer.from("a"));
@@ -45,7 +46,7 @@ test("C15 predeclared packets retain C9 bounds and exhaustion closes every packe
 });
 
 test("journal record exhaustion preserves prior files and aborts without a truncated replacement", () => {
-  const root = `${mkdtempSync("/tmp/opencode/chess-coach-ii-private-state-")}/packet`, state = new PrivateState(root);
+  const root = `${repositoryScratch("private-state-")}/packet`, state = new PrivateState(root);
   const path = state.attempt("first");
   state.write("first", "retained", Buffer.from("preserve"));
   const audit = Array.from({ length: 513 }, (_, ordinal) => JSON.stringify({ ordinal, kind: "synthetic" })).join("\n") + "\n";

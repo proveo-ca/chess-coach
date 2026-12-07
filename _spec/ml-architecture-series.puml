@@ -1,70 +1,49 @@
 @startuml ml-architecture-series
-' purpose: measure three architecture changes independently against frozen heuristic search.
-' covers: _work/ml-architecture-pilot/search.ts
-' covers: _work/ml-architecture-pilot/series/panel.ts
-' covers: _work/ml-architecture-pilot/series/compare.ts
-' covers: _work/ml-architecture-pilot/series/staged-plans.ts
-' covers: _work/ml-architecture-pilot/series/staged-plans.test.ts
-' covers: _work/ml-architecture-pilot/series/learned-value.ts
-' covers: _work/ml-architecture-pilot/series/search-distillation.ts
+' purpose: reproduce the qualified StarChess policy and value weights.
+' covers: tooling/ml/ranker.ts
+' covers: tooling/ml/series/panel.ts
+' covers: tooling/ml/series/staged-plans.ts
+' covers: tooling/ml/series/staged-plans.test.ts
+' covers: tooling/ml/series/search-distillation.ts
+' covers: tooling/ml/series/learned-value.ts
+' covers: tooling/ml/series/freeze-browser-model.ts
+' covers: tooling/ml/series/browser-model-fixtures.ts
+' covers: packages/starchess-ml/src/ranker.ts
+' covers: packages/starchess-ml/src/policy.ts
+' covers: packages/starchess-ml/src/search.ts
+' covers: packages/starchess-ml/src/value.ts
+' covers: packages/starchess-ml/src/frozen-model.json
+' covers: packages/starchess-ml/tests/frozen-model.test.ts
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Training and frozen model
 
-title StarChess · Architecture strength comparisons
+component "Seeded engine openings\nDistinct snapshot and bank identities" as PANEL <<app>>
+component "Search teacher\nScores a wider Strategic shortlist" as TEACHER <<app>>
+component "Split encoder training\nListwise cross-entropy" as POLICY <<app>>
+component "Outcome value fit\n18 engine-settled games" as VALUE <<app>>
+component "Model freeze\nPolicy, value, and model identities" as FREEZE <<app>>
+database "64 held-out plan selections" as FIXTURE <<db>>
+database "Frozen Float64 policy and value" as MODEL <<db>>
+component "Browser worker and Arena ML player" as PLAYER <<app>>
+component "Staged heuristic search\nThree-way ladder comparator" as STAGED <<app>>
 
-component "panel.ts\nLegal, seeded Strategic prologues" as PANEL <<app>>
-database "Opening manifest\n18 training · 5 × 24 evaluation" as MANIFEST <<db>>
-component "Split encoders\nRank a legal Strategic pool" as SPLIT <<app>>
-component "Staged generation\nBounded legal B / C / F extensions" as STAGED <<app>>
-component "Learned value\nFit projected rollouts to game outcomes" as LEARNED <<app>>
-component "Search distillation\nLearn the proposal ranking from lookahead" as DISTILL <<app>>
-component "search.ts\nFrozen shortlist, replies and settlement\nOptional proposer or nonterminal value" as SEARCH <<app>>
-component "compare.ts\nStrategic anchor · independent trials" as COMPARE <<app>>
-component "Ladder runner\nOne opening, both colors" as RUN <<app>>
-database "Predeclaration\nSources, model, panel and gate" as PRE <<db>>
-database "Trial receipt\nW / D / L · aborts · Elo · latency" as POST <<db>>
+PANEL ARROW_MAIN TEACHER : recipient views and proposals
+TEACHER ARROW_MAIN POLICY : best-ranked candidate per sampled window
+PANEL ARROW_MAIN VALUE : mirror and color-swapped outcomes
+POLICY ARROW_MAIN FREEZE : split encoder weights
+VALUE ARROW_MAIN FREEZE : nonterminal value coefficients
+FIXTURE ARROW_MAIN FREEZE : check the plan selection digest
+FREEZE ARROW_MAIN MODEL : serialize and verify bytes
+PLAYER ARROW_MAIN MODEL : plan from fixed weights
+PANEL ARROW_OPTIONAL STAGED : common evaluation openings
 
-PANEL ARROW_MAIN MANIFEST : snapshot and bank identities
-MANIFEST ARROW_MAIN SPLIT : training openings
-MANIFEST ARROW_MAIN LEARNED : training openings
-MANIFEST ARROW_MAIN DISTILL : training openings
-SPLIT ARROW_OPTIONAL SEARCH : propose from recipient features
-STAGED ARROW_OPTIONAL SEARCH : propose distinct families
-LEARNED ARROW_OPTIONAL SEARCH : score nonterminal projections
-DISTILL ARROW_OPTIONAL SEARCH : learned proposals with learned value
-COMPARE ARROW_MAIN PRE : freeze before rated play
-MANIFEST ARROW_MAIN RUN : trial-specific held-out cohort
-COMPARE ARROW_MAIN RUN : frozen control and candidate
-SEARCH ARROW_MAIN RUN : plan selected from four proposals
-RUN ARROW_MAIN POST : paired strength result
-
-note bottom of MANIFEST
-  Deduplicate by opening snapshot and bank.
-  The training and evaluation panels have
-  disjoint identities.
+note bottom of VALUE
+  Fit the residual over the heuristic leaf value.
+  Keep terminal scoring fixed.
 end note
 
-note bottom of RUN
-  The runner tags the opt-in opening source.
-  Snapshot drivers may request their own
-  serialized recipient observation.
-end note
-
-note bottom of STAGED
-  Ranking uses a projected parent. Final plans
-  pass snapshot-tier authority admission.
-  The rated run recorded zero such vetoes.
-end note
-
-note bottom of DISTILL
-  Fit preference labels from projected search.
-  Fit the value residual from game results.
-  The standalone value arm is an ablation.
-end note
-
-note bottom of POST
-  Promotion requires 24 complete pairs,
-  zero aborts, and the paired 95% Elo
-  interval above zero.
-  Rejected variants leave receipted evidence.
+note bottom of PLAYER
+  Search scores recipient-local projections.
+  The engine admits the chosen queue.
 end note
 @enduml

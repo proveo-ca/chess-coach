@@ -90,18 +90,14 @@ note bottom of CLI
   bar. REINFORCE arms only when P1 and P2
   pass and the trained elo point estimate
   beats the untrained floor's.
-  Post-reference (operator directive 2026-12-03): retained human-vs-strategic
-  winner games append after self-play by default (--no-match-history opts out).
-  The WINNER is the label side; draws are excluded. Each corpus file gets a
-  1000-slot seed base and a per-file receipt in match-history.json. Episodes
-  rank post-reference FIRST so a tight cap cannot silently discard them;
-  POST_REFERENCE_DROPPED is the backstop and droppedSelfPlayGames discloses
-  the symmetric self-play loss. Replays are integrity-checked ply-by-ply:
-  the first divergence TRUNCATES — pre-drift windows are exact replays of
-  recorded POSITIONS (placement/turn/gas/bank) only; each observation is the
-  CURRENT v2 projection, not the historical v1-era text; the drift ply is
-  receipted. Corpus files are fallible operator inputs: a bad/unreadable file
-  is skip-and-receipted, never fatal to a multi-hour campaign; the
-  predeclaration still lists it.
+  Repeat --match-history to add winner labels from
+  explicit exports. The default uses generated games.
+  Each export is a regular file up to 128 MiB.
+  Each occupies 1000 seed slots and bounds
+  each game at 256 recorded plies. Exclude draws.
+  Replay with the current engine and keep valid
+  prefix labels. Record divergence and unreadable
+  inputs per file. Prioritize imported game windows
+  within the episode cap.
 end note
 @enduml

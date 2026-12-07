@@ -114,7 +114,6 @@ test("measured gap pin: the strategic opening plan is beyond the 512-candidate c
   });
   const teacherKey = planKey(teacher.actions);
   const teacherFamily = familyKey(teacher.actions);
-  // Receipt artifacts/ladder/debug-canonical-coverage.stdout pins this state:
   // capacity stop, exact plan absent, family covered by 101 alternatives.
   expect(enumerated.stopReason).toBe("capacity");
   expect(keys.indexOf(teacherKey)).toBe(-1);
@@ -285,10 +284,7 @@ test("an injected plan already covered by the enumeration adds no row", async ()
 }, 30_000);
 
 test("the runner hoists the teacher probe, injects the seat and stamps the record", async () => {
-  // Favoring the last row selects the injected teacher plan — the only case
-  // where an extra row exists. Receipt artifacts/ladder/debug-injection-window0.stdout
-  // pins this window: capacity-stopped enumeration (512), teacher plan absent,
-  // agreement reached through the injected row.
+  // A capacity-stopped window with an injected teacher plan in the last row.
   const port = portFromScorerFn((request) =>
     Array.from({ length: request.rows }, (_, index) => (index === request.rows - 1 ? 1 : -1)),
   );

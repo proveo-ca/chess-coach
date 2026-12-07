@@ -23,16 +23,18 @@
 ' covers: apps/starchess/vite.config.ts
 ' covers: apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts
 ' covers: apps/e2e/tests/starchess/starchess-review-turns.spec.ts
-' covers: _work/ml-architecture-pilot/series/search-distillation.ts
+' covers: tooling/ml/series/search-distillation.ts
+' covers: tooling/ml/series/freeze-browser-model.ts
+' covers: tooling/ml/series/browser-model-fixtures.ts
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 
-title StarChess · Phase 5 local ML Adjutant
+title StarChess · Local ML Adjutant
 
 component "NewGamePanel.tsx\nML opponent selection" as SETUP <<app>>
 component "SingleScreen.tsx / MatchStoreContext.tsx\nTurn open and submission" as MATCH <<app>>
 component "opponent.worker.ts\nLocal module worker" as WORKER <<async>>
 component "packages/starchess-ml\nRecipient view, policy, reply search, and value" as INFERENCE <<app>>
-database "Frozen Float64 parameters\nPhase 4 model dec318…" as WEIGHTS <<db>>
+database "Frozen Float64 policy and value" as WEIGHTS <<db>>
 component "starchess-arena / players/ml.ts\nHeadless ScriptPlayer" as ARENA <<app>>
 component "starchess-core\nStrategic fallback and action admission" as CORE <<app>>
 database "StarChess match session and history\nPacked causal history for ML sessions" as HISTORY <<db>>

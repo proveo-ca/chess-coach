@@ -1,7 +1,8 @@
 // SPEC: _spec/gate-closure.puml
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { expect, test } from "bun:test";
+import { repositoryScratch } from "./repository-scratch";
 import { checkArtifactManifest, verifyArtifactFiles } from "../src/artifacts";
 import type { ArtifactManifest } from "../src/artifacts";
 
@@ -11,7 +12,7 @@ const selected = (): ArtifactManifest => ({ version: "chess-coach.runtime-files.
 
 test("independently pinned manifest selects exact required bytes before any output claim", async () => {
   const manifest = selected(), json = JSON.stringify(manifest), checked = checkArtifactManifest(json, hash(json), ["fixed/main.ts", "fixed/reference.ts"], bounds);
-  const root = mkdtempSync("/tmp/opencode/chess-coach-ii-artifacts-");
+  const root = repositoryScratch("artifacts-");
   mkdirSync(`${root}/fixed`);
   writeFileSync(`${root}/fixed/main.ts`, "main"); writeFileSync(`${root}/fixed/reference.ts`, "reference");
   await verifyArtifactFiles(root, checked, bounds);
@@ -38,7 +39,7 @@ test("worker-nominated expectations, missing roles, paths, duplicates and byte e
 });
 
 test("selected paths cannot traverse a substituted symlink or directory", async () => {
-  const root = mkdtempSync("/tmp/opencode/chess-coach-ii-artifacts-");
+  const root = repositoryScratch("artifacts-");
   mkdirSync(`${root}/target`); writeFileSync(`${root}/target/main.ts`, "main");
   symlinkSync(`${root}/target`, `${root}/fixed`);
   await expect(verifyArtifactFiles(root, selected(), bounds)).rejects.toThrow("FILE_KIND");

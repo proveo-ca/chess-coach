@@ -329,6 +329,7 @@ fn get_with_timeout<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{bind_socket, scratch};
     use rustix::fd::AsRawFd;
     use std::io::{Read, Write};
     use std::os::unix::net::{UnixListener, UnixStream};
@@ -448,8 +449,8 @@ mod tests {
 
     #[test]
     fn http_invalid_deadline_setup_fails_before_connection_and_retains_origin() {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
-        let listener = UnixListener::bind(directory.path().join("socket")).unwrap();
+        let directory = scratch();
+        let listener = bind_socket(directory.path().join("socket"));
         listener.set_nonblocking(true).unwrap();
         let pin = PinnedSocket::open(directory.path(), &["socket"]).unwrap();
         for (duration, expected) in [(Duration::ZERO, "DEADLINE"), (Duration::MAX, "CLOCK_RANGE")] {
@@ -551,8 +552,8 @@ mod tests {
         response: Vec<u8>,
         drip: bool,
     ) -> (tempfile::TempDir, PinnedSocket, std::thread::JoinHandle<()>) {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
-        let listener = UnixListener::bind(directory.path().join("socket")).unwrap();
+        let directory = scratch();
+        let listener = bind_socket(directory.path().join("socket"));
         let pin = PinnedSocket::open(directory.path(), &["socket"]).unwrap();
         let child = std::thread::spawn(move || {
             let Some(mut stream) = accept_for(&listener, Duration::from_secs(1)) else {
@@ -641,8 +642,8 @@ mod tests {
 
     #[test]
     fn http_complete_length_without_eof_still_obeys_the_original_deadline() {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
-        let listener = UnixListener::bind(directory.path().join("socket")).unwrap();
+        let directory = scratch();
+        let listener = bind_socket(directory.path().join("socket"));
         let pin = PinnedSocket::open(directory.path(), &["socket"]).unwrap();
         let response = reply(b"{}");
         let response_length = response.len();
@@ -677,8 +678,8 @@ mod tests {
 
     #[test]
     fn http_connect_failure_stops_without_fallback() {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
-        let listener = UnixListener::bind(directory.path().join("socket")).unwrap();
+        let directory = scratch();
+        let listener = bind_socket(directory.path().join("socket"));
         let pin = PinnedSocket::open(directory.path(), &["socket"]).unwrap();
         drop(listener);
         let result = get(&pin, Request::Version, parse_length);

@@ -1,8 +1,9 @@
 // SPEC: _spec/learning-runtime.puml, _spec/checkpoint-runtime.puml
 import { createHash } from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "bun:test";
+import { repositoryScratch } from "./repository-scratch";
 import { canonicalInitialObservation } from "../../contracts/src/initialization";
 import { LearnerPair } from "../src/learner-pair";
 import { NativeLearner } from "../src/native-learner";
@@ -13,7 +14,7 @@ import { FEATURE_VERSION, FEATURES } from "@chess-coach/policy";
 import { deriveStream } from "../src/rng";
 
 test("two actual fixed Burn children compare the full F64 synthetic proposal and reload digest", async () => {
-  const root = mkdtempSync("/tmp/opencode/chess-coach-ii-learner-pair-"), base = fileURLToPath(new URL("../../../target/debug/", import.meta.url));
+  const root = repositoryScratch("learner-pair-"), base = fileURLToPath(new URL("../../../target/debug/", import.meta.url));
   const initial = Bun.spawnSync([`${base}policy-initialize`, "101"], { env: { RAYON_NUM_THREADS: "2" }, stdout: "pipe", stderr: "pipe", timeout: 10_000 });
   expect(initial.exitCode).toBe(0);
   const modelId = createHash("sha256").update(initial.stdout).digest("hex");

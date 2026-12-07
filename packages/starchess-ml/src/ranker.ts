@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-pilot.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 import { FEATURES, STATE_FEATURES, encodeFeatures } from "@chess-coach/policy";
 
 export const HIDDEN = 32;
@@ -37,19 +37,15 @@ function project(target: Float64Array, start: number, input: Sparse, matrix: Flo
   }
 }
 
-export type ModelKind = "legacy-mlp" | "split-encoders" | "action-only";
-
-export function rankerForward(kind: ModelKind, weights: RankerWeights, window: RankingInput) {
-  const legacy = kind === "legacy-mlp";
+export function rankerForward(weights: RankerWeights, window: RankingInput) {
   const state = new Float64Array(HIDDEN);
-  if (kind !== "action-only") project(state, 0, window.state, weights.stateWeights);
-  if (!legacy) state.forEach((value, k) => { state[k] = Math.tanh(value); });
-  const context = weights.output.map((value, k) => legacy ? value : value + state[k]!);
+  project(state, 0, window.state, weights.stateWeights);
+  state.forEach((value, k) => { state[k] = Math.tanh(value); });
+  const context = weights.output.map((value, k) => value + state[k]!);
   const rows = new Float64Array(window.actions.length * HIDDEN);
   const logits = window.actions.map((action, row) => {
     const start = row * HIDDEN;
     rows.set(weights.bias, start);
-    if (legacy) for (let k = 0; k < HIDDEN; k++) rows[start + k]! += state[k]!;
     project(rows, start, action, weights.actionWeights);
     let score = 0;
     for (let k = 0; k < HIDDEN; k++) {

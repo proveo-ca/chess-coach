@@ -11,6 +11,7 @@ import type { BcWindow } from "./bc-campaign";
 /** Match-history winner windows live far above every self-play seed range. */
 export const MATCH_HISTORY_SEED_BASE = 9000;
 /** Bounded operator-supplied corpus input. */
+export const MAX_CORPUS_FILE_BYTES = 128 * 1024 * 1024;
 export const MAX_CORPUS_GAMES = 1000;
 export const MAX_CORPUS_PLIES = 256;
 

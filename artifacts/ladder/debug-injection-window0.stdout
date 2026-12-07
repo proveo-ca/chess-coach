@@ -1,9 +1,0 @@
-{
-  "actionSet": "enumerated+injected",
-  "enumeratedCount": 512,
-  "injectedCount": 1,
-  "teacherRank": null,
-  "exactAgreement": true,
-  "teacherKeyPresent": true,
-  "learnerEqualsTeacher": true
-}

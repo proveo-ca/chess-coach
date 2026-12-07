@@ -19,6 +19,7 @@ const SYNTHETIC_MODEL_ID = createHash("sha256").update(SYNTHETIC_SCRIPT_ID).dige
 const SYNTHETIC_INJECTED_SCRIPT_ID = "policy-argmax-synthetic-injected";
 const SYNTHETIC_INJECTED_MODEL_ID = createHash("sha256").update(SYNTHETIC_INJECTED_SCRIPT_ID).digest("hex");
 const syntheticScriptIds = new Set([SYNTHETIC_SCRIPT_ID, SYNTHETIC_INJECTED_SCRIPT_ID]);
+const DEFAULT_OUTPUT = ".cache/ml/ladder";
 
 const USAGE = `usage: ladder <command> [options]
 
@@ -66,10 +67,8 @@ const USAGE = `usage: ladder <command> [options]
     --min-units <n>      (default 20)   --min-windows <n> (default 200)
     --bootstrap <n>      (default 2000) --budget <ms> (default 10000)
     --skip-diagnostic    skip the injected-strength diagnostic run
-    --no-match-history   exclude the retained human-vs-strategic winner
-                        post-reference (on by default per the operator
-                        directive of 2026-12-03)
-    --out <dir>          (default artifacts/ladder/bc-pilot)
+    --match-history <path>  add winner plans from a StarChess history export (repeatable)
+    --out <dir>          (default ${DEFAULT_OUTPUT}/bc-pilot)
 
 exit codes: 0 pass · 1 fail · 2 inconclusive · 3 usage/config/campaign error`;
 
@@ -94,11 +93,22 @@ class FlagReader {
   }
   read(name: string): string {
     const index = this.flags.indexOf(name);
-    if (index === -1 || index + 1 >= this.flags.length) failUsage(`missing value for ${name}`);
-    return this.flags[index + 1]!;
+    const value = this.flags[index + 1];
+    if (index < 0 || !value || value.startsWith("--")) return failUsage(`missing value for ${name}`);
+    return value;
   }
   optional(name: string, fallback: string): string {
     return this.has(name) ? this.read(name) : fallback;
+  }
+  paths(name: string): string[] {
+    const paths: string[] = [];
+    for (const [index, flag] of this.flags.entries()) {
+      if (flag !== name) continue;
+      const path = this.flags[index + 1];
+      if (!path || path.startsWith("--")) return failUsage(`missing path for ${name}`);
+      paths.push(path);
+    }
+    return paths;
   }
   int(name: string, fallback?: number, minimum = 0): number {
     const raw = this.optional(name, fallback === undefined ? "" : String(fallback));
@@ -167,8 +177,6 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     failUsage("unknown command");
   }
   const flags = new FlagReader(argv.slice(1));
-  const out = flags.optional("--out", "artifacts/ladder");
-  mkdirSync(out, { recursive: true });
   const scripts = buildScripts();
 
   if (command === "bc") {
@@ -192,8 +200,11 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     const minWindows = flags.int("--min-windows", 200, 1);
     const bootstrap = flags.int("--bootstrap", 2000, 1);
     const budget = flags.int("--budget", 10_000, 1);
+    const matchHistoryPaths = flags.paths("--match-history");
+    if (matchHistoryPaths.length > 0 && flags.has("--no-match-history")) {
+      failUsage("--match-history conflicts with --no-match-history");
+    }
     const baseDir = fileURLToPath(new URL("../../../../target/debug/", import.meta.url));
-    const bcOut = flags.has("--out") ? flags.read("--out") : "artifacts/ladder/bc-pilot";
     const receipt = await bcCampaign({
       trainSeeds: Array.from({ length: trainSeedCount }, (_, index) => BC_TRAIN_SEED_FLOOR + index),
       units,
@@ -217,15 +228,8 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
       },
       budgetMs: budget,
       skipInjectedDiagnostic: flags.has("--skip-diagnostic"),
-      out: bcOut,
-      // Operator post-reference (2026-12-03): the retained human-vs-strategic
-      // corpora are reference label sources by directive — on unless disabled.
-      matchHistoryPaths: flags.has("--no-match-history")
-        ? null
-        : [
-            fileURLToPath(new URL("../../../../_work/gpu-owner-recovery/runs/host-canonical-r4-source-1/offline-reference-proposal-1/corpus-inputs-1/inputs/reference/starchess-match-history-20260929-203446.json", import.meta.url)),
-            fileURLToPath(new URL("../../../../artifacts/ladder/corpus/starchess-match-history-20261202-220030.json", import.meta.url)),
-          ],
+      out: flags.optional("--out", `${DEFAULT_OUTPUT}/bc-pilot`),
+      matchHistoryPaths,
     });
     process.stdout.write(
       `bc: p1=${receipt.p1.verdict} p2=${receipt.p2.verdict} p3=${receipt.p3.trigger}` +
@@ -236,6 +240,8 @@ export const ladderCli = async (argv: readonly string[]): Promise<number> => {
     return receipt.exitCode;
   }
 
+  const out = flags.optional("--out", DEFAULT_OUTPUT);
+  mkdirSync(out, { recursive: true });
   if (command === "coverage") {
     const games = flags.int("--games", 1, 1);
     const seeds = flags.int("--seeds", 1, 1);

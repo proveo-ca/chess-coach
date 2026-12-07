@@ -73,7 +73,6 @@ It neither consumes the genuine pinned corpus/strategic player for a rollout nor
 Its C13 integration retains actual private proof/history/proposal bytes and commits one synthetic completion through SQLite after all process receipts pass.
 It also checks retained initial native bytes after the SQLite model changes and removes the owned scratch pair only after verified child/learner closure.
 It does not qualify C2, C8, final loading, storage durability or operational deadlines.
-The failed cross-process clock fixtures remain retained alongside successful synthetic evidence under `/tmp/opencode/chess-coach-ii-whole-match-*`.
 
 `MatchProcess` uses supported `node:child_process` detached process groups and fixed non-detached native scoring children.
 Only the owned group receives a cutoff signal.

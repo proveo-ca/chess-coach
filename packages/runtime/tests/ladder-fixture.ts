@@ -1,11 +1,26 @@
 // SPEC: _spec/ladder-gate.puml
 import { createHash } from "node:crypto";
 import { FEATURE_VERSION } from "@chess-coach/policy";
+import { formatScFen, normalizeSnapGas } from "@chess-coach/starchess-core";
+import { initializeGame, openGame, settleGame } from "../../contracts/src/game-session";
+import type { MatchHistoryGame } from "../src/ladder/match-history";
 import { ladderDecisionShape, ladderGameShape } from "../src/ladder/record";
 import type { LadderDecision, LadderGameRecord } from "../src/ladder/record";
 
 const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
 export const digest = sha256;
+
+export function matchHistoryFixture(result: MatchHistoryGame["result"] = "win"): MatchHistoryGame {
+  let session = initializeGame();
+  const scfens = [formatScFen(normalizeSnapGas(session.snapshot))];
+  const resolves: MatchHistoryGame["resolves"][number][] = [];
+  for (let turn = 0; turn < 2; turn += 1) {
+    session = settleGame(openGame(session).session, { w: [], b: [] }).session;
+    scfens.push(formatScFen(normalizeSnapGas(session.snapshot)));
+    resolves.push({ queue: [] });
+  }
+  return { playerColor: "w", result, scfens, resolves };
+}
 
 export const makeDecision = (overrides: Partial<LadderDecision> = {}): LadderDecision =>
   ladderDecisionShape.parse({

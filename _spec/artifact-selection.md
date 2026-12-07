@@ -27,4 +27,4 @@ Do not select new expectations from a worker report or silently refresh pins aft
 Those fixtures do not register a real image, runtime or model.
 C9 selects resource/storage/FD design ceilings.
 Actual CPU placement, C13 storage target, independently frozen source/recipe expectations and Executor Gate0 acceptance remain open.
-The explicit input roles and output-registration method are in [gate0-packet.md](gate0-packet.md).
+The build contract defines pinned inputs and runtime outputs. [Build contract](gpu-build.puml)

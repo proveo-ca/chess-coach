@@ -1,11 +1,5 @@
 # Frozen MLP episode accumulation and numerical closure
 
-Status: C6 / C7 IMPLEMENTED AND NUMERICALLY CHECKED / NATIVE CHANNEL SOURCE VERIFIED / NOT TRAINING READY.
-
-Executor selected `Burn accumulation (Recommended)` for C6.
-Executor selected `Feature-complete sweep (Recommended)` for C7.
-Neither decision authorizes collection, training, capture/build or runtime qualification.
-
 ## C6: bounded frozen derivative ownership
 
 Use Burn's supported `GradientsAccumulator<PolicyModel>` and `GradientsParams`.
@@ -52,7 +46,6 @@ Add separate extrema, single-candidate, zero-advantage, empty, bound, failure an
 Compare accumulated updates with the existing whole-episode Burn objective.
 
 These synthetic numeric checks establish neither game-data improvement nor runtime resource qualification.
-The remaining acceptance path is [readiness.md](readiness.md).
 
 ## Native channel boundary
 
@@ -75,10 +68,6 @@ Its synthetic process/SQLite verification does not qualify the actual mounted ta
 Persisted Rust channel fixtures and `packages/runtime/tests/native-learner.e2e.test.ts` exercise real Burn processes with synthetic records and bounded inputs.
 They verify frozen scoring before/after ACK, accumulated proposals, empty diagnostics, identity failure and record reload.
 They run neither a game-data training episode nor a qualified confined runtime.
-
-The original 32-test Rust pass and 4,670 central differences remain in `/tmp/opencode/chess-coach-ii-burn-verification-2aiuuann/`.
-The new channel-targeted pass/build remains in `/tmp/opencode/chess-coach-ii-channel-check-f1__1wnj/`.
-The preceding device-reconfiguration fixture failure remains in `/tmp/opencode/chess-coach-ii-channel-check-og467qb_/`.
 
 ## C10: exact initial hidden seeds
 

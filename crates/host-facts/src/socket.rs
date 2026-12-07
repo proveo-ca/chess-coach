@@ -61,6 +61,7 @@ fn probe_error(error: rustix::io::Errno) -> ProbeError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{bind_socket, scratch};
     use std::io::{Read, Write};
     use std::os::unix::fs::symlink;
     use std::os::unix::net::{UnixListener, UnixStream};
@@ -88,47 +89,47 @@ mod tests {
 
     #[test]
     fn socket_pin_survives_leaf_replacement_without_reaching_replacement() {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let directory = scratch();
         let socket = directory.path().join("socket");
-        let original = UnixListener::bind(&socket).unwrap();
+        let original = bind_socket(&socket);
         let pin = PinnedSocket::open(directory.path(), &["socket"]).unwrap();
         std::fs::rename(&socket, directory.path().join("old-socket")).unwrap();
-        let replacement = UnixListener::bind(&socket).unwrap();
+        let replacement = bind_socket(&socket);
         assert_original_receives(&pin, &original, &replacement);
     }
 
     #[test]
     fn socket_pin_survives_parent_replacement_without_reaching_replacement() {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let directory = scratch();
         let parent = directory.path().join("parent");
         std::fs::create_dir(&parent).unwrap();
-        let original = UnixListener::bind(parent.join("socket")).unwrap();
+        let original = bind_socket(parent.join("socket"));
         let pin = PinnedSocket::open(directory.path(), &["parent", "socket"]).unwrap();
         std::fs::rename(&parent, directory.path().join("old-parent")).unwrap();
         std::fs::create_dir(&parent).unwrap();
-        let replacement = UnixListener::bind(parent.join("socket")).unwrap();
+        let replacement = bind_socket(parent.join("socket"));
         assert_original_receives(&pin, &original, &replacement);
     }
 
     #[test]
     fn socket_pin_survives_unlink_without_reaching_replacement() {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let directory = scratch();
         let socket = directory.path().join("socket");
-        let original = UnixListener::bind(&socket).unwrap();
+        let original = bind_socket(&socket);
         let pin = PinnedSocket::open(directory.path(), &["socket"]).unwrap();
         std::fs::remove_file(&socket).unwrap();
-        let replacement = UnixListener::bind(&socket).unwrap();
+        let replacement = bind_socket(&socket);
         assert_original_receives(&pin, &original, &replacement);
     }
 
     #[test]
     fn socket_probe_blocks_symlink_leaf_parent_wrong_kind_and_absence() {
-        let directory = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let directory = scratch();
         assert!(matches!(
             PinnedSocket::open(directory.path(), &["missing"]),
             Err(ProbeError::Absent)
         ));
-        let _listener = UnixListener::bind(directory.path().join("socket")).unwrap();
+        let _listener = bind_socket(directory.path().join("socket"));
         symlink("socket", directory.path().join("link")).unwrap();
         assert!(matches!(
             PinnedSocket::open(directory.path(), &["link"]),

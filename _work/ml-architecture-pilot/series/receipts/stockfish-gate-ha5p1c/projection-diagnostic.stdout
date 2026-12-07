@@ -1,2 +1,0 @@
-Stockfish 19 by the Stockfish developers (see AUTHORS file)
-info string CRITICAL ERROR: Command `position fen 4k3/8/8/8/8/RRRR4/PPPPPPP1/4K3 b - - 0 1` failed. Reason: Unsupported position. Too many pieces for WHITE.
