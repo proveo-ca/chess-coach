@@ -1,2 +1,0 @@
-[tools]
-"core:rust" = { version = "1.95.0", profile = "minimal", components = ["rustfmt", "clippy"], targets = [] }

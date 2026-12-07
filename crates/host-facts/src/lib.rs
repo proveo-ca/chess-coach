@@ -189,8 +189,33 @@ pub fn encode_report(report: &Report) -> Result<Vec<u8>, &'static str> {
 }
 
 #[cfg(test)]
+mod test_support {
+    use std::fs::{self, File};
+    use std::os::fd::AsRawFd;
+    use std::os::unix::net::UnixListener;
+    use std::path::Path;
+
+    pub(crate) fn scratch() -> tempfile::TempDir {
+        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.cache/ml/scratch");
+        fs::create_dir_all(&directory).unwrap();
+        tempfile::tempdir_in(directory).unwrap()
+    }
+
+    pub(crate) fn bind_socket(path: impl AsRef<Path>) -> UnixListener {
+        let path = path.as_ref();
+        let parent = File::open(path.parent().unwrap()).unwrap();
+        let parent_fd = parent.as_raw_fd().to_string();
+        let address = Path::new("/proc/self/fd")
+            .join(parent_fd)
+            .join(path.file_name().unwrap());
+        UnixListener::bind(address).unwrap()
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{bind_socket, scratch};
     use std::io::{Read, Write};
     use std::os::unix::net::UnixListener;
     use std::time::Duration;
@@ -205,7 +230,7 @@ mod tests {
     }
 
     fn root() -> tempfile::TempDir {
-        let root = tempfile::tempdir_in("/tmp/opencode").unwrap();
+        let root = scratch();
         std::fs::create_dir_all(root.path().join("run/user/1000")).unwrap();
         cgroup::fixture(root.path());
         root
@@ -250,8 +275,8 @@ mod tests {
     fn collector_neither_both_and_unsafe_endpoints_never_connect() {
         let root = root();
         assert_eq!(collect_at(root.path(), caller()).error, Some("NO_ENDPOINT"));
-        let first = UnixListener::bind(root.path().join("run/docker.sock")).unwrap();
-        let second = UnixListener::bind(root.path().join("run/user/1000/docker.sock")).unwrap();
+        let first = bind_socket(root.path().join("run/docker.sock"));
+        let second = bind_socket(root.path().join("run/user/1000/docker.sock"));
         first.set_nonblocking(true).unwrap();
         second.set_nonblocking(true).unwrap();
         let result = collect_at(root.path(), caller());
@@ -335,7 +360,7 @@ mod tests {
     fn collector_synthetic_unix_e2e_serializes_only_safe_metadata_and_false_gates() {
         for path in ["run/docker.sock", "run/user/1000/docker.sock"] {
             let root = root();
-            let listener = UnixListener::bind(root.path().join(path)).unwrap();
+            let listener = bind_socket(root.path().join(path));
             let server = fake_server(listener, None);
             let result = collect_at(root.path(), caller());
             let bytes = encode_report(&result).unwrap();
@@ -356,7 +381,7 @@ mod tests {
     fn collector_first_failure_prevents_info_and_later_failure_retains_version() {
         for fail_at in [0, 1] {
             let root = root();
-            let listener = UnixListener::bind(root.path().join("run/docker.sock")).unwrap();
+            let listener = bind_socket(root.path().join("run/docker.sock"));
             let server = fake_server(listener, Some(fail_at));
             let result = collect_at(root.path(), caller());
             assert!(!result.passed());
@@ -371,7 +396,7 @@ mod tests {
     #[test]
     fn collector_cgroup_failure_preserves_partial_facts_without_connecting() {
         let root = root();
-        let listener = UnixListener::bind(root.path().join("run/docker.sock")).unwrap();
+        let listener = bind_socket(root.path().join("run/docker.sock"));
         listener.set_nonblocking(true).unwrap();
         std::fs::write(root.path().join("proc/self/mountinfo"), vec![b'x'; 262_145]).unwrap();
         let result = collect_at(root.path(), caller());
@@ -388,7 +413,7 @@ mod tests {
     #[test]
     fn collector_mount_binding_failure_prevents_docker_requests() {
         let root = root();
-        let listener = UnixListener::bind(root.path().join("run/docker.sock")).unwrap();
+        let listener = bind_socket(root.path().join("run/docker.sock"));
         listener.set_nonblocking(true).unwrap();
         std::fs::write(root.path().join("proc/self/mountinfo"), "").unwrap();
         let result = collect_at(root.path(), caller());
@@ -404,7 +429,7 @@ mod tests {
     fn collector_stdout_bound_includes_json_escaping_and_final_newline() {
         let root = root();
         std::fs::write(root.path().join("proc/self/cgroup"), vec![0; 65_536]).unwrap();
-        let listener = UnixListener::bind(root.path().join("run/docker.sock")).unwrap();
+        let listener = bind_socket(root.path().join("run/docker.sock"));
         let server = fake_server(listener, None);
         let result = collect_at(root.path(), caller());
         assert_eq!(server.join().unwrap(), 2);

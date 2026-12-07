@@ -1,8 +1,9 @@
 // SPEC: _spec/learning-runtime.puml, _spec/policy-runtime.puml
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { expect, test } from "bun:test";
+import { repositoryScratch } from "./repository-scratch";
 import { canonicalInitialObservation } from "../../contracts/src/initialization";
 import { decodeScoreResponse, encodeScoreRequest } from "../../contracts/src/inference";
 import { NativeLearner } from "../src/native-learner";
@@ -13,7 +14,7 @@ import { FEATURE_VERSION, FEATURES } from "@chess-coach/policy";
 import { deriveStream } from "../src/rng";
 
 function setup() {
-  const root = mkdtempSync("/tmp/opencode/chess-coach-ii-native-channel-"), base = fileURLToPath(new URL("../../../target/debug/", import.meta.url));
+  const root = repositoryScratch("native-channel-"), base = fileURLToPath(new URL("../../../target/debug/", import.meta.url));
   const native = Bun.spawnSync([`${base}examples/initial-record`], { env: { RAYON_NUM_THREADS: "2" }, stdout: "pipe", stderr: "pipe", timeout: 10_000 });
   if (native.exitCode !== 0) throw new Error(new TextDecoder().decode(native.stderr));
   const modelId = createHash("sha256").update(native.stdout).digest("hex"), config = { version: "chess-coach.model-config.v1", architecture: "mlp-relu-32",

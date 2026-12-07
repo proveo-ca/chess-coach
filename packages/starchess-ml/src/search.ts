@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-pilot.puml, _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 import { planKey } from "@chess-coach/contracts/plan";
 import {
   applyCandidate,

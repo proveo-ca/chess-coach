@@ -1,8 +1,8 @@
 @startuml ml-stockfish-gate
 ' purpose: qualify the confirmed StarChess ML planner against real Stockfish-assisted Strategic under a common decision budget.
-' covers: _work/ml-architecture-pilot/series/panel.ts
-' covers: _work/ml-architecture-pilot/series/stockfish-gate.ts
-' covers: _work/ml-architecture-pilot/series/stockfish-gate.test.ts
+' covers: tooling/ml/series/panel.ts
+' covers: tooling/ml/series/stockfish-gate.ts
+' covers: tooling/ml/series/stockfish-gate.test.ts
 ' covers: packages/starchess-arena/src/players/strategic.ts
 ' covers: packages/starchess-arena/src/feed/nodeStockfishFeed.ts
 ' covers: packages/starchess-arena/src/feed/types.ts
@@ -13,7 +13,7 @@
 ' covers: package.json
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 
-title StarChess · Phase 4 equal-time Stockfish gate
+title StarChess · Equal-time Stockfish gate
 
 component "panel.ts\n2 warm-up openings · 24 held-out openings" as PANEL <<app>>
 database "Predeclaration\nOpening identities, model and engine digests" as MANIFEST <<db>>
@@ -23,7 +23,7 @@ component "strategic.ts\nCandidate settlement and FEN projection" as STRATEGIC <
 component "nodeStockfishFeed.ts\nBudgeted UCI scoring" as FEED <<app>>
 node "Real Stockfish executable" as UCI <<host>>
 component "Ladder runner\nCommon-parent admission and settlement" as RUN <<app>>
-database "Strength receipt\nPaired Elo, timing, and feed exposure" as RESULT <<db>>
+database "Local strength report\nPaired Elo, timing, and feed exposure" as RESULT <<db>>
 database "StarChess Review exports\nFinished games" as REVIEW <<db>>
 
 PANEL ARROW_MAIN MANIFEST : freeze opening identities and shared budget

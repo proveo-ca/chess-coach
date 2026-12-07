@@ -3,11 +3,11 @@
 ' covers: packages/runtime/src/ladder/runner.ts
 ' covers: packages/runtime/src/ladder/index.ts
 ' covers: packages/runtime/tests/ladder-runner.test.ts
-' covers: _work/ml-architecture-pilot/series/panel.ts
-' covers: _work/ml-architecture-pilot/series/three-way-ladder.ts
-' covers: _work/ml-architecture-pilot/series/three-way-ladder.test.ts
-' covers: _work/ml-architecture-pilot/series/three-way-replay.ts
-' covers: _work/ml-architecture-pilot/series/three-way-replay.test.ts
+' covers: tooling/ml/series/panel.ts
+' covers: tooling/ml/series/three-way-ladder.ts
+' covers: tooling/ml/series/three-way-ladder.test.ts
+' covers: tooling/ml/series/three-way-replay.ts
+' covers: tooling/ml/series/three-way-replay.test.ts
 ' covers: package.json
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 
@@ -21,7 +21,7 @@ component "Search-trained proposer\nConfirmed 18-game outcome evaluator" as ML <
 component "three-way-ladder.ts\nThree pairings · both colors per opening" as LADDER <<app>>
 component "Ladder runner\nCommon-parent settlement and planning latency" as RUN <<app>>
 component "three-way-replay.ts\nValidate and pack rated games" as REPLAY <<app>>
-database "Strength receipt\nPairwise Elo, intervals, aborts and p95 latency" as RATING <<db>>
+database "Local strength report\nPairwise Elo, intervals, aborts and p95 latency" as RATING <<db>>
 database "StarChess Review exports\nPacked games grouped by pairing" as REVIEW <<db>>
 
 PANEL ARROW_MAIN MANIFEST : seed, snapshot and bank identity

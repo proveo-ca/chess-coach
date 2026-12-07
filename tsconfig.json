@@ -10,7 +10,10 @@
     "resolveJsonModule": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": []
+    "types": [],
+    "paths": {
+      "~/*": ["./apps/starchess/src/*"]
+    }
   },
   "include": [
     "packages/contracts/src",

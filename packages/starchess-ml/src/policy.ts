@@ -29,7 +29,7 @@ export function createPolicyProposer(
       onRanked?.(pool.length, false);
       return incumbent;
     }
-    const { logits } = rankerForward("split-encoders", weights, encodeRankingInput(observation, rows.map(row => row.row)));
+    const { logits } = rankerForward(weights, encodeRankingInput(observation, rows.map(row => row.row)));
     if (!logits.every(Number.isFinite)) throw new Error("Non-finite policy scores");
     const ranked = rows.map((row, index) => ({ ...row, score: logits[index]! }))
       .sort((left, right) => right.score - left.score || left.index - right.index);

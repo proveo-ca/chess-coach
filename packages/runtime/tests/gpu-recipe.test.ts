@@ -95,7 +95,10 @@ test("prepared builder and runtime inputs precede application outputs", () => {
 
 test("GPU and CPU recipes retain the same pinned stages and registered application copies", async () => {
   const lines = (source: string, prefix: string) => source.split("\n").filter(line => line.startsWith(prefix));
-  expect(lines(gpu, "FROM ")).toEqual(lines(cpu, "FROM "));
+  const cpuStages = lines(cpu, "FROM ");
+  expect(cpuStages).toHaveLength(3);
+  expect(cpuStages.every(stage => stage.includes("@sha256:"))).toBe(true);
+  expect(lines(gpu, "FROM ")).toEqual(cpuStages);
   expect(lines(gpu, "COPY --from=")).toEqual(lines(cpu, "COPY --from="));
   expect(lines(gpu, "COPY --chmod=")).toEqual(lines(cpu, "COPY --chmod="));
   expect(inputs.binaries).toEqual(["policy-score", "policy-channel", "policy-initialize"]);
@@ -103,8 +106,23 @@ test("GPU and CPU recipes retain the same pinned stages and registered applicati
   expect(commands[0]).not.toContain("--workspace");
   const entries = JSON.parse(await read("tooling/reference-entrypoints.json")).entries as string[];
   expect(entries).toHaveLength(6);
-  for (const entry of entries) expect(gpu).toContain(`/build/reference-output/${entry} /app/reference/${entry}`);
+  const referenceCopies = lines(cpu, "COPY --from=javascript ");
+  for (const entry of entries) {
+    const copy = `COPY --from=javascript /build/reference-output/${entry} /app/reference/${entry}`;
+    expect(referenceCopies).toContain(copy);
+  }
   for (const prefix of ["USER ", "ENTRYPOINT ", "CMD "]) expect(lines(gpu, prefix)).toEqual(lines(cpu, prefix));
+});
+
+test("CPU recipe runs offline and starts the image's init as a nonroot user", () => {
+  const steps = cpu.split("\n").filter(line => line.startsWith("RUN "));
+  expect(steps).toHaveLength(3);
+  expect(steps.every(step => step.startsWith("RUN --network=none "))).toBe(true);
+  expect(cpu).toContain("--locked --offline --jobs 2");
+  expect(cpu).toContain("--frozen-lockfile --production --ignore-scripts");
+  expect(cpu).toContain('ENTRYPOINT ["/sbin/chess-init", "-g", "--"]');
+  expect(cpu).toContain("USER 1000:1000");
+  for (const directive of ["curl ", "--privileged", "VOLUME "]) expect(cpu).not.toContain(directive);
 });
 
 test("recipe steps cannot silently provision missing compiler inputs", () => {

@@ -24,7 +24,7 @@ use std::{
 };
 
 fn scratch() -> tempfile::TempDir {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../_work/gpu-owner-recovery/scratch");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.cache/ml/scratch");
     fs::create_dir_all(&root).unwrap();
     tempfile::tempdir_in(root.canonicalize().unwrap()).unwrap()
 }

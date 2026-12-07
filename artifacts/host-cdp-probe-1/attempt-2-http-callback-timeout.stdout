@@ -1,6 +1,0 @@
-{
-  "status": "FAIL",
-  "mode": "http",
-  "endpoint": "http://host.docker.internal:9222",
-  "reason": "page callback timeout after 20000ms — host Chrome may not reach this VM at 172.17.0.17"
-}

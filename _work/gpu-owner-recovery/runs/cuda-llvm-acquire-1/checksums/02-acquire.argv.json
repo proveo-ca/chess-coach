@@ -1,6 +1,0 @@
-[
-  "/usr/local/bin/mise",
-  "run",
-  "--raw",
-  "cuda:acquire-llvm-checksums"
-]

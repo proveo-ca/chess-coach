@@ -1,44 +1,14 @@
 # Private staged runtime protocol
 
-## Goals
+Each `chess-coach.native.v1` direction carries closed JSON with an exact session, operation, message ordinal, and cursor. The launcher selects fixed current and reference entrypoints and independently owns their pipes. See [Native staged transaction](runtime-protocol.puml).
 
-Use closed versioned JSON through independently owned main/reference child pipes.
-Worker requests contain game operations and exact session/cursor bindings, never executable paths, hidden state, expected-artifact replacements or readiness booleans.
-Only trusted launcher configuration selects fixed source-bound entrypoints and artifact expectations.
-The protocol does not treat hashes or JSON parsing as runtime authority.
+1. The workers stage initialization, turn opening, or settlement against the committed parent.
+2. `NativeSession` compares the normalized boundaries. It checks each recipient's planning ordinal and contiguous event sequence against that recipient's prefix.
+3. The coordinator commits the exact staged cursor and boundary digest in both workers. It publishes the successor after both commit acknowledgements.
+4. A byte, timing, or binding failure revokes the attempt. The coordinator stops both transports and exposes no partial successor.
 
-## Transaction
+A live worker can return the previous reply for identical request bytes. Conflicting duplicates, gaps, incorrect bindings, and pending-operation reentry fail the worker.
 
-Each worker stages init/open/settlement without publishing a committed successor.
-The coordinator validates both bounded results and independently compares their normalized canonical data.
-It checks each recipient's next local boundary and contiguous event sequence against its committed prefix.
-It ACKs the exact staged data only after all comparison checks pass.
-It publishes the BOTH successor only after both commit acknowledgements pass.
-If one worker commits and the other fails, the attempt fails and both processes must stop.
-No partial public successor, rollback claim or continuing retry follows.
+The native proof follows canonical initialization, turn opening, one pass/pass settlement, and close. The reference adapter loads the pinned proof bundles and normalizes that scope to the current boundary shape. Whole-match play uses fixed precommit observations and privately admits the two plans together. See [Reference input verification](gate-closure.md) and [Match runtime](match-runtime.md).
 
-Each direction uses contiguous message ordinals.
-Exact duplicate request bytes may return the same previously completed reply without reexecuting game work or facts.
-Conflicting duplicates, gaps, wrong recipients/sessions/cursors and pending-operation reentry fail.
-The coordinator owns the channel objects and never accepts a worker-supplied process or pipe identity.
-
-## Modes and lifecycle
-
-Native-proof mode permits exactly canonical init, open, pass/pass settlement and close.
-It rejects model/feature/sampling/learning work and nonpass planning.
-Policy mode retains checked stage barriers and fixed precommit observations; ACK precedes one private whole-pair admission.
-No policy or opponent result exposes the first seat's queue to the other seat.
-
-Close requires no pending transaction.
-The positive native-proof close follows the completed pass boundary.
-The close reply is not EOF or successful process reap.
-The owned transport must separately close stdin, drain bounded stdout/stderr to EOF and observe successful exit/reap for both children.
-Any deadline, byte, parse, comparison, stream or lifecycle failure revokes the attempt.
-No clock reset, replacement child or fallback reference exists.
-
-## Verification boundary
-
-Unit tests may use explicit synthetic drivers/transports.
-They cannot establish actual independent-reference execution, confinement, effective cgroups or the cold F9 positive.
-Real F9 and runtime qualification require their separate fresh operational grants.
-Keep the final `trainingReady` acceptance outside worker-controlled data.
+A close acknowledgement starts transport completion. The coordinator checks closed stdin, bounded output streams drained to natural EOF, successful exit and reap, and the original deadline. See [Runtime supervision](supervision.md).

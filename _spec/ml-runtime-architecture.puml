@@ -20,11 +20,8 @@
 ' covers: packages/policy/tests/source-boundary.test.ts
 ' details: _spec/architecture.md
 ' consolidation goal: _spec/engine-consolidation.puml
-' status: test relocation and shim retirement complete; 14/14 fresh layout Bun checks PASS; native/runtime/training qualifications remain separate
-' retired workspace: packages/game-core has no runtime role; historical paths remain provenance, never current source ownership
-' note register: bottom of PRODUCT FK 10.5 (35 words, 57 syllables, 2 sentences)
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
-title Product / ML boundaries · canonical test ownership, layout Bun checks passed
+title StarChess · Product and native ML boundaries
 component "apps/chess\nchess coaching application" as CHESS <<app>>
 component "apps/starchess\nStarChess product application" as UI <<app>>
 component "packages/engine-core\ncommentary + FEN/move helpers" as COMMENTARY <<app>>
@@ -42,12 +39,6 @@ component "crates/policy-io\nstandard JSON / Serde scoring" as IO <<app>>
 component "packages/policy\nbounded candidates + versioned encoder" as POLICY <<app>>
 database "Burn native model records\nsynthetic round-trip test" as STORE <<db>>
 node "Cargo + Bun\nstandard development tools" as TOOLS <<host>>
-node "Host mise\npreflight / planned seeding + provisioning" as HOST <<host>>
-node "Coding agent sbx\nnot the training target" as SBX <<host>>
-node "Host Docker GPU job\nseparate execution approval" as GPU <<host>>
-HOST ..> GPU : separate provisioning / execution grants
-GPU ..> RUN : F64 learning requirement; not admission
-SBX ..> TOOLS : authorized source / synthetic verification
 CHESS --> COMMENTARY : prompts / validation
 UI --> PRODUCT : game API
 PRODUCT --> KERNEL : product validation contract
@@ -76,21 +67,9 @@ TOOLS --> IO : native / cross-language e2e
 note bottom of PRODUCT
   The shared kernel retains distinct contracts for
   product and native ML action admission.
-  Relocating tests into their canonical workspace
-  must not change which queues each path accepts
-  or grant permission to train on game data.
 end note
 note bottom of RUN
-  Runtime code and synthetic tests do not
-  establish readiness for training on game data.
-  The actual corpus and a production training run
-  still need separate proof and explicit approval.
-end note
-note right of GPU
-  The accepted F64 qualification retains its scope
-  without a fresh GPU run during this source
-  change. Main entrypoints remain disabled, and
-  the frozen numerical records receive no new
-  training authority.
+  The native development path uses CPU Flex.
+  The production GPU launch remains disabled.
 end note
 @enduml

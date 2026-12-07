@@ -95,7 +95,7 @@ impl Fixture {
             .unwrap()
             .canonicalize()
             .unwrap();
-        let scratch = repo.join("_work/gpu-owner-recovery/scratch");
+        let scratch = repo.join(".cache/ml/scratch");
         private_directory(&scratch);
         let temp = PrivateRoot(Some(
             tempfile::Builder::new()

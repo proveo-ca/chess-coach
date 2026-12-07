@@ -1,6 +1,7 @@
 // SPEC: _spec/checkpoint-runtime.puml
 import type {} from "bun";
 import { createHash } from "node:crypto";
+import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { z } from "zod";
 import { decodeNativeIntents, nativeIntentsShape } from "../../contracts/src/native-intents";
@@ -56,8 +57,8 @@ export async function auditPinnedCorpus(manifest: Uint8Array, source: Uint8Array
   if (manifest.byteLength > 1048576 || hash(manifest) !== CORPUS_MANIFEST_SHA256 || source.byteLength !== CORPUS_SOURCE_BYTES || hash(source) !== CORPUS_SOURCE_SHA256) throw new Error("Corpus: INPUT_IDENTITY");
   return new RecordedCorpus(await audit(manifest.slice(), source.slice()));
 }
-async function boundedRead(path: string, limit: number): Promise<Uint8Array> {
-  const handle = await open(path, "r");
+export async function readBoundedCorpusFile(path: string, limit: number): Promise<Uint8Array> {
+  const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const stat = await handle.stat();
     if (!stat.isFile() || stat.size > limit) throw new Error("Corpus: FILE_BOUND");
@@ -69,14 +70,14 @@ async function boundedRead(path: string, limit: number): Promise<Uint8Array> {
       offset += result.bytesRead;
     }
     if (offset !== stat.size) throw new Error("Corpus: FILE_CHANGED");
-    return bytes.slice(0, offset);
+    return bytes.subarray(0, offset);
   } finally { await handle.close(); }
 }
 export async function loadCapturedCorpus(): Promise<RecordedCorpus> {
   const path = "/app/reference/packages/starchess-arena/src/challenge/corpus.ts";
   const api = await import(path);
   if (typeof api.auditCorpus !== "function") throw new Error("Corpus: AUDIT_EXPORT");
-  const [manifest, source] = await Promise.all([boundedRead("/app/reference/_spec/corpora/ml-adjutant-corpus.manifest.json", 1048576),
-    boundedRead("/app/reference/starchess-match-history-20260929-203446.json", CORPUS_SOURCE_BYTES)]);
+  const [manifest, source] = await Promise.all([readBoundedCorpusFile("/app/reference/_spec/corpora/ml-adjutant-corpus.manifest.json", 1048576),
+    readBoundedCorpusFile("/app/reference/starchess-match-history-20260929-203446.json", CORPUS_SOURCE_BYTES)]);
   return auditPinnedCorpus(manifest, source, api.auditCorpus);
 }

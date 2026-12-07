@@ -1,8 +1,9 @@
 // SPEC: _spec/match-runtime.puml, _spec/checkpoint-runtime.puml
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "bun:test";
+import { repositoryScratch } from "./repository-scratch";
 import { MatchProcess } from "../src/match-process";
 import { Database } from "bun:sqlite";
 import { TrainingCoordinator } from "../src/training-coordinator";
@@ -15,7 +16,7 @@ import { syntheticCorpus } from "./match-fixture";
 import { ModelInputs } from "../src/model-inputs";
 
 test("actual whole synthetic child and two Burn learners commit retained completion only after verified close/reap", async () => {
-  const root = mkdtempSync("/tmp/opencode/chess-coach-ii-whole-match-"), base = fileURLToPath(new URL("../../../target/debug/", import.meta.url));
+  const root = repositoryScratch("whole-match-"), base = fileURLToPath(new URL("../../../target/debug/", import.meta.url));
   const initial = Bun.spawnSync([`${base}policy-initialize`, "101"], { env: { RAYON_NUM_THREADS: "2" }, stdout: "pipe", stderr: "pipe", timeout: 10_000 });
   expect(initial.exitCode).toBe(0);
   const modelId = createHash("sha256").update(initial.stdout).digest("hex");

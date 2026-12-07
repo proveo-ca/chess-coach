@@ -72,5 +72,3 @@ No storage allocation or full-experiment physical-fit result follows from that d
 See [state-persistence.md](state-persistence.md).
 The fixed coordinator-write bound is tighter than the sum of configured packet ceilings.
 It preserves initial records outside mutable SQLite rows and removes only successful owned tmpfs model inputs after verified lifecycle closure.
-See [storage-admission-decision.md](storage-admission-decision.md) for the 191,396,683,776-byte free-usable proposal and its unqualified 8 GiB planning allowance.
-Executor's actual-host `200gb` statement is not constrained by sbx-local free-space samples.

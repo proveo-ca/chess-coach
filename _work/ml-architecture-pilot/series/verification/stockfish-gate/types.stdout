@@ -1,7 +1,0 @@
-Scope: 3 of 13 workspace projects
-packages/starchess-core typecheck$ tsc -p tsconfig.json --noEmit
-packages/starchess-core typecheck: Done
-packages/starchess-arena typecheck$ tsc -p tsconfig.json --noEmit
-packages/starchess-arena typecheck: Done
-apps/server typecheck$ tsc --noEmit
-apps/server typecheck: Done

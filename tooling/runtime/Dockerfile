@@ -1,4 +1,4 @@
-# SPEC: _spec/runtime-inputs.md, _spec/reference-bundles.md
+# SPEC: _spec/gpu-build.puml, _spec/reference-bundles.md
 FROM docker.io/library/rust@sha256:4c2fd73ef19c5ef9d54bee03b06b2839a392604fbfcd578ed948b71b37c1d7fb AS native
 ENV CARGO_HOME=/capture/cargo-home CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2
 WORKDIR /build/native

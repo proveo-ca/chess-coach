@@ -1,6 +1,6 @@
 // SPEC: _spec/learning-runtime.puml, _spec/ladder-gate.puml
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ScActionInput } from "@chess-coach/starchess-core/engine";
 import { specialGasCost, UNIT_COST } from "@chess-coach/starchess-core/engine";
@@ -12,6 +12,7 @@ import type { DecisionJournal } from "../../../contracts/src/episode";
 import { openGame, settleGame } from "../../../contracts/src/game-session";
 import { GameAdmissionError } from "../../../contracts/src/game-session";
 import type { GameSession } from "../../../contracts/src/game-session";
+import { readBoundedCorpusFile } from "../corpus";
 import { NativeLearner } from "../native-learner";
 import { ProcessTransport } from "../process-transport";
 import { distribution, selectedIndex } from "../policy-session";
@@ -32,9 +33,8 @@ import type { LadderGameRecord } from "./runner";
 import { deriveLadderStream } from "./rng";
 import { schedule } from "./schedule";
 import type { LadderScriptId } from "./schedule";
-import { harvestMatchHistoryWinners } from "./match-history";
+import { harvestMatchHistoryWinners, MATCH_HISTORY_SEED_BASE, MAX_CORPUS_FILE_BYTES } from "./match-history";
 import type { MatchHistoryGame, MatchHistoryWinnerReport } from "./match-history";
-import { MATCH_HISTORY_SEED_BASE } from "./match-history";
 
 export const BC_CAMPAIGN_VERSION = "chess-coach.bc-campaign.v1";
 /** Train seed indexes start here; held-out evaluation uses 0..n-1 — disjoint by construction. */
@@ -642,16 +642,15 @@ export async function bcCampaign(config: BcCampaignConfig): Promise<BcCampaignRe
     return { report: selfPlay.report, windows: [...selfPlay.windows] };
   });
   writeJson(join(out, "corpus.json"), harvest.report);
-  // Operator post-reference (2026-12-03): append the match-history winner
-  // windows after the self-play corpus — a distinct label source, receipted
-  // per corpus file.
   let matchHistoryWindows = 0;
   if (config.matchHistoryPaths && config.matchHistoryPaths.length > 0) {
-    const matchHistory = await phase("match-history", () => {
+    const matchHistory = await phase("match-history", async () => {
       const files: { path: string; report?: MatchHistoryWinnerReport; error?: string; windows: number; coveredWindows: number }[] = [];
       for (const [fileIndex, path] of (config.matchHistoryPaths ?? []).entries()) {
         try {
-          const history = JSON.parse(readFileSync(path, "utf8")) as { games: MatchHistoryGame[] };
+          const bytes = await readBoundedCorpusFile(path, MAX_CORPUS_FILE_BYTES);
+          const json = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf8");
+          const history = JSON.parse(json) as { games: MatchHistoryGame[] };
           // 1000 seed slots per corpus file — game indexes never collide.
           const result = harvestMatchHistoryWinners(history.games, MATCH_HISTORY_SEED_BASE + 1000 * fileIndex);
           harvest.windows.push(...result.windows);
