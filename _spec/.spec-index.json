@@ -2,6 +2,14 @@
   "version": 1,
   "specs": [
     {
+      "spec": "_spec/ml-architecture-pilot.puml",
+      "covers": [
+        "_work/ml-architecture-pilot/ranker.ts",
+        "_work/ml-architecture-pilot/search.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/engine-consolidation.puml",
       "covers": [
         "packages/starchess-core/src/engine/**",

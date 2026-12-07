@@ -1,0 +1,54 @@
+@startuml ml-architecture-pilot
+' purpose: isolate plan-ranking quality and shallow-search strength in bounded Level 3 pilots.
+' covers: _work/ml-architecture-pilot/ranker.ts
+' covers: _work/ml-architecture-pilot/search.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+
+title StarChess · Level 3 architecture pilots
+
+package "Plan ranking" {
+  component "Strategic self-play\ntraining and held-out seed groups" as CORPUS <<app>>
+  component "Fixed ordered candidates\ncanonical teacher row included" as CANDIDATES <<app>>
+  component "Recipient state encoder\nshared across candidate plans" as STATE <<app>>
+  component "Ordered plan encoder" as PLAN <<app>>
+  component "State–action interaction\nlistwise training" as RANKER <<app>>
+  component "Baseline scorer\nsame held-out candidates" as BASELINE <<app>>
+  database "Ranking receipt\ntop-1 · top-5 · reciprocal rank" as RANK_RESULT <<db>>
+}
+
+package "Shallow search" {
+  component "Strategic shortlist\nincludes the Strategic choice" as SHORTLIST <<app>>
+  component "Recipient-local evidence\nplausible opponent replies" as BELIEFS <<app>>
+  component "Common-parent joint resolution\nheuristic outcome ranking" as SEARCH <<app>>
+  component "Ladder runner\npaired colors vs Strategic" as LADDER <<app>>
+  database "Strength receipt\nW/D/L · aborts · Elo interval · latency" as STRENGTH <<db>>
+}
+
+CORPUS ARROW_MAIN CANDIDATES : recipient observations and teacher plans
+CANDIDATES ARROW_MAIN STATE : shared state
+CANDIDATES ARROW_MAIN PLAN : candidate actions
+STATE ARROW_MAIN RANKER : encoded state
+PLAN ARROW_MAIN RANKER : encoded plan
+CANDIDATES ARROW_OPTIONAL BASELINE : held-out windows
+RANKER ARROW_MAIN RANK_RESULT : held-out ranks
+BASELINE ARROW_MAIN RANK_RESULT : control ranks
+
+SHORTLIST ARROW_MAIN SEARCH : candidate plans
+BELIEFS ARROW_MAIN SEARCH : hypothetical replies
+SEARCH ARROW_MAIN LADDER : selected plan
+LADDER ARROW_MAIN STRENGTH : paired results
+
+note bottom of RANKER
+  The interaction term lets candidate preferences
+  vary with observations. An additive state
+  contribution is constant across candidate plans,
+  so it cannot change their relative order.
+end note
+
+note bottom of LADDER
+  Exclude aborted games from the rating estimate.
+  Check the fixed policy on distinct openings.
+  Require the paired interval above zero
+  to establish a strength gain.
+end note
+@enduml

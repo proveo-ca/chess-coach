@@ -1,0 +1,275 @@
+{
+  "version": "chess-coach.ml-architecture-pilot.search.v1",
+  "run": "bun _work/ml-architecture-pilot/search.ts",
+  "seeds": [
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+  ],
+  "distinctOpenings": 7,
+  "openingIds": [
+    "72a99891be1f8243077043a3fc653a245557d30713051f70c0cdc499df12246b",
+    "b45c138a63bb59753502161f075e1a6570015c89000076a53fd4f2224bae0743",
+    "a40a2cd0cbe2ca45e8219d3fe034c8dd4c6d9c26894ca5e8d771ad347247afcb",
+    "75a425fa6c55cdb8767de65888d3e30484222b3e93aec45ca037d319036f985f",
+    "4ba6771be5b77d2c1b19a0a15dde9128abacda073421e0c94e8ea2be5a18ed76",
+    "22db5f9292fd3eea93786db9775530225974fd49b5dbbde8d5600701bf9c288d",
+    "905df942e6c5d579708d38ed44c48c3155e007f31fbd5878e131603672aaac58",
+    "b45c138a63bb59753502161f075e1a6570015c89000076a53fd4f2224bae0743"
+  ],
+  "limits": {
+    "ownPlans": 4,
+    "enemyPlans": 2,
+    "ccHypotheses": 2,
+    "assumedEnemyBank": 4,
+    "minimumGhostConfidence": 0.5
+  },
+  "assumptions": {
+    "proposalProvider": "shipped Strategic shortlist uses its normal snapshot context",
+    "projection": "visible enemy units, own units/mines/tank modes, Command Center posterior, runner ghosts",
+    "enemyCCLives": 3,
+    "enemyGas": "acting side's planning capacity",
+    "enemyTankMode": "mobile",
+    "enemyMines": "omitted",
+    "replies": "Strategic ranked proposals on projected parent",
+    "aggregation": "uniform replies and normalized Command Center posterior",
+    "horizon": "one simultaneous settlement plus forced next-opening checks",
+    "settlement": "engine appender and resolver on projected parent; wire admission and journaling occur in rated games",
+    "tie": "Strategic order"
+  },
+  "checks": {
+    "baselineIdentityAndLegality": 16,
+    "deterministicSelections": 16,
+    "hiddenResourceInvariance": 16,
+    "authoritativeSettlementParity": 8
+  },
+  "outcomeCounts": {
+    "wins": 9,
+    "draws": 2,
+    "losses": 5,
+    "aborted": 0
+  },
+  "gate": {
+    "version": "chess-coach.ladder-gate.v1",
+    "decision": "inconclusive",
+    "reason": "insufficient finished units (8 < 20)",
+    "exitCode": 2,
+    "configEcho": {
+      "baseline": "adjutant-strategic",
+      "candidate": "adjutant-strategic-search",
+      "kind": "superior",
+      "marginElo": 0,
+      "level": 0.95,
+      "bootstrap": 2000,
+      "minFinishedUnits": 20,
+      "maxCandidateAbortRate": 0.1,
+      "priorGames": 0.5,
+      "configDigest": "e593e53c963a00cd5e4d7ee1a36f90e1e198970b55e59ddbd7106d4ec21d7797"
+    },
+    "statistic": 85.93753921907916,
+    "ci": [
+      -63.88033714700475,
+      244.1330069175809
+    ],
+    "finishedUnits": 8,
+    "abortRates": {
+      "baseline": 0,
+      "candidate": 0
+    }
+  },
+  "openingDeduplicationSensitivity": {
+    "rule": "Keep first seed per opening snapshot+bank identity within cohort",
+    "seeds": [
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "gate": {
+      "version": "chess-coach.ladder-gate.v1",
+      "decision": "inconclusive",
+      "reason": "insufficient finished units (7 < 20)",
+      "exitCode": 2,
+      "configEcho": {
+        "baseline": "adjutant-strategic",
+        "candidate": "adjutant-strategic-search",
+        "kind": "superior",
+        "marginElo": 0,
+        "level": 0.95,
+        "bootstrap": 2000,
+        "minFinishedUnits": 20,
+        "maxCandidateAbortRate": 0.1,
+        "priorGames": 0.5,
+        "configDigest": "e593e53c963a00cd5e4d7ee1a36f90e1e198970b55e59ddbd7106d4ec21d7797"
+      },
+      "statistic": 72.93608333307309,
+      "ci": [
+        -98.3929717332303,
+        252.28206911099699
+      ],
+      "finishedUnits": 7,
+      "abortRates": {
+        "baseline": 0,
+        "candidate": 0
+      }
+    }
+  },
+  "timing": {
+    "baseline": {
+      "calls": 376,
+      "meanMs": 2.1144250212766607,
+      "p95Ms": 4.990680000000339,
+      "maxMs": 9.146748999999545
+    },
+    "search": {
+      "calls": 376,
+      "meanMs": 12.664749212765924,
+      "p95Ms": 21.59195699999964,
+      "maxMs": 70.93196100000023
+    },
+    "wallMs": 10663.947129
+  },
+  "searchActivity": {
+    "changedPlans": 173,
+    "comparedWindows": 376,
+    "comparisons": 1128
+  },
+  "games": [
+    {
+      "seedIndex": 40,
+      "searchColor": "b",
+      "result": "wins",
+      "turns": 28,
+      "abort": null,
+      "historyTailDigest": "c40ab08e3cf8c94b17a321a26a9642bb313072edb1e459b8daf48ae649c1e5f1"
+    },
+    {
+      "seedIndex": 40,
+      "searchColor": "w",
+      "result": "losses",
+      "turns": 23,
+      "abort": null,
+      "historyTailDigest": "29c201beefc07f2bbe89d0007dc5961823f734b9874f4371b4bfbe3a11d329ec"
+    },
+    {
+      "seedIndex": 41,
+      "searchColor": "b",
+      "result": "draws",
+      "turns": 29,
+      "abort": null,
+      "historyTailDigest": "f2b60349afe89148efeb078eb3fabde8b567b916c79cbe97c71a79f550f54984"
+    },
+    {
+      "seedIndex": 41,
+      "searchColor": "w",
+      "result": "wins",
+      "turns": 35,
+      "abort": null,
+      "historyTailDigest": "c7c5ce6981320dd3c780ea66dee3a7cb5efa59deb8a647b456eb242a5c6b5dda"
+    },
+    {
+      "seedIndex": 42,
+      "searchColor": "b",
+      "result": "wins",
+      "turns": 16,
+      "abort": null,
+      "historyTailDigest": "389fbd036677871695fbb1adf57777e7b7196b4143ac75e93cae25c2676334a6"
+    },
+    {
+      "seedIndex": 42,
+      "searchColor": "w",
+      "result": "wins",
+      "turns": 16,
+      "abort": null,
+      "historyTailDigest": "e3d4e6ad5557164164a78154144f28c307369127a93f3f30e11dbdf64633466e"
+    },
+    {
+      "seedIndex": 43,
+      "searchColor": "b",
+      "result": "wins",
+      "turns": 34,
+      "abort": null,
+      "historyTailDigest": "eb2560be567b5c54fc5af2e5e95ca0af01d0dfff0fbc083b9c8f8d68bab29e17"
+    },
+    {
+      "seedIndex": 43,
+      "searchColor": "w",
+      "result": "losses",
+      "turns": 23,
+      "abort": null,
+      "historyTailDigest": "1044b47dd60d98084f4f8d121dd0e7329563f4bd1f06f95e3f3e170330c9cf36"
+    },
+    {
+      "seedIndex": 44,
+      "searchColor": "b",
+      "result": "wins",
+      "turns": 34,
+      "abort": null,
+      "historyTailDigest": "b0fd510e5c0f7cd699b1a6137a91c65dd0d895b0cd062dc7c9ed6c4850f05c18"
+    },
+    {
+      "seedIndex": 44,
+      "searchColor": "w",
+      "result": "wins",
+      "turns": 27,
+      "abort": null,
+      "historyTailDigest": "5bb1cd6a688bfecd3f87eabf49b651abeca168c70695ff48e58be26e333451e5"
+    },
+    {
+      "seedIndex": 45,
+      "searchColor": "b",
+      "result": "losses",
+      "turns": 32,
+      "abort": null,
+      "historyTailDigest": "c19aa8722ea0ff712ca73fc0c4c2d4e98cc8d3bbaff77bbe363c69b0119fdd4b"
+    },
+    {
+      "seedIndex": 45,
+      "searchColor": "w",
+      "result": "losses",
+      "turns": 28,
+      "abort": null,
+      "historyTailDigest": "0c76f6df59ac11feccd5cc0c8fd060296fcc8f2cb5cbdf5d0534599ee06a3b07"
+    },
+    {
+      "seedIndex": 46,
+      "searchColor": "b",
+      "result": "losses",
+      "turns": 23,
+      "abort": null,
+      "historyTailDigest": "86a0b3a1cf228e8402970ab24fdfadd8f06048e5ac97073049bf0337662b46f0"
+    },
+    {
+      "seedIndex": 46,
+      "searchColor": "w",
+      "result": "wins",
+      "turns": 34,
+      "abort": null,
+      "historyTailDigest": "3cbaf0b23f70ca0b49b5c3ea12a13cf915922b7801024c9249c6174fb1918dee"
+    },
+    {
+      "seedIndex": 47,
+      "searchColor": "b",
+      "result": "draws",
+      "turns": 29,
+      "abort": null,
+      "historyTailDigest": "f2b60349afe89148efeb078eb3fabde8b567b916c79cbe97c71a79f550f54984"
+    },
+    {
+      "seedIndex": 47,
+      "searchColor": "w",
+      "result": "wins",
+      "turns": 35,
+      "abort": null,
+      "historyTailDigest": "c7c5ce6981320dd3c780ea66dee3a7cb5efa59deb8a647b456eb242a5c6b5dda"
+    }
+  ]
+}
