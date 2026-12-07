@@ -1,7 +1,9 @@
 // SPEC: _spec/ladder-runtime.puml
 import { expect, test } from "bun:test";
 import type { ScFenSnapshot } from "@chess-coach/starchess-core/engine";
+import { openGame } from "../../contracts/src/game-session";
 import type { LadderSideDriver } from "../src/ladder/drivers";
+import { EXPERIMENT_OPENING_VERSION, openingForSeed } from "../src/ladder/openings";
 import { deterministicCore } from "../src/ladder/record";
 import type { LadderGameRecord, LadderRunnerConfig } from "../src/ladder/runner";
 import { runLadderGame, runSchedule } from "../src/ladder/runner";
@@ -58,6 +60,43 @@ test("both seats plan from the identical empty-queue parent each window", async 
   expect(record.abort?.reason).toBe("progress-cap");
   expect(record.windows).toBe(2);
   expect(record.outcome).toBeNull();
+});
+
+test("an experimental opening feeds the identical parent to both colors and only the opted-in driver's observation", async () => {
+  const opening = openingForSeed(7);
+  const expected = openGame(opening.session).session;
+  const receipt = new Map<string, Set<"w" | "b">>();
+  const capture = (scriptId: string, recipientObservation?: true): LadderSideDriver => ({
+    kind: "snapshot",
+    scriptId,
+    recipientObservation,
+    plan(snapshot, ctx) {
+      expect(snapshot).toEqual(expected.snapshot);
+      expect(ctx.observationJson).toBe(recipientObservation
+        ? JSON.stringify(expected.recipients[ctx.side].observation)
+        : undefined);
+      const colors = receipt.get(scriptId) ?? new Set();
+      colors.add(ctx.side);
+      receipt.set(scriptId, colors);
+      return { actions: [] };
+    },
+  });
+  const unit = oneUnit("plain", "with-observation", 404);
+  const records = await runSchedule({ version: "chess-coach.ladder-schedule.v1", units: [unit] }, {
+    scripts: { plain: capture("plain"), "with-observation": capture("with-observation", true) },
+    maxWindows: 1,
+    openingSource: {
+      version: EXPERIMENT_OPENING_VERSION,
+      load(seedIndex) {
+        expect(seedIndex).toBe(404);
+        return opening;
+      },
+    },
+  });
+  expect(receipt.get("plain")).toEqual(new Set(["w", "b"]));
+  expect(receipt.get("with-observation")).toEqual(new Set(["w", "b"]));
+  expect(records.map((record) => record.openingVersion)).toEqual([EXPERIMENT_OPENING_VERSION, EXPERIMENT_OPENING_VERSION]);
+  expect(records.map((record) => record.prologueWindows)).toEqual([opening.prologueWindows, opening.prologueWindows]);
 });
 
 test("naive vs naive finishes with a real outcome and no probe decisions", async () => {

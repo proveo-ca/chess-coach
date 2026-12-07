@@ -1,0 +1,54 @@
+@startuml ml-architecture-series
+' purpose: measure three architecture changes independently against frozen heuristic search.
+' covers: _work/ml-architecture-pilot/search.ts
+' covers: _work/ml-architecture-pilot/series/panel.ts
+' covers: _work/ml-architecture-pilot/series/compare.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+
+title StarChess · Architecture strength comparisons
+
+component "panel.ts\nLegal, seeded Strategic prologues" as PANEL <<app>>
+database "Opening manifest\n18 training · 5 × 24 evaluation" as MANIFEST <<db>>
+component "Split encoders\nRank a legal Strategic pool" as SPLIT <<app>>
+component "Staged generation\nBounded legal B / C / F extensions" as STAGED <<app>>
+component "Learned value\nFit projected rollouts to game outcomes" as LEARNED <<app>>
+component "Search distillation\nLearn the proposal ranking from lookahead" as DISTILL <<app>>
+component "search.ts\nFrozen shortlist, replies and settlement\nOptional proposer or nonterminal value" as SEARCH <<app>>
+component "compare.ts\nStrategic anchor · independent trials" as COMPARE <<app>>
+component "Ladder runner\nOne opening, both colors" as RUN <<app>>
+database "Predeclaration\nSources, model, panel and gate" as PRE <<db>>
+database "Trial receipt\nW / D / L · aborts · Elo · latency" as POST <<db>>
+
+PANEL ARROW_MAIN MANIFEST : snapshot and bank identities
+MANIFEST ARROW_MAIN SPLIT : training openings
+MANIFEST ARROW_MAIN LEARNED : training openings
+MANIFEST ARROW_MAIN DISTILL : training openings
+SPLIT ARROW_OPTIONAL SEARCH : propose from recipient features
+STAGED ARROW_OPTIONAL SEARCH : propose distinct families
+LEARNED ARROW_OPTIONAL SEARCH : score nonterminal projections
+DISTILL ARROW_OPTIONAL SEARCH : learned proposals with learned value
+COMPARE ARROW_MAIN PRE : freeze before rated play
+MANIFEST ARROW_MAIN RUN : trial-specific held-out cohort
+COMPARE ARROW_MAIN RUN : frozen control and candidate
+SEARCH ARROW_MAIN RUN : plan selected from four proposals
+RUN ARROW_MAIN POST : paired strength result
+
+note bottom of MANIFEST
+  Deduplicate by opening snapshot and bank.
+  The training and evaluation panels have
+  disjoint identities.
+end note
+
+note bottom of RUN
+  The runner tags the opt-in opening source.
+  Snapshot drivers may request their own
+  serialized recipient observation.
+end note
+
+note bottom of POST
+  Promotion requires 24 complete pairs,
+  zero aborts, and the paired 95% Elo
+  interval above zero.
+  Rejected variants leave receipted evidence.
+end note
+@enduml

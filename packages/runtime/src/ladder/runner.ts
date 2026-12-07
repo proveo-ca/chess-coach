@@ -21,7 +21,8 @@ import {
   type LadderSnapshotContext,
   validatePlanAgainstParent,
 } from "./drivers";
-import { OPENING_VERSION, openingForSeed } from "./openings";
+import { EXPERIMENT_OPENING_VERSION, OPENING_VERSION, openingForSeed } from "./openings";
+import type { LadderOpening } from "./openings";
 import { ladderGameShape } from "./record";
 import type { LadderDecision, LadderGameRecord } from "./record";
 export type { LadderGameRecord } from "./record";
@@ -45,6 +46,10 @@ const outcomeOf = (snapshot: ScFenSnapshot): { winner: Side | null; draw: boolea
 export type LadderRunnerConfig = {
   /** Stateless drivers; all per-game randomness arrives through the context. */
   scripts: Readonly<Record<LadderScriptId, LadderSideDriver>>;
+  openingSource?: {
+    version: typeof EXPERIMENT_OPENING_VERSION;
+    load(seedIndex: number): LadderOpening;
+  };
   /** Defensive window cap (the 45-turn engine cap decides real games). Default 64. */
   maxWindows?: number;
   /** Per-window planning budget for recipient drivers. Default 10000ms. */
@@ -135,7 +140,9 @@ export async function runLadderGame(
     return rng;
   };
 
-  const opening = openingForSeed(unit.seed.seedIndex);
+  const opening = config.openingSource
+    ? config.openingSource.load(unit.seed.seedIndex)
+    : openingForSeed(unit.seed.seedIndex);
   let session: GameSession = opening.session;
 
   const counters = {
@@ -263,7 +270,11 @@ export async function runLadderGame(
         let plan: LadderPlan;
         let hoisted: Awaited<ReturnType<typeof probeTeacher>> | undefined;
         if (driver.kind === "snapshot") {
-          plan = await driver.plan(structuredClone(session.snapshot), snapshotContext(side));
+          const context = snapshotContext(side);
+          if (driver.recipientObservation) {
+            context.observationJson = JSON.stringify(session.recipients[side].observation);
+          }
+          plan = await driver.plan(structuredClone(session.snapshot), context);
         } else {
           if (injectSides.has(scriptOf(side))) {
             hoisted = await probeTeacher(side);
@@ -355,7 +366,7 @@ export async function runLadderGame(
     seedIndex: unit.seed.seedIndex,
     split: unit.seed.split,
     prologueWindows: opening.prologueWindows,
-    openingVersion: OPENING_VERSION,
+    openingVersion: config.openingSource?.version ?? OPENING_VERSION,
     a: unit.a,
     b: unit.b,
     colourOfA,

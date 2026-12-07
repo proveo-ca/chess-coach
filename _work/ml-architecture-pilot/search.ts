@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-pilot.puml
+// SPEC: _spec/ml-architecture-pilot.puml, _spec/ml-architecture-series.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -39,11 +39,20 @@ import { strategicDriver, STRATEGIC_SCRIPT_ID } from "../../packages/runtime/src
 
 type Side = StarChessColor;
 type Bank = Record<Side, number>;
-type Plan = readonly ScActionInput[];
+export type Plan = readonly ScActionInput[];
 type Hypothesis = { parent: ScFenSnapshot; bank: Bank; weight: number };
 type ReplyScenario = Hypothesis & { replies: readonly Plan[] };
 
-const SEARCH_SCRIPT_ID = "adjutant-strategic-search";
+export type SearchProposer = (
+  snapshot: ScFenSnapshot,
+  ctx: LadderSnapshotContext,
+  incumbent: readonly Plan[],
+  strategic: (limit: number) => Plan[],
+) => readonly Plan[];
+export type SearchEvaluator = (snapshot: ScFenSnapshot, bank: Bank, side: Side, heuristic: number) => number;
+export type SearchHooks = { propose?: SearchProposer; evaluate?: SearchEvaluator };
+
+export const SEARCH_SCRIPT_ID = "adjutant-strategic-search";
 const PILOT_SEEDS = [40, 41, 42, 43, 44, 45, 46, 47];
 const CONFIRMATION_SEEDS = Array.from({ length: 20 }, (_, index) => 48 + index);
 const DISTINCT_START_SEED = 68;
@@ -59,7 +68,7 @@ const LIMITS = {
 const SIDES: readonly Side[] = ["w", "b"];
 const other = (side: Side): Side => side === "w" ? "b" : "w";
 
-function strategicOptions(ctx: LadderSnapshotContext): StrategicAdjutantContext {
+export function strategicOptions(ctx: LadderSnapshotContext): StrategicAdjutantContext {
   return {
     color: ctx.side,
     storedFor: (side) => ctx.bank[side],
@@ -71,7 +80,7 @@ function strategicOptions(ctx: LadderSnapshotContext): StrategicAdjutantContext 
   };
 }
 
-function shortlist(
+export function shortlist(
   snapshot: ScFenSnapshot,
   context: StrategicAdjutantContext,
   limit: number,
@@ -88,6 +97,10 @@ function shortlist(
     if (plans.length === limit) break;
   }
   return plans;
+}
+
+export function strategicShortlist(snapshot: ScFenSnapshot, ctx: LadderSnapshotContext, limit: number): Plan[] {
+  return shortlist(snapshot, strategicOptions(ctx), limit);
 }
 
 function hypotheses(snapshot: ScFenSnapshot, ctx: LadderSnapshotContext): Hypothesis[] {
@@ -143,7 +156,7 @@ function hypotheses(snapshot: ScFenSnapshot, ctx: LadderSnapshotContext): Hypoth
   });
 }
 
-function replyScenarios(snapshot: ScFenSnapshot, context: LadderSnapshotContext): ReplyScenario[] {
+export function replyScenarios(snapshot: ScFenSnapshot, context: LadderSnapshotContext): ReplyScenario[] {
   const enemy = other(context.side);
   return hypotheses(snapshot, context).map((hypothesis) => {
     const ranked = shortlist(hypothesis.parent, {
@@ -155,7 +168,7 @@ function replyScenarios(snapshot: ScFenSnapshot, context: LadderSnapshotContext)
   });
 }
 
-function value(snapshot: ScFenSnapshot, bank: Bank, side: Side): number {
+export function value(snapshot: ScFenSnapshot, bank: Bank, side: Side): number {
   const outcome = scOutcome(snapshot);
   if (outcome) return outcome.draw ? 0 : outcome.winner === side ? 100 : -100;
   const enemy = other(side);
@@ -170,7 +183,7 @@ function value(snapshot: ScFenSnapshot, bank: Bank, side: Side): number {
   return score;
 }
 
-function resolvePlans(parent: ScFenSnapshot, bank: Bank, plans: Record<Side, Plan>) {
+export function resolvePlans(parent: ScFenSnapshot, bank: Bank, plans: Record<Side, Plan>) {
   let queued = parent;
   const spent = { w: 0, b: 0 };
   try {
@@ -190,7 +203,12 @@ function resolvePlans(parent: ScFenSnapshot, bank: Bank, plans: Record<Side, Pla
   return { settled, bank: nextBank };
 }
 
-function scorePlan(plan: Plan, side: Side, scenarios: readonly ReplyScenario[]): number | null {
+export function scorePlan(
+  plan: Plan,
+  side: Side,
+  scenarios: readonly ReplyScenario[],
+  evaluate?: SearchEvaluator,
+): number | null {
   let total = 0;
   for (const { parent, weight, bank, replies } of scenarios) {
     let subtotal = 0;
@@ -199,26 +217,39 @@ function scorePlan(plan: Plan, side: Side, scenarios: readonly ReplyScenario[]):
       const resolved = resolvePlans(parent, bank, pair);
       if (!resolved) return null;
       const assessed = scOutcome(resolved.settled) ? resolved.settled : beginScTurn(resolved.settled).next;
-      subtotal += value(assessed, resolved.bank, side);
+      const heuristic = value(assessed, resolved.bank, side);
+      const score = evaluate && !scOutcome(assessed)
+        ? evaluate(assessed, resolved.bank, side, heuristic)
+        : heuristic;
+      assert(Number.isFinite(score));
+      subtotal += score;
     }
     total += weight * subtotal / replies.length;
   }
   return total;
 }
 
-function select(snapshot: ScFenSnapshot, ctx: LadderSnapshotContext) {
-  const candidates = shortlist(snapshot, strategicOptions(ctx), LIMITS.ownPlans);
-  const baseline = candidates[0] ?? [];
+export function select(snapshot: ScFenSnapshot, ctx: LadderSnapshotContext, hooks: SearchHooks = {}) {
+  const incumbent = strategicShortlist(snapshot, ctx, LIMITS.ownPlans);
+  const candidates = hooks.propose && incumbent.length > 0
+    ? hooks.propose(snapshot, ctx, incumbent, (limit) => strategicShortlist(snapshot, ctx, limit))
+    : incumbent;
+  const baseline = incumbent[0] ?? [];
+  if (hooks.propose && incumbent.length > 0) {
+    assert(candidates.length > 0 && candidates.length <= LIMITS.ownPlans);
+    assert.equal(planKey(candidates[0]!), planKey(baseline));
+    assert.equal(new Set(candidates.map(planKey)).size, candidates.length);
+  }
   let selected = baseline;
   let comparisons = 0;
   if (candidates.length < 2) return { baseline, selected, comparisons };
   const scenarios = replyScenarios(snapshot, ctx);
   if (scenarios.length === 0) return { baseline, selected, comparisons };
-  const baselineScore = scorePlan(baseline, ctx.side, scenarios);
+  const baselineScore = scorePlan(baseline, ctx.side, scenarios, hooks.evaluate);
   if (baselineScore === null) return { baseline, selected, comparisons };
   let bestScore = baselineScore;
   for (const plan of candidates.slice(1)) {
-    const score = scorePlan(plan, ctx.side, scenarios);
+    const score = scorePlan(plan, ctx.side, scenarios, hooks.evaluate);
     if (score === null) continue;
     comparisons++;
     if (score > bestScore + 1e-9) {
@@ -415,7 +446,9 @@ async function main(mode: "" | "--confirmation" | "--distinct-openings") {
   console.log(JSON.stringify({ outcomeCounts, gate: result.gate, timing: result.timing, searchActivity: result.searchActivity }, null, 2));
 }
 
-const args = Bun.argv.slice(2);
-const mode = args[0] ?? "";
-assert(args.length <= 1 && (mode === "" || mode === "--confirmation" || mode === "--distinct-openings"));
-await main(mode);
+if (import.meta.main) {
+  const args = Bun.argv.slice(2);
+  const mode = args[0] ?? "";
+  assert(args.length <= 1 && (mode === "" || mode === "--confirmation" || mode === "--distinct-openings"));
+  await main(mode);
+}

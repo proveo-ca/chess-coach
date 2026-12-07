@@ -2,6 +2,15 @@
   "version": 1,
   "specs": [
     {
+      "spec": "_spec/ml-architecture-series.puml",
+      "covers": [
+        "_work/ml-architecture-pilot/search.ts",
+        "_work/ml-architecture-pilot/series/panel.ts",
+        "_work/ml-architecture-pilot/series/compare.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-architecture-pilot.puml",
       "covers": [
         "_work/ml-architecture-pilot/ranker.ts",

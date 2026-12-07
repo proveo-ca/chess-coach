@@ -10,6 +10,7 @@ import { validatePlanAgainstParent } from "./drivers";
 import { deriveLadderStream } from "./rng";
 
 export const OPENING_VERSION = "chess-coach.ladder-opening-v1";
+export const EXPERIMENT_OPENING_VERSION = "chess-coach.ladder-opening-experiment-v1";
 
 export type LadderOpening = {
   session: GameSession;

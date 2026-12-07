@@ -25,6 +25,7 @@ export type LadderSnapshotContext = {
   /** Pure baselines only — no engine feed, ever. */
   movetimeMs: 0;
   rng: () => number;
+  observationJson?: string;
 };
 
 export type LadderRecipientContext = {
@@ -53,6 +54,7 @@ export type LadderSideDriver =
   | {
       kind: "snapshot";
       scriptId: LadderScriptId;
+      recipientObservation?: true;
       plan(snapshot: ScFenSnapshot, ctx: LadderSnapshotContext): LadderPlan | Promise<LadderPlan>;
     }
   | {

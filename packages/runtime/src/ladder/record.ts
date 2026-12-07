@@ -1,7 +1,7 @@
 // SPEC: _spec/ladder-runtime.puml
 import { z } from "zod";
 import { ENUMERATION_VERSION } from "@chess-coach/policy";
-import { OPENING_VERSION } from "./openings";
+import { EXPERIMENT_OPENING_VERSION, OPENING_VERSION } from "./openings";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 
@@ -49,7 +49,7 @@ export const ladderGameShape = z
     seedIndex: z.int().min(0),
     split: z.enum(["train", "heldOut"]),
     prologueWindows: z.int().min(0).max(6),
-    openingVersion: z.literal(OPENING_VERSION),
+    openingVersion: z.enum([OPENING_VERSION, EXPERIMENT_OPENING_VERSION]),
     a: z.string().min(1).max(64),
     b: z.string().min(1).max(64),
     colourOfA: z.enum(["w", "b"]),

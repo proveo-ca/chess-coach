@@ -1,0 +1,438 @@
+{
+  "trial": "anchor",
+  "predeclarationSha256": "4b378deff18349ad2955ef74f60ccd340d5e7eb0c44fbccb69b78d8ce70c5817",
+  "counts": {
+    "wins": 31,
+    "draws": 2,
+    "losses": 15,
+    "aborts": 0
+  },
+  "gate": {
+    "version": "chess-coach.ladder-gate.v1",
+    "decision": "pass",
+    "reason": "CI lower bound 28.72 > 0.00 (predeclared superior bar)",
+    "exitCode": 0,
+    "configEcho": {
+      "baseline": "adjutant-strategic",
+      "candidate": "adjutant-strategic-search",
+      "kind": "superior",
+      "marginElo": 0,
+      "level": 0.95,
+      "bootstrap": 2000,
+      "minFinishedUnits": 24,
+      "maxCandidateAbortRate": 0,
+      "priorGames": 0.5,
+      "configDigest": "a897fa3957afca05f8d7a13141d5c771fe8ec86f0f61ecc636ebb982040bc948"
+    },
+    "statistic": 119.07054146255737,
+    "ci": [
+      28.71971697001011,
+      228.76302963914532
+    ],
+    "finishedUnits": 24,
+    "abortRates": {
+      "baseline": 0,
+      "candidate": 0
+    }
+  },
+  "timing": {
+    "baseline": {
+      "count": 1204,
+      "meanMs": 3.0958936121263774,
+      "p95Ms": 6.912037000001874
+    },
+    "candidate": {
+      "count": 1204,
+      "meanMs": 15.71398734800656,
+      "p95Ms": 29.545290000000023
+    },
+    "wallMs": 40092.509824
+  },
+  "finalSettings": {},
+  "games": [
+    {
+      "seedIndex": 2018,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 22,
+      "abort": null,
+      "historyTailDigest": "f77b278769ec604080cbf4b3b9360cf7ce0019067dbc620bc911756a6edd8937"
+    },
+    {
+      "seedIndex": 2018,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 22,
+      "abort": null,
+      "historyTailDigest": "55ceb24bf4aa499953b7bc53bf1dde90ea9b3e5b7d9a5a955c917c9e6928b418"
+    },
+    {
+      "seedIndex": 2019,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 36,
+      "abort": null,
+      "historyTailDigest": "5b804154c92966998765e580778364c0ac1ab2920620ba849a2092d05335cb14"
+    },
+    {
+      "seedIndex": 2019,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 28,
+      "abort": null,
+      "historyTailDigest": "bb656f8f1578163cdebf596c74e32a851b3cc6dc0cf7caa706207dba5edad43f"
+    },
+    {
+      "seedIndex": 2020,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 27,
+      "abort": null,
+      "historyTailDigest": "68afd0f4321b0137372aa0bb308a8872438ca99f2cff721e542b6edaa70e1ea0"
+    },
+    {
+      "seedIndex": 2020,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 30,
+      "abort": null,
+      "historyTailDigest": "e642381ac32e5daae8a5544f9b2fdef49c9960d954213948850ebace258c3f2c"
+    },
+    {
+      "seedIndex": 2021,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 29,
+      "abort": null,
+      "historyTailDigest": "3d3ed5b26d38a797138813d29d2bf69560cba466c76b57fcbc91204b26ada9ad"
+    },
+    {
+      "seedIndex": 2021,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 45,
+      "abort": null,
+      "historyTailDigest": "ee11aa49ca0bc3f2b80425e94fdb1bc67586bc145c5ebd06021f5d72630b2a3f"
+    },
+    {
+      "seedIndex": 2022,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 31,
+      "abort": null,
+      "historyTailDigest": "687ec4613a9a1f16f53ed1b285c6d2561972179e4712dca029b713071eee9803"
+    },
+    {
+      "seedIndex": 2022,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 35,
+      "abort": null,
+      "historyTailDigest": "6678a86cb2df1ac9cb881a7aebc30763445f7a6e28dc597faa94a62d78f38bec"
+    },
+    {
+      "seedIndex": 2023,
+      "colourOfCandidate": "b",
+      "outcome": "losses",
+      "turns": 40,
+      "abort": null,
+      "historyTailDigest": "abda78af63ff8771583c20638d6256c7ec815a0f12c8ee5d4d8cf3de2d3d6e1c"
+    },
+    {
+      "seedIndex": 2023,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 26,
+      "abort": null,
+      "historyTailDigest": "061a385d0897774d320ac88728cf2878588a5ac71542548a394b4f8f3e3a46b7"
+    },
+    {
+      "seedIndex": 2024,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 42,
+      "abort": null,
+      "historyTailDigest": "f82e1c652e3fee96205136b6422384c08da5c488177609c2edc86e006e13a15e"
+    },
+    {
+      "seedIndex": 2024,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 39,
+      "abort": null,
+      "historyTailDigest": "b1e0629af757e792626449c1534061e4bc5483d94ee766275627c296a89d2940"
+    },
+    {
+      "seedIndex": 2025,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 26,
+      "abort": null,
+      "historyTailDigest": "12b285a1a531f991741243b11cf10e2c34d51f99fd3939d26c77e39e3800f9c1"
+    },
+    {
+      "seedIndex": 2025,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 27,
+      "abort": null,
+      "historyTailDigest": "56bde1e87c1cfa6d188ca1495f134ae53e766669b0589b23bd0c87b7d632676b"
+    },
+    {
+      "seedIndex": 2026,
+      "colourOfCandidate": "b",
+      "outcome": "losses",
+      "turns": 40,
+      "abort": null,
+      "historyTailDigest": "cae1675f886f097cfde0a89c6968f62faf68b761b4c2e81b35e41cbecd4e0c77"
+    },
+    {
+      "seedIndex": 2026,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 32,
+      "abort": null,
+      "historyTailDigest": "96237826afdf4e447547955102492281a7c764725727a5ee7f9bb4de70fdfd73"
+    },
+    {
+      "seedIndex": 2027,
+      "colourOfCandidate": "b",
+      "outcome": "losses",
+      "turns": 20,
+      "abort": null,
+      "historyTailDigest": "f490df628939e5e6cd9e30a21ea333580f97b9fd5e0332193d7662a119094dd4"
+    },
+    {
+      "seedIndex": 2027,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 22,
+      "abort": null,
+      "historyTailDigest": "94fcf2f2184e6cfedde6fa314f5d3d36c29b87286eee03a93a245c8b3a6cc7b3"
+    },
+    {
+      "seedIndex": 2028,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 32,
+      "abort": null,
+      "historyTailDigest": "ee0375c82434ddf917efbf36eb828013684617e98215e3ee2b9180d12a7fbe3e"
+    },
+    {
+      "seedIndex": 2028,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 34,
+      "abort": null,
+      "historyTailDigest": "bc925fcb0c4f7dad5bef09d83a00516e87f096e6e2cc48cbcdff59cb41c8f528"
+    },
+    {
+      "seedIndex": 2029,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 29,
+      "abort": null,
+      "historyTailDigest": "335427460549ddfa262003b723ae7ed8782ef0e5f41d6be24f8d0f85d3bf53b5"
+    },
+    {
+      "seedIndex": 2029,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 18,
+      "abort": null,
+      "historyTailDigest": "cf34ed7822fdfca93f207225f66f6575754e0715907d22d886a3364eb806beec"
+    },
+    {
+      "seedIndex": 2030,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 23,
+      "abort": null,
+      "historyTailDigest": "6018536255b360d4e923567703e8a649ef2a1bc1589e264d89056a1eef242c8a"
+    },
+    {
+      "seedIndex": 2030,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 32,
+      "abort": null,
+      "historyTailDigest": "aceae1aa76e8fd291daa710648e9bad1aa5af021213ff5a11124963fb44a2e2c"
+    },
+    {
+      "seedIndex": 2031,
+      "colourOfCandidate": "b",
+      "outcome": "losses",
+      "turns": 36,
+      "abort": null,
+      "historyTailDigest": "84026101ac7664f076631ead62ccd5b5db33a6a7ebec02e48460a7e96bcb9666"
+    },
+    {
+      "seedIndex": 2031,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 21,
+      "abort": null,
+      "historyTailDigest": "ee9e63a2cb337dd00d562e2fde87682a30b3382e5c87a1cece06bd810e079c3d"
+    },
+    {
+      "seedIndex": 2032,
+      "colourOfCandidate": "b",
+      "outcome": "losses",
+      "turns": 26,
+      "abort": null,
+      "historyTailDigest": "eb560f8037b3d812bd8ecf4aae630e64b87dc45ba0a481a77c8cf556a2d94816"
+    },
+    {
+      "seedIndex": 2032,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 36,
+      "abort": null,
+      "historyTailDigest": "21c0c5fbf3e0296fc2a0e78f699a7f6ff1f4cda46f7972b28a7c789e27951e9c"
+    },
+    {
+      "seedIndex": 2033,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 28,
+      "abort": null,
+      "historyTailDigest": "ca8345fe8d03116ccd5c81fe01ab95525363c2192cba573060dc0ae0054254c6"
+    },
+    {
+      "seedIndex": 2033,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 25,
+      "abort": null,
+      "historyTailDigest": "790d9ee0356323aeb85e198d38ec47882a596aeae791ab6611e4fe83cf5a9e28"
+    },
+    {
+      "seedIndex": 2034,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 27,
+      "abort": null,
+      "historyTailDigest": "24c39cb2192088f63751ad9b321f8aa933bc48c99299b516fa7ceb5efa8f21a7"
+    },
+    {
+      "seedIndex": 2034,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 37,
+      "abort": null,
+      "historyTailDigest": "85378ce167fd9cce140ddad0fc1a774c390ce14f18f0f173e97eae91b8f2915f"
+    },
+    {
+      "seedIndex": 2035,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 36,
+      "abort": null,
+      "historyTailDigest": "30d4309de70a91e3ee87ce72917db4cbacf5fee01b27c65869a317e839f3ce47"
+    },
+    {
+      "seedIndex": 2035,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 28,
+      "abort": null,
+      "historyTailDigest": "60de7650eb1334037e1d166d39811d14d05887ec3cf94fd9db05079a4f4fceb7"
+    },
+    {
+      "seedIndex": 2036,
+      "colourOfCandidate": "b",
+      "outcome": "losses",
+      "turns": 35,
+      "abort": null,
+      "historyTailDigest": "17ea009a2d7c1154db26b77094c0196d4cd0d9e6e774d4e7aaa34672b82f97ce"
+    },
+    {
+      "seedIndex": 2036,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 19,
+      "abort": null,
+      "historyTailDigest": "cda0fd4561b4a76c473bcf11ae76af7d5961d0e18369ecfadc8be9f6e29f8890"
+    },
+    {
+      "seedIndex": 2037,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 30,
+      "abort": null,
+      "historyTailDigest": "fa8d90049ff5d636ed9695131477d5adb845e92cc97f4add1e17e4987f8eb73f"
+    },
+    {
+      "seedIndex": 2037,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 33,
+      "abort": null,
+      "historyTailDigest": "1bfc763c0ca40769d82b5ffddaf2f995a1af30d456eea9c3785d9c59542381fb"
+    },
+    {
+      "seedIndex": 2038,
+      "colourOfCandidate": "b",
+      "outcome": "draws",
+      "turns": 31,
+      "abort": null,
+      "historyTailDigest": "7f8ab2d0ebf42c6ed65358afe19d3de0744d15d06a4ea810c26174f479e69012"
+    },
+    {
+      "seedIndex": 2038,
+      "colourOfCandidate": "w",
+      "outcome": "draws",
+      "turns": 45,
+      "abort": null,
+      "historyTailDigest": "5f812baecc28060f80c16a2bd87ca4cf594cc3b450f037d2b27ed7aca7f3c562"
+    },
+    {
+      "seedIndex": 2039,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 42,
+      "abort": null,
+      "historyTailDigest": "b39f4bfbcbe46e718352ce95a4378d13bdbbb992f0c2f57b7ef76053f740558b"
+    },
+    {
+      "seedIndex": 2039,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 19,
+      "abort": null,
+      "historyTailDigest": "a57e7e8cb59e1f38ea4c8b2a4e6ad5753277ad4a111e672f110c7927b43b0d0b"
+    },
+    {
+      "seedIndex": 2040,
+      "colourOfCandidate": "b",
+      "outcome": "wins",
+      "turns": 23,
+      "abort": null,
+      "historyTailDigest": "8a6105b4962a5a1dd2c08ccbb2e47a44380c4e6d09197dd0c783a9b30bbe212f"
+    },
+    {
+      "seedIndex": 2040,
+      "colourOfCandidate": "w",
+      "outcome": "wins",
+      "turns": 38,
+      "abort": null,
+      "historyTailDigest": "343be60f485f638fb449c74a32e7ca183ffcec4be1ca1e9768db2591abf345a5"
+    },
+    {
+      "seedIndex": 2041,
+      "colourOfCandidate": "b",
+      "outcome": "losses",
+      "turns": 26,
+      "abort": null,
+      "historyTailDigest": "1021896f4747c12375a28bc70f3efed3d7fa93176258deed846ff64b2fa73e25"
+    },
+    {
+      "seedIndex": 2041,
+      "colourOfCandidate": "w",
+      "outcome": "losses",
+      "turns": 27,
+      "abort": null,
+      "historyTailDigest": "0de1199e0657702b2033aa47ab94782e6d54e9259c0d63fee0bbf9352ad4b3ec"
+    }
+  ]
+}
