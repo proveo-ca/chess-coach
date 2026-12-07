@@ -1,0 +1,15 @@
+
+> @chess-coach/starchess-arena@0.0.1 test /home/gu1lty/Projects/proveo/chess-coach/packages/starchess-arena
+> vitest run --reporter=dot
+
+
+ RUN  v4.1.10 /home/gu1lty/Projects/proveo/chess-coach/packages/starchess-arena
+
+··································
+
+ Test Files  7 passed (7)
+      Tests  34 passed (34)
+   Start at  00:01:16
+   Duration  2.83s (transform 4.52s, setup 0ms, import 5.81s, tests 3.60s, environment 1ms)
+
+bun test v1.4.0 (34cbb9a40)

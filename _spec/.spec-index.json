@@ -2,6 +2,23 @@
   "version": 1,
   "specs": [
     {
+      "spec": "_spec/ml-stockfish-gate.puml",
+      "covers": [
+        "_work/ml-architecture-pilot/series/panel.ts",
+        "_work/ml-architecture-pilot/series/stockfish-gate.ts",
+        "_work/ml-architecture-pilot/series/stockfish-gate.test.ts",
+        "packages/starchess-arena/src/players/strategic.ts",
+        "packages/starchess-arena/src/feed/nodeStockfishFeed.ts",
+        "packages/starchess-arena/src/feed/types.ts",
+        "packages/starchess-arena/src/__tests__/feedRescue.test.ts",
+        "packages/starchess-core/src/replay/fen.ts",
+        "packages/starchess-core/src/__tests__/replay/fen.test.ts",
+        "packages/starchess-arena/src/__tests__/nodeStockfishFeed.test.ts",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-three-way-ladder.puml",
       "covers": [
         "packages/runtime/src/ladder/runner.ts",

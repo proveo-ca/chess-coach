@@ -1,0 +1,1631 @@
+[
+  {
+    "recordId": "ladder:u:0:adjutant-search-distilled|adjutant-strategic-stockfish:s5722:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5722-w",
+    "historyTailDigest": "4c882bd07eba7f06fabafd9cd080e73d6d1b85966a34076f7853ae93cfd5b28a",
+    "stats": {
+      "windows": 18,
+      "batches": 18,
+      "projectedCandidates": 144,
+      "refusals": {},
+      "scoredCandidates": 144,
+      "scoredPositions": 143,
+      "distinctScoringWindows": 18,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 18,
+        "meanMs": 14.450377666667919,
+        "p95Ms": 23.402774999995017,
+        "maxMs": 23.402774999995017
+      },
+      "stockfish": {
+        "calls": 18,
+        "meanMs": 172.86528949999936,
+        "p95Ms": 173.65914200000407,
+        "maxMs": 173.65914200000407
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:0:adjutant-search-distilled|adjutant-strategic-stockfish:s5722:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5722-b",
+    "historyTailDigest": "e8eaa311b676f64d68e6b27f81a328c741e862f5a9ade364c5e609085faa45e4",
+    "stats": {
+      "windows": 20,
+      "batches": 20,
+      "projectedCandidates": 160,
+      "refusals": {},
+      "scoredCandidates": 160,
+      "scoredPositions": 159,
+      "distinctScoringWindows": 20,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 20,
+        "meanMs": 13.867326200002571,
+        "p95Ms": 20.67266299999028,
+        "maxMs": 24.33194899999944
+      },
+      "stockfish": {
+        "calls": 20,
+        "meanMs": 170.7260411000003,
+        "p95Ms": 173.51498400000855,
+        "maxMs": 173.5416039999982
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:1:adjutant-search-distilled|adjutant-strategic-stockfish:s5723:w",
+    "reviewId": null,
+    "historyTailDigest": "eab59eb54c589d34bd8fdafeeabc7e3fa792ae31baeb3e1afdd1f9560930ec8b",
+    "stats": {
+      "windows": 12,
+      "batches": 12,
+      "projectedCandidates": 96,
+      "refusals": {},
+      "scoredCandidates": 88,
+      "scoredPositions": 87,
+      "distinctScoringWindows": 11,
+      "windowsWithoutScores": 1,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 1
+    },
+    "latency": {
+      "ml": {
+        "calls": 12,
+        "meanMs": 14.02970941666596,
+        "p95Ms": 30.392136999987997,
+        "maxMs": 30.392136999987997
+      },
+      "stockfish": {
+        "calls": 12,
+        "meanMs": 160.91823499999737,
+        "p95Ms": 173.13373099999444,
+        "maxMs": 173.13373099999444
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:1:adjutant-search-distilled|adjutant-strategic-stockfish:s5723:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5723-b",
+    "historyTailDigest": "dbe9bddcdc156af06036dd195624d6a34344fc45f47259c3ab8a2921dcc2f9d0",
+    "stats": {
+      "windows": 25,
+      "batches": 25,
+      "projectedCandidates": 200,
+      "refusals": {},
+      "scoredCandidates": 200,
+      "scoredPositions": 200,
+      "distinctScoringWindows": 25,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 25,
+        "meanMs": 18.399652320001042,
+        "p95Ms": 33.67308400000911,
+        "maxMs": 42.07565400000021
+      },
+      "stockfish": {
+        "calls": 25,
+        "meanMs": 172.16656051999948,
+        "p95Ms": 173.63944400000037,
+        "maxMs": 175.25445700000273
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:2:adjutant-search-distilled|adjutant-strategic-stockfish:s5724:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5724-w",
+    "historyTailDigest": "7339ba1cd546c3cf0fbbdffc323ef1bf234f2f92629ed818c11c35dfa6f0a6ab",
+    "stats": {
+      "windows": 28,
+      "batches": 28,
+      "projectedCandidates": 224,
+      "refusals": {},
+      "scoredCandidates": 224,
+      "scoredPositions": 223,
+      "distinctScoringWindows": 28,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 28,
+        "meanMs": 19.010873964287125,
+        "p95Ms": 38.78965900000185,
+        "maxMs": 39.25579799999832
+      },
+      "stockfish": {
+        "calls": 28,
+        "meanMs": 172.93918246428697,
+        "p95Ms": 173.45870899999863,
+        "maxMs": 173.76110000000335
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:2:adjutant-search-distilled|adjutant-strategic-stockfish:s5724:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5724-b",
+    "historyTailDigest": "5b098f2a4ca1c0d33fbf6bfd90ae7fb4e204f119a7a045f738a09dc66e7f7cbf",
+    "stats": {
+      "windows": 12,
+      "batches": 12,
+      "projectedCandidates": 91,
+      "refusals": {
+        "invalid-classical-check": 11
+      },
+      "scoredCandidates": 91,
+      "scoredPositions": 89,
+      "distinctScoringWindows": 12,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 12,
+        "meanMs": 16.4101861666677,
+        "p95Ms": 23.55019500000344,
+        "maxMs": 23.55019500000344
+      },
+      "stockfish": {
+        "calls": 12,
+        "meanMs": 173.01026466666735,
+        "p95Ms": 173.5089500000031,
+        "maxMs": 173.5089500000031
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:3:adjutant-search-distilled|adjutant-strategic-stockfish:s5725:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5725-w",
+    "historyTailDigest": "e0821e367dd0590470b5a4981cfa74841be8c4c8fc9f68e270493ef7512c8d3a",
+    "stats": {
+      "windows": 4,
+      "batches": 4,
+      "projectedCandidates": 32,
+      "refusals": {
+        "invalid-classical-check": 2
+      },
+      "scoredCandidates": 32,
+      "scoredPositions": 32,
+      "distinctScoringWindows": 4,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 4,
+        "meanMs": 10.52907299999788,
+        "p95Ms": 13.904165999992983,
+        "maxMs": 13.904165999992983
+      },
+      "stockfish": {
+        "calls": 4,
+        "meanMs": 172.8959619999987,
+        "p95Ms": 173.30745999999635,
+        "maxMs": 173.30745999999635
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:3:adjutant-search-distilled|adjutant-strategic-stockfish:s5725:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5725-b",
+    "historyTailDigest": "1324964031b3fa9696605e44a35c4edf8802ff479e2b816ceb5a6e5db5e34aba",
+    "stats": {
+      "windows": 18,
+      "batches": 18,
+      "projectedCandidates": 138,
+      "refusals": {
+        "invalid-classical-check": 44
+      },
+      "scoredCandidates": 138,
+      "scoredPositions": 137,
+      "distinctScoringWindows": 18,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 18,
+        "meanMs": 17.365967166666653,
+        "p95Ms": 22.85450000000128,
+        "maxMs": 22.85450000000128
+      },
+      "stockfish": {
+        "calls": 18,
+        "meanMs": 169.72778166666427,
+        "p95Ms": 173.5675850000116,
+        "maxMs": 173.5675850000116
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:4:adjutant-search-distilled|adjutant-strategic-stockfish:s5726:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5726-w",
+    "historyTailDigest": "df1dcaa6a876c0904fa3f219671929c5db326998a3fe50a03a9bed7ec53e414e",
+    "stats": {
+      "windows": 18,
+      "batches": 18,
+      "projectedCandidates": 144,
+      "refusals": {},
+      "scoredCandidates": 144,
+      "scoredPositions": 144,
+      "distinctScoringWindows": 18,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 18,
+        "meanMs": 16.487731611110373,
+        "p95Ms": 21.77685600001132,
+        "maxMs": 21.77685600001132
+      },
+      "stockfish": {
+        "calls": 18,
+        "meanMs": 158.3902181666692,
+        "p95Ms": 173.61852800000634,
+        "maxMs": 173.61852800000634
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:4:adjutant-search-distilled|adjutant-strategic-stockfish:s5726:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5726-b",
+    "historyTailDigest": "a10361f8830fd7e7263a840e5226585fcd4cd4191d17ec77f9821e8e77b33f23",
+    "stats": {
+      "windows": 32,
+      "batches": 32,
+      "projectedCandidates": 254,
+      "refusals": {
+        "invalid-classical-check": 28
+      },
+      "scoredCandidates": 254,
+      "scoredPositions": 251,
+      "distinctScoringWindows": 32,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 32,
+        "meanMs": 16.914371968749037,
+        "p95Ms": 23.75103700000909,
+        "maxMs": 49.05803100000776
+      },
+      "stockfish": {
+        "calls": 32,
+        "meanMs": 172.82514646875188,
+        "p95Ms": 173.5043480000022,
+        "maxMs": 173.54242500000692
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:5:adjutant-search-distilled|adjutant-strategic-stockfish:s5727:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5727-w",
+    "historyTailDigest": "fdb2b9e87d24b3f02975b4eb6f8b0e6f1e3741e2499ea28e97033464669b50de",
+    "stats": {
+      "windows": 40,
+      "batches": 40,
+      "projectedCandidates": 320,
+      "refusals": {},
+      "scoredCandidates": 320,
+      "scoredPositions": 320,
+      "distinctScoringWindows": 40,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 40,
+        "meanMs": 17.939507925000363,
+        "p95Ms": 29.985780000002705,
+        "maxMs": 33.630944999997155
+      },
+      "stockfish": {
+        "calls": 40,
+        "meanMs": 171.44428195000074,
+        "p95Ms": 173.55693200000678,
+        "maxMs": 173.91006599999673
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:5:adjutant-search-distilled|adjutant-strategic-stockfish:s5727:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5727-b",
+    "historyTailDigest": "55eefc810e4458513b2fa6324c763809040aa0315d3aa5c5f3aa99ffd3945bad",
+    "stats": {
+      "windows": 22,
+      "batches": 22,
+      "projectedCandidates": 172,
+      "refusals": {
+        "invalid-classical-check": 26
+      },
+      "scoredCandidates": 172,
+      "scoredPositions": 172,
+      "distinctScoringWindows": 22,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 22,
+        "meanMs": 15.603035772724649,
+        "p95Ms": 24.997882999989088,
+        "maxMs": 25.618557999987388
+      },
+      "stockfish": {
+        "calls": 22,
+        "meanMs": 172.80561745454114,
+        "p95Ms": 173.4976319999987,
+        "maxMs": 173.54165799998736
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:6:adjutant-search-distilled|adjutant-strategic-stockfish:s5728:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5728-w",
+    "historyTailDigest": "a70010c1bbe2c57777fc4b7e42e49426cd7dfa00698ae9de3e3670fdd7e72b7d",
+    "stats": {
+      "windows": 7,
+      "batches": 7,
+      "projectedCandidates": 56,
+      "refusals": {
+        "invalid-classical-check": 3
+      },
+      "scoredCandidates": 56,
+      "scoredPositions": 56,
+      "distinctScoringWindows": 7,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 7,
+        "meanMs": 13.655259999999544,
+        "p95Ms": 18.00798599999689,
+        "maxMs": 18.00798599999689
+      },
+      "stockfish": {
+        "calls": 7,
+        "meanMs": 172.62222414285603,
+        "p95Ms": 173.05691699999443,
+        "maxMs": 173.05691699999443
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:6:adjutant-search-distilled|adjutant-strategic-stockfish:s5728:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5728-b",
+    "historyTailDigest": "ffea041c36054c024de4cac9ffc96fff66932f8fa96b3c741275e9b905b1b7ef",
+    "stats": {
+      "windows": 10,
+      "batches": 10,
+      "projectedCandidates": 80,
+      "refusals": {},
+      "scoredCandidates": 80,
+      "scoredPositions": 80,
+      "distinctScoringWindows": 10,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 10,
+        "meanMs": 16.17228320000286,
+        "p95Ms": 24.131200999981957,
+        "maxMs": 24.131200999981957
+      },
+      "stockfish": {
+        "calls": 10,
+        "meanMs": 172.77676129999745,
+        "p95Ms": 173.17600800000946,
+        "maxMs": 173.17600800000946
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:7:adjutant-search-distilled|adjutant-strategic-stockfish:s5729:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5729-w",
+    "historyTailDigest": "cb3b50aa310d1750eb4ee53bfd58c2cc8b3fe198cdabad442bfb017ddd7abc6f",
+    "stats": {
+      "windows": 29,
+      "batches": 29,
+      "projectedCandidates": 232,
+      "refusals": {
+        "invalid-classical-check": 2
+      },
+      "scoredCandidates": 232,
+      "scoredPositions": 199,
+      "distinctScoringWindows": 27,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 29,
+        "meanMs": 46.50931424137751,
+        "p95Ms": 156.2522529999842,
+        "maxMs": 169.28769500000635
+      },
+      "stockfish": {
+        "calls": 29,
+        "meanMs": 166.09605882758703,
+        "p95Ms": 173.43191600000137,
+        "maxMs": 173.57771300000604
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:7:adjutant-search-distilled|adjutant-strategic-stockfish:s5729:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5729-b",
+    "historyTailDigest": "25f0a2f43fd9f4b9af53d98b9601e754cdedbeb7f8c79f04c6564c7004890662",
+    "stats": {
+      "windows": 16,
+      "batches": 16,
+      "projectedCandidates": 127,
+      "refusals": {
+        "invalid-classical-check": 31
+      },
+      "scoredCandidates": 127,
+      "scoredPositions": 126,
+      "distinctScoringWindows": 16,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 16,
+        "meanMs": 15.750870937496074,
+        "p95Ms": 23.248174000007566,
+        "maxMs": 23.248174000007566
+      },
+      "stockfish": {
+        "calls": 16,
+        "meanMs": 172.6709156249981,
+        "p95Ms": 173.37677400000393,
+        "maxMs": 173.37677400000393
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:8:adjutant-search-distilled|adjutant-strategic-stockfish:s5730:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5730-w",
+    "historyTailDigest": "31b069d84b32f1be04b03b7242162a621a1329a89197a519fbcf026b5552df9e",
+    "stats": {
+      "windows": 4,
+      "batches": 4,
+      "projectedCandidates": 26,
+      "refusals": {
+        "invalid-classical-check": 67
+      },
+      "scoredCandidates": 26,
+      "scoredPositions": 26,
+      "distinctScoringWindows": 4,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 4,
+        "meanMs": 10.759840749989962,
+        "p95Ms": 13.419295999978203,
+        "maxMs": 13.419295999978203
+      },
+      "stockfish": {
+        "calls": 4,
+        "meanMs": 172.36412774999917,
+        "p95Ms": 172.62400099998922,
+        "maxMs": 172.62400099998922
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:8:adjutant-search-distilled|adjutant-strategic-stockfish:s5730:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5730-b",
+    "historyTailDigest": "472e4002800c253eb281e2313eaceb057255bae5d0f40530cab3578ea7784f6e",
+    "stats": {
+      "windows": 2,
+      "batches": 2,
+      "projectedCandidates": 16,
+      "refusals": {},
+      "scoredCandidates": 16,
+      "scoredPositions": 16,
+      "distinctScoringWindows": 2,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 2,
+        "meanMs": 17.889263000004576,
+        "p95Ms": 19.46128800002043,
+        "maxMs": 19.46128800002043
+      },
+      "stockfish": {
+        "calls": 2,
+        "meanMs": 89.18953000000329,
+        "p95Ms": 172.52008600000408,
+        "maxMs": 172.52008600000408
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:9:adjutant-search-distilled|adjutant-strategic-stockfish:s5731:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5731-w",
+    "historyTailDigest": "cdf6e2447daa98899fd6525c0a8407c12e98b62d51c06f92a51cc3a9a5a0203c",
+    "stats": {
+      "windows": 13,
+      "batches": 13,
+      "projectedCandidates": 98,
+      "refusals": {
+        "invalid-classical-check": 33
+      },
+      "scoredCandidates": 98,
+      "scoredPositions": 96,
+      "distinctScoringWindows": 13,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 13,
+        "meanMs": 17.79042130769365,
+        "p95Ms": 28.481673000002047,
+        "maxMs": 28.481673000002047
+      },
+      "stockfish": {
+        "calls": 13,
+        "meanMs": 172.86532484615321,
+        "p95Ms": 173.7309660000028,
+        "maxMs": 173.7309660000028
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:9:adjutant-search-distilled|adjutant-strategic-stockfish:s5731:b",
+    "reviewId": null,
+    "historyTailDigest": "b9b7556583515373edfac06a5fffa3058505c8407730c606e428bb48c59d3566",
+    "stats": {
+      "windows": 16,
+      "batches": 15,
+      "projectedCandidates": 120,
+      "refusals": {
+        "excess-classical-material": 48
+      },
+      "scoredCandidates": 112,
+      "scoredPositions": 112,
+      "distinctScoringWindows": 14,
+      "windowsWithoutScores": 2,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 1
+    },
+    "latency": {
+      "ml": {
+        "calls": 15,
+        "meanMs": 19.423496666670932,
+        "p95Ms": 28.790733999980148,
+        "maxMs": 28.790733999980148
+      },
+      "stockfish": {
+        "calls": 16,
+        "meanMs": 153.31735068750095,
+        "p95Ms": 173.29069500000332,
+        "maxMs": 173.29069500000332
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:10:adjutant-search-distilled|adjutant-strategic-stockfish:s5732:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5732-w",
+    "historyTailDigest": "4cdd6b0d0356af540ae62685801b2bd2edea8e47cff163df5b916b253cbcea09",
+    "stats": {
+      "windows": 16,
+      "batches": 16,
+      "projectedCandidates": 128,
+      "refusals": {
+        "excess-classical-material": 4
+      },
+      "scoredCandidates": 128,
+      "scoredPositions": 127,
+      "distinctScoringWindows": 16,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 16,
+        "meanMs": 15.292789624996658,
+        "p95Ms": 24.630150999990292,
+        "maxMs": 24.630150999990292
+      },
+      "stockfish": {
+        "calls": 16,
+        "meanMs": 172.84042737500204,
+        "p95Ms": 173.32168900000397,
+        "maxMs": 173.32168900000397
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:10:adjutant-search-distilled|adjutant-strategic-stockfish:s5732:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5732-b",
+    "historyTailDigest": "a291a19d0d737cda2924aa94e8b5334f6676a7f67b8b52bcd0abcae61ca6c403",
+    "stats": {
+      "windows": 36,
+      "batches": 36,
+      "projectedCandidates": 288,
+      "refusals": {},
+      "scoredCandidates": 288,
+      "scoredPositions": 287,
+      "distinctScoringWindows": 36,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 36,
+        "meanMs": 14.37155755555351,
+        "p95Ms": 23.53485699999146,
+        "maxMs": 28.02192400000058
+      },
+      "stockfish": {
+        "calls": 36,
+        "meanMs": 172.21882513889028,
+        "p95Ms": 173.58495400001993,
+        "maxMs": 173.69029599998612
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:11:adjutant-search-distilled|adjutant-strategic-stockfish:s5733:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5733-w",
+    "historyTailDigest": "abe19461fd386b13ea8034d244556c5055179b469e7144d15969dbd0487b3481",
+    "stats": {
+      "windows": 30,
+      "batches": 30,
+      "projectedCandidates": 240,
+      "refusals": {},
+      "scoredCandidates": 240,
+      "scoredPositions": 239,
+      "distinctScoringWindows": 30,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 30,
+        "meanMs": 19.607795233331853,
+        "p95Ms": 29.347776000009617,
+        "maxMs": 30.500208000012208
+      },
+      "stockfish": {
+        "calls": 30,
+        "meanMs": 172.7261362666662,
+        "p95Ms": 173.37582799998927,
+        "maxMs": 173.45835600001737
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:11:adjutant-search-distilled|adjutant-strategic-stockfish:s5733:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5733-b",
+    "historyTailDigest": "aeffe761272d37ae045dd2c1e7309c2c2465a8930b2560bfd765d7e2459d31f6",
+    "stats": {
+      "windows": 19,
+      "batches": 19,
+      "projectedCandidates": 152,
+      "refusals": {},
+      "scoredCandidates": 152,
+      "scoredPositions": 151,
+      "distinctScoringWindows": 19,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 19,
+        "meanMs": 13.188177315787854,
+        "p95Ms": 20.640513999998802,
+        "maxMs": 20.640513999998802
+      },
+      "stockfish": {
+        "calls": 19,
+        "meanMs": 172.705517894737,
+        "p95Ms": 173.9493970000185,
+        "maxMs": 173.9493970000185
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:12:adjutant-search-distilled|adjutant-strategic-stockfish:s5734:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5734-w",
+    "historyTailDigest": "7614130752a7f6fd045d87c024095ae11f28cb288a594e132aac874606e2cbef",
+    "stats": {
+      "windows": 14,
+      "batches": 14,
+      "projectedCandidates": 109,
+      "refusals": {
+        "invalid-classical-check": 26,
+        "excess-classical-material": 3
+      },
+      "scoredCandidates": 109,
+      "scoredPositions": 109,
+      "distinctScoringWindows": 14,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 14,
+        "meanMs": 13.74226792857475,
+        "p95Ms": 26.294044000009308,
+        "maxMs": 26.294044000009308
+      },
+      "stockfish": {
+        "calls": 14,
+        "meanMs": 172.87357971428926,
+        "p95Ms": 173.54324100000667,
+        "maxMs": 173.54324100000667
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:12:adjutant-search-distilled|adjutant-strategic-stockfish:s5734:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5734-b",
+    "historyTailDigest": "2edceac1a8aa69919cf35a7046284286aa57ee9f0c1c593a24be72e1df48bda6",
+    "stats": {
+      "windows": 10,
+      "batches": 10,
+      "projectedCandidates": 75,
+      "refusals": {
+        "invalid-classical-check": 20
+      },
+      "scoredCandidates": 75,
+      "scoredPositions": 75,
+      "distinctScoringWindows": 10,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 10,
+        "meanMs": 13.473771999997552,
+        "p95Ms": 22.174803000001702,
+        "maxMs": 22.174803000001702
+      },
+      "stockfish": {
+        "calls": 10,
+        "meanMs": 172.85554719999783,
+        "p95Ms": 173.4276790000149,
+        "maxMs": 173.4276790000149
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:13:adjutant-search-distilled|adjutant-strategic-stockfish:s5735:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5735-w",
+    "historyTailDigest": "fc0b2fb254e3f9de68d19893730d16313f9c1e88860f969d7b2b9c23829c7288",
+    "stats": {
+      "windows": 16,
+      "batches": 16,
+      "projectedCandidates": 127,
+      "refusals": {},
+      "scoredCandidates": 127,
+      "scoredPositions": 127,
+      "distinctScoringWindows": 16,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 16,
+        "meanMs": 13.930251812504139,
+        "p95Ms": 21.576307000010274,
+        "maxMs": 21.576307000010274
+      },
+      "stockfish": {
+        "calls": 16,
+        "meanMs": 162.0754511874984,
+        "p95Ms": 173.26737200000207,
+        "maxMs": 173.26737200000207
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:13:adjutant-search-distilled|adjutant-strategic-stockfish:s5735:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5735-b",
+    "historyTailDigest": "1ba622593fa299800ae93be8ac81d86d1ac870c97d8a41069f51442ff6c80398",
+    "stats": {
+      "windows": 21,
+      "batches": 21,
+      "projectedCandidates": 168,
+      "refusals": {},
+      "scoredCandidates": 168,
+      "scoredPositions": 168,
+      "distinctScoringWindows": 21,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 21,
+        "meanMs": 16.206422761901713,
+        "p95Ms": 24.145072999992408,
+        "maxMs": 25.771645000000717
+      },
+      "stockfish": {
+        "calls": 21,
+        "meanMs": 172.64773585714423,
+        "p95Ms": 173.17110599999432,
+        "maxMs": 173.37294400000246
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:14:adjutant-search-distilled|adjutant-strategic-stockfish:s5736:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5736-w",
+    "historyTailDigest": "9c896cc6421f488e6d41480198145ecc447bd94ab55e1be7e6c93101567e38ac",
+    "stats": {
+      "windows": 9,
+      "batches": 9,
+      "projectedCandidates": 66,
+      "refusals": {
+        "invalid-classical-check": 13
+      },
+      "scoredCandidates": 66,
+      "scoredPositions": 66,
+      "distinctScoringWindows": 9,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 9,
+        "meanMs": 15.548626444444785,
+        "p95Ms": 20.938683999993373,
+        "maxMs": 20.938683999993373
+      },
+      "stockfish": {
+        "calls": 9,
+        "meanMs": 172.5715316666691,
+        "p95Ms": 173.36164099999587,
+        "maxMs": 173.36164099999587
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:14:adjutant-search-distilled|adjutant-strategic-stockfish:s5736:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5736-b",
+    "historyTailDigest": "aeb5fb7fe1581e5c587abcc2e3bf251cc3d4e1ee89c58850d55bdb1bcb06a097",
+    "stats": {
+      "windows": 33,
+      "batches": 33,
+      "projectedCandidates": 260,
+      "refusals": {
+        "invalid-classical-check": 21
+      },
+      "scoredCandidates": 260,
+      "scoredPositions": 260,
+      "distinctScoringWindows": 33,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 33,
+        "meanMs": 18.229221424243104,
+        "p95Ms": 31.446635000000242,
+        "maxMs": 33.006002999987686
+      },
+      "stockfish": {
+        "calls": 33,
+        "meanMs": 172.1576621818178,
+        "p95Ms": 173.51393099999405,
+        "maxMs": 173.5371790000063
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:15:adjutant-search-distilled|adjutant-strategic-stockfish:s5737:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5737-w",
+    "historyTailDigest": "5cf5328169bd122fc7d881dcc7e94541558dcdefdbe57fe6f10ce40a246fdac1",
+    "stats": {
+      "windows": 16,
+      "batches": 16,
+      "projectedCandidates": 128,
+      "refusals": {},
+      "scoredCandidates": 128,
+      "scoredPositions": 126,
+      "distinctScoringWindows": 16,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 16,
+        "meanMs": 12.765967624993209,
+        "p95Ms": 21.26652400000603,
+        "maxMs": 21.26652400000603
+      },
+      "stockfish": {
+        "calls": 16,
+        "meanMs": 168.63759906250561,
+        "p95Ms": 175.0162320000236,
+        "maxMs": 175.0162320000236
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:15:adjutant-search-distilled|adjutant-strategic-stockfish:s5737:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5737-b",
+    "historyTailDigest": "46bba5e99efb8fcb70bd522fd4a4cef0cebf67ce4caed5d1b7c18b6b6e02f919",
+    "stats": {
+      "windows": 15,
+      "batches": 15,
+      "projectedCandidates": 120,
+      "refusals": {},
+      "scoredCandidates": 120,
+      "scoredPositions": 118,
+      "distinctScoringWindows": 15,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 15,
+        "meanMs": 16.236079400001714,
+        "p95Ms": 28.513839000021107,
+        "maxMs": 28.513839000021107
+      },
+      "stockfish": {
+        "calls": 15,
+        "meanMs": 169.06602526666055,
+        "p95Ms": 173.26213499999722,
+        "maxMs": 173.26213499999722
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:16:adjutant-search-distilled|adjutant-strategic-stockfish:s5738:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5738-w",
+    "historyTailDigest": "95effd293794c34a34695841d75ce79440369a558fd6fe2f4d3d61bbf538885a",
+    "stats": {
+      "windows": 23,
+      "batches": 23,
+      "projectedCandidates": 180,
+      "refusals": {
+        "invalid-classical-check": 9
+      },
+      "scoredCandidates": 180,
+      "scoredPositions": 180,
+      "distinctScoringWindows": 23,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 23,
+        "meanMs": 15.798754000002468,
+        "p95Ms": 20.390844999987166,
+        "maxMs": 29.18473800001084
+      },
+      "stockfish": {
+        "calls": 23,
+        "meanMs": 165.22692673913147,
+        "p95Ms": 173.12211799999932,
+        "maxMs": 173.19169100001454
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:16:adjutant-search-distilled|adjutant-strategic-stockfish:s5738:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5738-b",
+    "historyTailDigest": "c132956d730c3cedf82f1d88c08c78f0cd35ae03dc4756faac4879bb29dabf74",
+    "stats": {
+      "windows": 24,
+      "batches": 24,
+      "projectedCandidates": 186,
+      "refusals": {
+        "invalid-classical-check": 46
+      },
+      "scoredCandidates": 186,
+      "scoredPositions": 186,
+      "distinctScoringWindows": 24,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 24,
+        "meanMs": 14.556428333329677,
+        "p95Ms": 20.362269000004744,
+        "maxMs": 20.720565999974497
+      },
+      "stockfish": {
+        "calls": 24,
+        "meanMs": 171.2756997083343,
+        "p95Ms": 173.69842199998675,
+        "maxMs": 174.40604699999676
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:17:adjutant-search-distilled|adjutant-strategic-stockfish:s5739:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5739-w",
+    "historyTailDigest": "b1cd0fae94b1ee553069fda757e5c8e129842da94f243a5a05dd26c8011fad03",
+    "stats": {
+      "windows": 6,
+      "batches": 6,
+      "projectedCandidates": 42,
+      "refusals": {
+        "invalid-classical-check": 8
+      },
+      "scoredCandidates": 42,
+      "scoredPositions": 42,
+      "distinctScoringWindows": 6,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 6,
+        "meanMs": 12.283075000004223,
+        "p95Ms": 15.475309000001289,
+        "maxMs": 15.475309000001289
+      },
+      "stockfish": {
+        "calls": 6,
+        "meanMs": 172.6912544999941,
+        "p95Ms": 173.4197249999852,
+        "maxMs": 173.4197249999852
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:17:adjutant-search-distilled|adjutant-strategic-stockfish:s5739:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5739-b",
+    "historyTailDigest": "dbfab6178f94f66710a859afa3dd55dfd5cc2d1aecf956ff069de918005b97dc",
+    "stats": {
+      "windows": 38,
+      "batches": 38,
+      "projectedCandidates": 304,
+      "refusals": {},
+      "scoredCandidates": 304,
+      "scoredPositions": 302,
+      "distinctScoringWindows": 38,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 38,
+        "meanMs": 28.141455105263862,
+        "p95Ms": 80.90988599997945,
+        "maxMs": 166.40192299999762
+      },
+      "stockfish": {
+        "calls": 38,
+        "meanMs": 173.06937971052417,
+        "p95Ms": 173.96626200000173,
+        "maxMs": 180.8846070000145
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:18:adjutant-search-distilled|adjutant-strategic-stockfish:s5740:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5740-w",
+    "historyTailDigest": "a9d2c3765f8949983c3b59adc038ba21d4d252e68e006c72b1e3952ffb5546c9",
+    "stats": {
+      "windows": 23,
+      "batches": 23,
+      "projectedCandidates": 184,
+      "refusals": {},
+      "scoredCandidates": 184,
+      "scoredPositions": 183,
+      "distinctScoringWindows": 23,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 23,
+        "meanMs": 17.488813608695004,
+        "p95Ms": 30.33421199998702,
+        "maxMs": 32.69601600000169
+      },
+      "stockfish": {
+        "calls": 23,
+        "meanMs": 173.06620682608565,
+        "p95Ms": 173.80625600001076,
+        "maxMs": 177.22122999999556
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:18:adjutant-search-distilled|adjutant-strategic-stockfish:s5740:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5740-b",
+    "historyTailDigest": "e93a5f18dab48a8c23c18b436312eba26020bbbb5cc0b0217b0dce4151230517",
+    "stats": {
+      "windows": 25,
+      "batches": 25,
+      "projectedCandidates": 200,
+      "refusals": {},
+      "scoredCandidates": 200,
+      "scoredPositions": 200,
+      "distinctScoringWindows": 25,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 25,
+        "meanMs": 15.568155799998204,
+        "p95Ms": 30.617322999984026,
+        "maxMs": 34.286813999991864
+      },
+      "stockfish": {
+        "calls": 25,
+        "meanMs": 167.73751039999885,
+        "p95Ms": 173.3959019999893,
+        "maxMs": 173.4363209999865
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:19:adjutant-search-distilled|adjutant-strategic-stockfish:s5741:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5741-w",
+    "historyTailDigest": "5059ea847fa5bafae2203fead7e1e95654844605f44edae9d4c34772dfb92369",
+    "stats": {
+      "windows": 12,
+      "batches": 12,
+      "projectedCandidates": 96,
+      "refusals": {},
+      "scoredCandidates": 96,
+      "scoredPositions": 96,
+      "distinctScoringWindows": 12,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 12,
+        "meanMs": 14.005041416666549,
+        "p95Ms": 20.615428999997675,
+        "maxMs": 20.615428999997675
+      },
+      "stockfish": {
+        "calls": 12,
+        "meanMs": 170.42683708333303,
+        "p95Ms": 173.1399129999918,
+        "maxMs": 173.1399129999918
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:19:adjutant-search-distilled|adjutant-strategic-stockfish:s5741:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5741-b",
+    "historyTailDigest": "00a65fc914bd97b9495bd0d2b754a3e99236704e29da759bc4c741ac0fd962de",
+    "stats": {
+      "windows": 10,
+      "batches": 10,
+      "projectedCandidates": 80,
+      "refusals": {},
+      "scoredCandidates": 80,
+      "scoredPositions": 80,
+      "distinctScoringWindows": 10,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 10,
+        "meanMs": 19.00665400000289,
+        "p95Ms": 26.95128599999589,
+        "maxMs": 26.95128599999589
+      },
+      "stockfish": {
+        "calls": 10,
+        "meanMs": 172.81515990000042,
+        "p95Ms": 174.432467000006,
+        "maxMs": 174.432467000006
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:20:adjutant-search-distilled|adjutant-strategic-stockfish:s5742:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5742-w",
+    "historyTailDigest": "10e17f8945ca11a884c7d72af0607ab219972b194af1f42ca097d0adb454f918",
+    "stats": {
+      "windows": 41,
+      "batches": 41,
+      "projectedCandidates": 328,
+      "refusals": {},
+      "scoredCandidates": 328,
+      "scoredPositions": 319,
+      "distinctScoringWindows": 40,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 41,
+        "meanMs": 19.794975878047563,
+        "p95Ms": 33.55989599999157,
+        "maxMs": 49.33546499998192
+      },
+      "stockfish": {
+        "calls": 41,
+        "meanMs": 170.20611787804688,
+        "p95Ms": 173.46168899998884,
+        "maxMs": 173.8560830000206
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:20:adjutant-search-distilled|adjutant-strategic-stockfish:s5742:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5742-b",
+    "historyTailDigest": "c8dc4fad581e865e18df5a0b10d659a40a2ba73f4391eaae357b39811da25470",
+    "stats": {
+      "windows": 32,
+      "batches": 32,
+      "projectedCandidates": 251,
+      "refusals": {
+        "invalid-classical-check": 15
+      },
+      "scoredCandidates": 251,
+      "scoredPositions": 251,
+      "distinctScoringWindows": 32,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 32,
+        "meanMs": 20.196483812498627,
+        "p95Ms": 30.130578999989666,
+        "maxMs": 31.40307900001062
+      },
+      "stockfish": {
+        "calls": 32,
+        "meanMs": 172.92998359374997,
+        "p95Ms": 173.5324879999971,
+        "maxMs": 173.53684899999644
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:21:adjutant-search-distilled|adjutant-strategic-stockfish:s5743:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5743-w",
+    "historyTailDigest": "4a05537633b49a8d9b3a6debf833437ebcb18750f4d123cf2c67c7e48e84db46",
+    "stats": {
+      "windows": 37,
+      "batches": 37,
+      "projectedCandidates": 296,
+      "refusals": {},
+      "scoredCandidates": 296,
+      "scoredPositions": 296,
+      "distinctScoringWindows": 37,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 37,
+        "meanMs": 14.947324486483184,
+        "p95Ms": 31.141738000005716,
+        "maxMs": 31.69369600000209
+      },
+      "stockfish": {
+        "calls": 37,
+        "meanMs": 172.7905859999977,
+        "p95Ms": 173.47515600000042,
+        "maxMs": 174.11954600000172
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:21:adjutant-search-distilled|adjutant-strategic-stockfish:s5743:b",
+    "reviewId": null,
+    "historyTailDigest": "d354149d815335f760f968d6784b30b6f12305cf3b70d580b96191f2a5483630",
+    "stats": {
+      "windows": 14,
+      "batches": 14,
+      "projectedCandidates": 112,
+      "refusals": {},
+      "scoredCandidates": 104,
+      "scoredPositions": 104,
+      "distinctScoringWindows": 13,
+      "windowsWithoutScores": 1,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 1
+    },
+    "latency": {
+      "ml": {
+        "calls": 13,
+        "meanMs": 16.641186384609544,
+        "p95Ms": 30.587679999996908,
+        "maxMs": 30.587679999996908
+      },
+      "stockfish": {
+        "calls": 14,
+        "meanMs": 163.30232814286137,
+        "p95Ms": 173.77827399998205,
+        "maxMs": 173.77827399998205
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:22:adjutant-search-distilled|adjutant-strategic-stockfish:s5744:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5744-w",
+    "historyTailDigest": "b9682e62a1d055a32782c06229d941016a8cd66e021bc43af51d3a3ae907d5ac",
+    "stats": {
+      "windows": 17,
+      "batches": 17,
+      "projectedCandidates": 136,
+      "refusals": {},
+      "scoredCandidates": 136,
+      "scoredPositions": 136,
+      "distinctScoringWindows": 17,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 17,
+        "meanMs": 15.625276764714405,
+        "p95Ms": 23.287660000030883,
+        "maxMs": 23.287660000030883
+      },
+      "stockfish": {
+        "calls": 17,
+        "meanMs": 172.7479389411815,
+        "p95Ms": 174.51234499999555,
+        "maxMs": 174.51234499999555
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:22:adjutant-search-distilled|adjutant-strategic-stockfish:s5744:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5744-b",
+    "historyTailDigest": "854fbc74dab3c42fc844403efae8642d703e5890714e08e8c152adba67bbebb9",
+    "stats": {
+      "windows": 27,
+      "batches": 27,
+      "projectedCandidates": 216,
+      "refusals": {},
+      "scoredCandidates": 216,
+      "scoredPositions": 216,
+      "distinctScoringWindows": 27,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 27,
+        "meanMs": 14.118035185185295,
+        "p95Ms": 23.949382999970112,
+        "maxMs": 32.70282299997052
+      },
+      "stockfish": {
+        "calls": 27,
+        "meanMs": 172.8226985185131,
+        "p95Ms": 173.55962999997428,
+        "maxMs": 173.92160400003195
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:23:adjutant-search-distilled|adjutant-strategic-stockfish:s5745:w",
+    "reviewId": "stockfish-gate-ha5p1c-s5745-w",
+    "historyTailDigest": "4c0037f08efd0a7ecaab32e490fee7550936fe72df895477667efe64de07a038",
+    "stats": {
+      "windows": 20,
+      "batches": 20,
+      "projectedCandidates": 155,
+      "refusals": {
+        "invalid-classical-check": 13
+      },
+      "scoredCandidates": 155,
+      "scoredPositions": 155,
+      "distinctScoringWindows": 20,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 20,
+        "meanMs": 21.537388550004106,
+        "p95Ms": 34.71087599999737,
+        "maxMs": 34.80476800003089
+      },
+      "stockfish": {
+        "calls": 20,
+        "meanMs": 164.69157214999723,
+        "p95Ms": 173.1732169999741,
+        "maxMs": 173.35364799998933
+      }
+    }
+  },
+  {
+    "recordId": "ladder:u:23:adjutant-search-distilled|adjutant-strategic-stockfish:s5745:b",
+    "reviewId": "stockfish-gate-ha5p1c-s5745-b",
+    "historyTailDigest": "ffbe8a1eda1b038585b02df0168e506277e2e28bcf4274a37b402055005cdc4d",
+    "stats": {
+      "windows": 39,
+      "batches": 39,
+      "projectedCandidates": 307,
+      "refusals": {
+        "invalid-classical-check": 18
+      },
+      "scoredCandidates": 307,
+      "scoredPositions": 305,
+      "distinctScoringWindows": 39,
+      "windowsWithoutScores": 0,
+      "budgetSkippedCandidates": 0,
+      "noScoreCandidates": 0,
+      "engineTimeouts": 0,
+      "adapterFailures": 0
+    },
+    "latency": {
+      "ml": {
+        "calls": 39,
+        "meanMs": 21.96497841026091,
+        "p95Ms": 56.87018500000704,
+        "maxMs": 74.81962600001134
+      },
+      "stockfish": {
+        "calls": 39,
+        "meanMs": 172.76350005128486,
+        "p95Ms": 173.55031200003577,
+        "maxMs": 174.56336999998894
+      }
+    }
+  }
+]

@@ -1,0 +1,81 @@
+{
+  "predeclarationSha256": "1a1cacde730366a5c3abf77e6d4766a90ed235ddab61e5f8b206c406b88040df",
+  "counts": {
+    "wins": 35,
+    "draws": 1,
+    "losses": 10,
+    "aborts": 2,
+    "fallbacks": 0
+  },
+  "feed": {
+    "windows": 1127,
+    "batches": 1127,
+    "projectedCandidates": 8939,
+    "refusals": {
+      "invalid-classical-check": 827
+    },
+    "scoredCandidates": 8923,
+    "scoredPositions": 8775,
+    "distinctScoringWindows": 1117,
+    "windowsWithoutScores": 2,
+    "budgetSkippedCandidates": 0,
+    "noScoreCandidates": 0,
+    "engineTimeouts": 2,
+    "adapterFailures": 0
+  },
+  "exposedPairs": 24,
+  "latency": {
+    "ml": {
+      "calls": 1126,
+      "meanMs": 17.998701295736897,
+      "p95Ms": 29.949642999999924,
+      "maxMs": 172.22833099999116
+    },
+    "stockfish": {
+      "calls": 1127,
+      "meanMs": 170.58674091126937,
+      "p95Ms": 173.4871240000066,
+      "maxMs": 186.80170199999702
+    }
+  },
+  "strengthGate": {
+    "version": "chess-coach.ladder-gate.v1",
+    "decision": "inconclusive",
+    "reason": "insufficient finished units (22 < 24)",
+    "exitCode": 2,
+    "configEcho": {
+      "baseline": "adjutant-strategic-stockfish",
+      "candidate": "adjutant-search-distilled",
+      "kind": "superior",
+      "marginElo": 0,
+      "level": 0.95,
+      "bootstrap": 6000,
+      "minFinishedUnits": 24,
+      "maxCandidateAbortRate": 0,
+      "priorGames": 0.5,
+      "configDigest": "5c14dfc3b78ceff3d65591e9e38cdc56706bffe1f6550f912cc01cea4d66e1a2"
+    },
+    "statistic": 208.74703275419012,
+    "ci": [
+      79.43096288134734,
+      349.47214307012575
+    ],
+    "finishedUnits": 22,
+    "abortRates": {
+      "baseline": 0.041666666666666664,
+      "candidate": 0.041666666666666664
+    }
+  },
+  "decision": "inconclusive",
+  "qualified": false,
+  "records": {
+    "file": "records.jsonl",
+    "sha256": "01294adbf1b5aec9a7f2848766d693b9fee076ca450286dc59c7256dbc1619af",
+    "count": 48
+  },
+  "replays": {
+    "file": "games.review.json",
+    "sha256": "7d85c3a9f8afd66f117059df0b319650b71d8992efbe4773f8b5796a77024ed2",
+    "count": 46
+  }
+}

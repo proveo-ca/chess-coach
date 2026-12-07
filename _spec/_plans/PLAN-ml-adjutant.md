@@ -1,7 +1,6 @@
 # PLAN — ML Adjutant: a third script, and the harness that can prove it is better
 
-Status: **PLANNED** — nothing implemented. Phases 1–3 are prerequisites for *any* learning work
-and are worth doing on their own merits; phase 4 pays for itself by retiring Stockfish.
+**Status** · Active. The paired ladder, observation and action encoding, and headless ML opponent are implemented. [Three-way ladder results](PLAN-ml-three-way-ladder.md#recorded-ladder)
 
 Scope: a new top-level **`ml/`** workspace. `naive`, `strategic` and `ml` coexist as three scripts
 behind one contract — the arena's `ScriptPlayer` (`packages/starchess-arena/src/players/types.ts:56`)
@@ -139,6 +138,8 @@ across two runs with the same seed set.
 ## Phase 4 — Native SCFEN evaluator (`ml/evaluator/`)
 
 **Goal.** `evaluate(obs) → cp` on SCFEN's own terms, retiring the classical-FEN projection.
+
+**Current execution** · The 200 ms timing confirmation passed the Phase 4 equal-time strength gate on 24 fresh paired openings. The learned Adjutant gained 251.08 Elo against real Stockfish-assisted Strategic. [Stockfish gate plan](PLAN-ml-stockfish-gate.md)
 
 **Why Stockfish has to go.** `scfenToFen` refuses `no-exact-cc-pair` and `back-rank-marine`
 (`packages/starchess-core/src/replay/fen.ts:27,41`) — and even when it succeeds it cannot express

@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml, _spec/ml-three-way-ladder.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml, _spec/ml-three-way-ladder.puml, _spec/ml-stockfish-gate.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import {
@@ -50,6 +50,18 @@ export const THREE_WAY_OPENING_SETTINGS = Object.freeze({
   lastSeed: 4711,
   pairedCount: 40,
 });
+export const STOCKFISH_GATE_OPENING_SETTINGS = Object.freeze({
+  firstSeed: 5200,
+  lastSeed: 5711,
+  warmupCount: 2,
+  pairedCount: 24,
+});
+const STOCKFISH_GATE_PANELS = [
+  STOCKFISH_GATE_OPENING_SETTINGS,
+  Object.freeze({ ...STOCKFISH_GATE_OPENING_SETTINGS, firstSeed: 5720, lastSeed: 6231 }),
+  Object.freeze({ ...STOCKFISH_GATE_OPENING_SETTINGS, firstSeed: 6240, lastSeed: 6751 }),
+  Object.freeze({ ...STOCKFISH_GATE_OPENING_SETTINGS, firstSeed: 6760, lastSeed: 7271 }),
+] as const;
 const trials = ["anchor", "split", "staged", "value", "distilled"] as const;
 const sides = ["w", "b"] as const;
 
@@ -201,18 +213,41 @@ export function valueCurveOpenings() {
   return valueCurve ??= buildValueCurvePanel();
 }
 
-export function threeWayOpenings() {
+function seriesAndCurveIdentities(): Set<string> {
   const earlier = panel ??= buildPanel();
   const curve = valueCurveOpenings();
-  const seen = new Set([
+  return new Set([
     ...earlier.identities,
     ...curve.training.map(({ identity }) => identity),
     ...curve.heldOut.map(({ identity }) => identity),
   ]);
+}
+
+export function threeWayOpenings() {
+  const seen = seriesAndCurveIdentities();
   const priorIdentityCount = seen.size;
   const { firstSeed, lastSeed, pairedCount } = THREE_WAY_OPENING_SETTINGS;
   const { selected, skipped } = selectOpenings(firstSeed, lastSeed, pairedCount, seen);
   return { openings: Object.freeze(selected), priorIdentityCount, skipped };
+}
+
+export function stockfishGateOpenings(panelIndex: 0 | 1 | 2 | 3 = 0) {
+  const seen = seriesAndCurveIdentities();
+  for (const { identity } of threeWayOpenings().openings) seen.add(identity);
+  for (const previous of STOCKFISH_GATE_PANELS.slice(0, panelIndex)) {
+    selectOpenings(previous.firstSeed, previous.lastSeed, previous.warmupCount + previous.pairedCount, seen);
+  }
+  const priorIdentityCount = seen.size;
+  const settings = STOCKFISH_GATE_PANELS[panelIndex];
+  const { firstSeed, lastSeed, warmupCount, pairedCount } = settings;
+  const { selected, skipped } = selectOpenings(firstSeed, lastSeed, warmupCount + pairedCount, seen);
+  return {
+    settings,
+    warmup: Object.freeze(selected.slice(0, warmupCount)),
+    heldOut: Object.freeze(selected.slice(warmupCount)),
+    priorIdentityCount,
+    skipped,
+  };
 }
 
 export function openingManifest() {

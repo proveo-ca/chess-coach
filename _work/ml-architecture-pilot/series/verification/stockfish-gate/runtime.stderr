@@ -1,0 +1,41 @@
+
+_work/ml-architecture-pilot/series/stockfish-gate.test.ts:
+(pass) both seats get the same absolute planning budget [0.45ms]
+(pass) late synchronous and pending asynchronous plans both time out [10.52ms]
+(pass) real Stockfish exposure counts each opening pair once across its colors [0.14ms]
+
+_work/ml-architecture-pilot/series/three-way-replay.test.ts:
+(pass) the Review importer preserves a packed terminal-opening chip and the actual script colors [50.09ms]
+(pass) the Review timeline omits unchanged opens and rejects truncated and aborted captures [20.80ms]
+
+_work/ml-architecture-pilot/series/three-way-ladder.test.ts:
+(pass) all three pairings reuse both colors on the same fresh 40 openings [21311.39ms]
+(pass) pair accounting rejects incomplete, duplicate, or substituted games [3.33ms]
+
+packages/runtime/tests/ladder-runner.test.ts:
+(pass) both seats plan from the identical empty-queue parent each window [20.14ms]
+(pass) an experimental opening feeds the identical parent to both colors and only the opted-in driver's observation [75.72ms]
+(pass) naive vs naive finishes with a real outcome and no probe decisions [220.71ms]
+(pass) naive vs strategic reruns are equal outside wall-clock timings [686.64ms]
+(pass) an illegal plan aborts as an admission rejection, never a draw [3.95ms]
+(pass) always-pass drivers settle into the turn-45 HP draw [242.18ms]
+(pass) replay steps detach rated snapshots and resolution payloads from the game [739.09ms]
+(pass) replay capture includes a winning turn-open shot [4.80ms]
+(pass) a replay capture failure rejects the game call [6.93ms]
+(pass) strategic memories are folded between windows [31.08ms]
+(pass) runSchedule plays both colour halves of every unit [13.13ms]
+(pass) unknown script ids fail as config errors [0.31ms]
+
+packages/runtime/tests/ladder-gate.test.ts:
+(pass) a 75% candidate sweep passes a +40 Elo superiority gate [15.36ms]
+(pass) a reversed sweep fails the gate with exit code 1 [10.75ms]
+(pass) a coin-flip sweep is inconclusive at the +40 bar [11.39ms]
+(pass) insufficient finished units is inconclusive regardless of the sweep [0.68ms]
+(pass) a candidate abort rate above the ceiling fails even a winning candidate [1.38ms]
+(pass) non-inferior gates test the minus-margin bar [10.75ms]
+(pass) config digests are stable and sensitive to predeclared parameters [0.33ms]
+
+ 26 pass
+ 0 fail
+ 137 expect() calls
+Ran 26 tests across 5 files. [23.76s]

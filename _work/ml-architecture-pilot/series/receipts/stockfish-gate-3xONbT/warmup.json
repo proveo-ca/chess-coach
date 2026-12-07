@@ -1,0 +1,350 @@
+{
+  "counts": {
+    "wins": 3,
+    "draws": 0,
+    "losses": 1,
+    "aborts": 0,
+    "fallbacks": 0
+  },
+  "feed": {
+    "windows": 114,
+    "batches": 114,
+    "projectedCandidates": 900,
+    "refusals": {
+      "invalid-classical-check": 37
+    },
+    "scoredCandidates": 900,
+    "scoredPositions": 867,
+    "distinctScoringWindows": 111,
+    "windowsWithoutScores": 0,
+    "budgetSkippedCandidates": 0,
+    "noScoreCandidates": 0,
+    "engineTimeouts": 0,
+    "adapterFailures": 0
+  },
+  "exposedPairs": 2,
+  "latency": {
+    "ml": {
+      "calls": 114,
+      "meanMs": 17.01112771052654,
+      "p95Ms": 51.85475299999962,
+      "maxMs": 61.20123800000147
+    },
+    "stockfish": {
+      "calls": 114,
+      "meanMs": 120.48096591228118,
+      "p95Ms": 123.78225599999132,
+      "maxMs": 129.10038400000485
+    }
+  },
+  "games": [
+    {
+      "record": {
+        "version": "chess-coach.ladder-game.v1",
+        "recordId": "ladder:u:0:adjutant-search-distilled|adjutant-strategic-stockfish:s5200:w",
+        "unitId": "ladder:u:0:adjutant-search-distilled|adjutant-strategic-stockfish:s5200",
+        "seedIndex": 5200,
+        "split": "train",
+        "prologueWindows": 5,
+        "openingVersion": "chess-coach.ladder-opening-experiment-v1",
+        "a": "adjutant-search-distilled",
+        "b": "adjutant-strategic-stockfish",
+        "colourOfA": "w",
+        "status": "finished",
+        "outcome": {
+          "winner": "b",
+          "draw": false
+        },
+        "turns": 34,
+        "windows": 28,
+        "abort": null,
+        "usedFallback": false,
+        "perSide": {
+          "w": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          },
+          "b": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          }
+        },
+        "decisions": [],
+        "provenance": {
+          "enumerationVersion": "chess-coach.enumeration.v1",
+          "featureVersion": "chess-coach.features.v2",
+          "modelId": "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13",
+          "scorerKind": "none",
+          "policyMode": "argmax",
+          "actionSet": "enumerated"
+        },
+        "integrity": {
+          "historyCount": 67,
+          "historyTailDigest": "83e80c81240a8fbc1f775727ccfbd6eac8cd7524c89547df49df76695894e65c"
+        },
+        "timings": {
+          "w": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          },
+          "b": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          }
+        }
+      },
+      "stats": {
+        "windows": 28,
+        "batches": 28,
+        "projectedCandidates": 218,
+        "refusals": {
+          "invalid-classical-check": 25
+        },
+        "scoredCandidates": 218,
+        "scoredPositions": 197,
+        "distinctScoringWindows": 26,
+        "windowsWithoutScores": 0,
+        "budgetSkippedCandidates": 0,
+        "noScoreCandidates": 0,
+        "engineTimeouts": 0,
+        "adapterFailures": 0
+      }
+    },
+    {
+      "record": {
+        "version": "chess-coach.ladder-game.v1",
+        "recordId": "ladder:u:0:adjutant-search-distilled|adjutant-strategic-stockfish:s5200:b",
+        "unitId": "ladder:u:0:adjutant-search-distilled|adjutant-strategic-stockfish:s5200",
+        "seedIndex": 5200,
+        "split": "train",
+        "prologueWindows": 5,
+        "openingVersion": "chess-coach.ladder-opening-experiment-v1",
+        "a": "adjutant-search-distilled",
+        "b": "adjutant-strategic-stockfish",
+        "colourOfA": "b",
+        "status": "finished",
+        "outcome": {
+          "winner": "b",
+          "draw": false
+        },
+        "turns": 37,
+        "windows": 31,
+        "abort": null,
+        "usedFallback": false,
+        "perSide": {
+          "w": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          },
+          "b": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          }
+        },
+        "decisions": [],
+        "provenance": {
+          "enumerationVersion": "chess-coach.enumeration.v1",
+          "featureVersion": "chess-coach.features.v2",
+          "modelId": "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13",
+          "scorerKind": "none",
+          "policyMode": "argmax",
+          "actionSet": "enumerated"
+        },
+        "integrity": {
+          "historyCount": 73,
+          "historyTailDigest": "2da439616e0babb32adc2b97f5ce35cd86ea17773b922346e8fb94d650a46e59"
+        },
+        "timings": {
+          "w": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          },
+          "b": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          }
+        }
+      },
+      "stats": {
+        "windows": 31,
+        "batches": 31,
+        "projectedCandidates": 248,
+        "refusals": {},
+        "scoredCandidates": 248,
+        "scoredPositions": 237,
+        "distinctScoringWindows": 30,
+        "windowsWithoutScores": 0,
+        "budgetSkippedCandidates": 0,
+        "noScoreCandidates": 0,
+        "engineTimeouts": 0,
+        "adapterFailures": 0
+      }
+    },
+    {
+      "record": {
+        "version": "chess-coach.ladder-game.v1",
+        "recordId": "ladder:u:1:adjutant-search-distilled|adjutant-strategic-stockfish:s5201:w",
+        "unitId": "ladder:u:1:adjutant-search-distilled|adjutant-strategic-stockfish:s5201",
+        "seedIndex": 5201,
+        "split": "train",
+        "prologueWindows": 3,
+        "openingVersion": "chess-coach.ladder-opening-experiment-v1",
+        "a": "adjutant-search-distilled",
+        "b": "adjutant-strategic-stockfish",
+        "colourOfA": "w",
+        "status": "finished",
+        "outcome": {
+          "winner": "w",
+          "draw": false
+        },
+        "turns": 31,
+        "windows": 27,
+        "abort": null,
+        "usedFallback": false,
+        "perSide": {
+          "w": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          },
+          "b": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          }
+        },
+        "decisions": [],
+        "provenance": {
+          "enumerationVersion": "chess-coach.enumeration.v1",
+          "featureVersion": "chess-coach.features.v2",
+          "modelId": "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13",
+          "scorerKind": "none",
+          "policyMode": "argmax",
+          "actionSet": "enumerated"
+        },
+        "integrity": {
+          "historyCount": 61,
+          "historyTailDigest": "caba1b30df32398daa875ec8f0807cd2072a2557548148942fac469d951c9cbc"
+        },
+        "timings": {
+          "w": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          },
+          "b": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          }
+        }
+      },
+      "stats": {
+        "windows": 27,
+        "batches": 27,
+        "projectedCandidates": 210,
+        "refusals": {
+          "invalid-classical-check": 12
+        },
+        "scoredCandidates": 210,
+        "scoredPositions": 209,
+        "distinctScoringWindows": 27,
+        "windowsWithoutScores": 0,
+        "budgetSkippedCandidates": 0,
+        "noScoreCandidates": 0,
+        "engineTimeouts": 0,
+        "adapterFailures": 0
+      }
+    },
+    {
+      "record": {
+        "version": "chess-coach.ladder-game.v1",
+        "recordId": "ladder:u:1:adjutant-search-distilled|adjutant-strategic-stockfish:s5201:b",
+        "unitId": "ladder:u:1:adjutant-search-distilled|adjutant-strategic-stockfish:s5201",
+        "seedIndex": 5201,
+        "split": "train",
+        "prologueWindows": 3,
+        "openingVersion": "chess-coach.ladder-opening-experiment-v1",
+        "a": "adjutant-search-distilled",
+        "b": "adjutant-strategic-stockfish",
+        "colourOfA": "b",
+        "status": "finished",
+        "outcome": {
+          "winner": "b",
+          "draw": false
+        },
+        "turns": 32,
+        "windows": 28,
+        "abort": null,
+        "usedFallback": false,
+        "perSide": {
+          "w": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          },
+          "b": {
+            "fallbacks": 0,
+            "rejections": 0,
+            "timeouts": 0,
+            "scoreCalls": 0
+          }
+        },
+        "decisions": [],
+        "provenance": {
+          "enumerationVersion": "chess-coach.enumeration.v1",
+          "featureVersion": "chess-coach.features.v2",
+          "modelId": "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13",
+          "scorerKind": "none",
+          "policyMode": "argmax",
+          "actionSet": "enumerated"
+        },
+        "integrity": {
+          "historyCount": 63,
+          "historyTailDigest": "c33a5081df87f6630c4a7340c1f6676a2c425f42dbeae5a11ab48ad74a897f0b"
+        },
+        "timings": {
+          "w": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          },
+          "b": {
+            "scoreCalls": 0,
+            "meanScoreMs": 0,
+            "maxScoreMs": 0
+          }
+        }
+      },
+      "stats": {
+        "windows": 28,
+        "batches": 28,
+        "projectedCandidates": 224,
+        "refusals": {},
+        "scoredCandidates": 224,
+        "scoredPositions": 224,
+        "distinctScoringWindows": 28,
+        "windowsWithoutScores": 0,
+        "budgetSkippedCandidates": 0,
+        "noScoreCandidates": 0,
+        "engineTimeouts": 0,
+        "adapterFailures": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+@startuml ml-stockfish-gate
+' purpose: qualify the confirmed StarChess ML planner against real Stockfish-assisted Strategic under a common decision budget.
+' covers: _work/ml-architecture-pilot/series/panel.ts
+' covers: _work/ml-architecture-pilot/series/stockfish-gate.ts
+' covers: _work/ml-architecture-pilot/series/stockfish-gate.test.ts
+' covers: packages/starchess-arena/src/players/strategic.ts
+' covers: packages/starchess-arena/src/feed/nodeStockfishFeed.ts
+' covers: packages/starchess-arena/src/feed/types.ts
+' covers: packages/starchess-arena/src/__tests__/feedRescue.test.ts
+' covers: packages/starchess-core/src/replay/fen.ts
+' covers: packages/starchess-core/src/__tests__/replay/fen.test.ts
+' covers: packages/starchess-arena/src/__tests__/nodeStockfishFeed.test.ts
+' covers: package.json
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+
+title StarChess · Phase 4 equal-time Stockfish gate
+
+component "panel.ts\n2 warm-up openings · 24 held-out openings" as PANEL <<app>>
+database "Predeclaration\nOpening identities, model and engine digests" as MANIFEST <<db>>
+component "stockfish-gate.ts\nPaired colors and decision deadlines" as GATE <<app>>
+component "Confirmed ML Adjutant\nFrozen policy and 18-game value fit" as ML <<app>>
+component "strategic.ts\nCandidate settlement and FEN projection" as STRATEGIC <<app>>
+component "nodeStockfishFeed.ts\nBudgeted UCI scoring" as FEED <<app>>
+node "Real Stockfish executable" as UCI <<host>>
+component "Ladder runner\nCommon-parent admission and settlement" as RUN <<app>>
+database "Strength receipt\nPaired Elo, timing, and feed exposure" as RESULT <<db>>
+database "StarChess Review exports\nFinished games" as REVIEW <<db>>
+
+PANEL ARROW_MAIN MANIFEST : freeze opening identities and shared budget
+MANIFEST ARROW_MAIN GATE : freeze entrants and deadline
+GATE ARROW_MAIN RUN : play each held-out opening in both colors
+RUN ARROW_MAIN ML : plan under the shared deadline
+RUN ARROW_MAIN STRATEGIC : plan under the shared deadline
+STRATEGIC ARROW_MAIN FEED : representable post-resolution candidates
+FEED ARROW_MAIN UCI : score distinct FENs within the remaining time
+UCI ARROW_MAIN FEED : scores or a classified failure
+FEED ARROW_MAIN STRATEGIC : candidate scores
+RUN ARROW_MAIN RESULT : outcomes and eligibility
+FEED ARROW_OPTIONAL RESULT : engine identity and scoring diagnostics
+STRATEGIC ARROW_OPTIONAL RESULT : projection refusals and fallback use
+RUN ARROW_MAIN REVIEW : authoritative replay capture
+
+note bottom of GATE
+  Each seat plans against the same deadline.
+  Initial run: 150 ms. Confirmations: 200 ms.
+  The clock covers encoding, candidate scoring,
+  and engine exchange through plan delivery.
+end note
+
+note bottom of PANEL
+  Each confirmation excludes earlier runs'
+  rated and warm-up opening identities.
+end note
+
+note bottom of STRATEGIC
+  Solo resolution produces each candidate board.
+  Classical projection retains its placement
+  and assigns the opponent's turn.
+  Each side's pawns plus required promotions
+  must fit the classical limit of eight.
+end note
+
+note bottom of FEED
+  Verify native Stockfish through UCI startup.
+  Reserve 18 ms for UCI responses and 8 ms
+  for ranking and plan construction.
+  A timed-out evaluation drains its response
+  or retires the process before reuse.
+end note
+
+note bottom of RESULT
+  Paired resampling preserves each opening.
+  Superiority needs 24 complete pairs and a
+  positive lower confidence bound.
+end note
+
+note right of RESULT
+  Require scored candidate variation per pair.
+  Two distinct projections must receive
+  genuine evaluations in at least one turn.
+end note
+
+note bottom of REVIEW
+  Replay capture follows the authoritative
+  settlement path. The adapter validates each
+  completed game against its rated outcome.
+end note
+@enduml
