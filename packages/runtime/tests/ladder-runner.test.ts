@@ -1,11 +1,11 @@
-// SPEC: _spec/ladder-runtime.puml
+// SPEC: _spec/ladder-runtime.puml, _spec/ml-three-way-ladder.puml
 import { expect, test } from "bun:test";
 import type { ScFenSnapshot } from "@chess-coach/starchess-core/engine";
-import { openGame } from "../../contracts/src/game-session";
+import { openGame, seedGame } from "../../contracts/src/game-session";
 import type { LadderSideDriver } from "../src/ladder/drivers";
 import { EXPERIMENT_OPENING_VERSION, openingForSeed } from "../src/ladder/openings";
 import { deterministicCore } from "../src/ladder/record";
-import type { LadderGameRecord, LadderRunnerConfig } from "../src/ladder/runner";
+import type { LadderGameRecord, LadderReplayStep, LadderRunnerConfig } from "../src/ladder/runner";
 import { runLadderGame, runSchedule } from "../src/ladder/runner";
 import { schedule } from "../src/ladder/schedule";
 import type { PairedUnit } from "../src/ladder/schedule";
@@ -153,6 +153,78 @@ test("always-pass drivers settle into the turn-45 HP draw", async () => {
   expect(record.outcome).toEqual({ winner: null, draw: true });
   expect(record.turns).toBe(45);
   expect(record.windows).toBe(45);
+});
+
+test("replay steps detach rated snapshots and resolution payloads from the game", async () => {
+  const opening = openingForSeed(7);
+  const unit = oneUnit("pass-a", "pass-b", 7);
+  const config: LadderRunnerConfig = {
+    scripts: { "pass-a": passDriver("pass-a"), "pass-b": passDriver("pass-b") },
+  };
+  const baseline = await runLadderGame(unit, 0, config);
+  const steps: LadderReplayStep[] = [];
+  const captured = await runLadderGame(unit, 0, {
+    ...config,
+    onReplayStep(step) {
+      steps.push(structuredClone(step));
+      step.snapshot.ccLives.w = 0;
+      if (step.kind !== "start") step.result.next.ccLives.b = 0;
+    },
+  });
+
+  expect(deterministicCore(captured)).toEqual(deterministicCore(baseline));
+  expect(captured.status).toBe("finished");
+  expect(steps[0]).toEqual({
+    kind: "start",
+    gameId: captured.recordId,
+    snapshot: opening.session.snapshot,
+    historyTailDigest: opening.session.history.at(-1) ?? null,
+  });
+  expect(steps.map((step) => step.kind)).toEqual([
+    "start",
+    ...Array.from({ length: captured.windows }, () => ["opened", "settled"] as const).flat(),
+  ]);
+  expect(steps.every((step) => step.gameId === captured.recordId)).toBe(true);
+  expect(steps.every((step) => Boolean(step.historyTailDigest))).toBe(true);
+  expect(new Set(steps.map((step) => step.historyTailDigest)).size).toBe(steps.length);
+  expect(captured.integrity.historyCount).toBe(opening.session.history.length + steps.length - 1);
+  expect(steps.at(-1)?.historyTailDigest).toBe(captured.integrity.historyTailDigest);
+  expect(steps.at(-1)?.snapshot.turn).toBe(captured.turns);
+});
+
+test("replay capture includes a winning turn-open shot", async () => {
+  const opening = openingForSeed(0);
+  const session = seedGame({
+    ...opening.session.snapshot,
+    placement: "4k3/4R3/8/8/8/8/8/4K3",
+    ccLives: { w: 3, b: 1 },
+  }, opening.session.bank);
+  const steps: LadderReplayStep[] = [];
+  const record = await runLadderGame(oneUnit("pass-a", "pass-b"), 0, {
+    scripts: { "pass-a": passDriver("pass-a"), "pass-b": passDriver("pass-b") },
+    openingSource: { version: EXPERIMENT_OPENING_VERSION, load: () => ({ ...opening, session }) },
+    onReplayStep: (step) => { steps.push(step); },
+  });
+
+  expect(steps.map((step) => step.kind)).toEqual(["start", "opened"]);
+  expect(steps[0]?.historyTailDigest).toBeNull();
+  expect(steps[1]).toMatchObject({ kind: "opened", result: { changed: true, asResolve: { events: expect.any(Array) } } });
+  expect(steps[1]?.snapshot.ccLives.b).toBe(0);
+  expect(steps[1]?.historyTailDigest).toBe(record.integrity.historyTailDigest);
+  expect(record.status).toBe("finished");
+  expect(record.outcome).toEqual({ winner: "w", draw: false });
+  expect(record.windows).toBe(0);
+});
+
+test("a replay capture failure rejects the game call", async () => {
+  const failure = new Error("Replay capture failed");
+  const game = runLadderGame(oneUnit("pass-a", "pass-b"), 0, {
+    scripts: { "pass-a": passDriver("pass-a"), "pass-b": passDriver("pass-b") },
+    onReplayStep(step) {
+      if (step.kind === "settled") throw failure;
+    },
+  });
+  await expect(game).rejects.toBe(failure);
 });
 
 test("strategic memories are folded between windows", async () => {

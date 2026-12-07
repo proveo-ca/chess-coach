@@ -1,0 +1,466 @@
+{
+  "matchup": {
+    "id": "ml-vs-strategic",
+    "baseline": "adjutant-strategic",
+    "candidate": "adjutant-search-distilled"
+  },
+  "counts": {
+    "wins": 63,
+    "draws": 2,
+    "losses": 15,
+    "aborts": 0,
+    "fallbacks": 0
+  },
+  "gate": {
+    "version": "chess-coach.ladder-gate.v1",
+    "decision": "pass",
+    "reason": "CI lower bound 141.07 > 0.00 (predeclared superior bar)",
+    "exitCode": 0,
+    "configEcho": {
+      "baseline": "adjutant-strategic",
+      "candidate": "adjutant-search-distilled",
+      "kind": "superior",
+      "marginElo": 0,
+      "level": 0.9833333333333333,
+      "bootstrap": 6000,
+      "minFinishedUnits": 40,
+      "maxCandidateAbortRate": 0,
+      "priorGames": 0.5,
+      "configDigest": "09c335b6c64b0a7496d4bf63b31ba52d16e307855cd486c5e9000d580911d6c7"
+    },
+    "statistic": 238.8079066753756,
+    "ci": [
+      141.06786738024428,
+      365.52554095348665
+    ],
+    "finishedUnits": 40,
+    "abortRates": {
+      "baseline": 0,
+      "candidate": 0
+    }
+  },
+  "timing": {
+    "baseline": {
+      "calls": 1898,
+      "meanMs": 2.2099490932559887,
+      "p95Ms": 5.257848000001104
+    },
+    "candidate": {
+      "calls": 1898,
+      "meanMs": 16.417354869336126,
+      "p95Ms": 25.68388800001412
+    },
+    "wallMs": 58189.307587
+  },
+  "replayIndex": [
+    {
+      "recordId": "ladder:u:40:adjutant-search-distilled|adjutant-strategic:s4200:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4200-w",
+      "historyTailDigest": "1fcaac40f0f334644ed7d09ec29df8b400fa19f610083494165afcc7afdc95bf"
+    },
+    {
+      "recordId": "ladder:u:40:adjutant-search-distilled|adjutant-strategic:s4200:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4200-b",
+      "historyTailDigest": "b5f097852974e2d7f8f9f331d4d0b087ce6b47df6875f82c7a04eafecb2661b2"
+    },
+    {
+      "recordId": "ladder:u:41:adjutant-search-distilled|adjutant-strategic:s4201:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4201-w",
+      "historyTailDigest": "b0b0bfcb715550c9aaf521cf9c1271ee518dbc2c27052698ef7c2109537cac4b"
+    },
+    {
+      "recordId": "ladder:u:41:adjutant-search-distilled|adjutant-strategic:s4201:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4201-b",
+      "historyTailDigest": "dc8dc74c3b9b56dce05a6f395da2bbc9afc1d9291e111aaf0109f746f29e6f62"
+    },
+    {
+      "recordId": "ladder:u:42:adjutant-search-distilled|adjutant-strategic:s4202:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4202-w",
+      "historyTailDigest": "c4201eac3ea8c15834c7d9ee5539c39052033a9d9eac6e6cb0b014bec1bdd472"
+    },
+    {
+      "recordId": "ladder:u:42:adjutant-search-distilled|adjutant-strategic:s4202:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4202-b",
+      "historyTailDigest": "17c69d1509c5c53b20db4837dea38a28fdcfb526a4189d696dbbac9fe4939d01"
+    },
+    {
+      "recordId": "ladder:u:43:adjutant-search-distilled|adjutant-strategic:s4203:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4203-w",
+      "historyTailDigest": "1a279f61f90f8e0e52037e358e42e44a8752749d5844c6b7b77b44eb74570f79"
+    },
+    {
+      "recordId": "ladder:u:43:adjutant-search-distilled|adjutant-strategic:s4203:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4203-b",
+      "historyTailDigest": "33527c2511cb84050bbfddde28bdff9cf7f2ced7aa6546135d72190180168714"
+    },
+    {
+      "recordId": "ladder:u:44:adjutant-search-distilled|adjutant-strategic:s4204:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4204-w",
+      "historyTailDigest": "429ad44d75ad9888628b1e548ee0f45f7bdfeb7f2be66a66f490cc4b1867cd14"
+    },
+    {
+      "recordId": "ladder:u:44:adjutant-search-distilled|adjutant-strategic:s4204:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4204-b",
+      "historyTailDigest": "67e217f4928659675225cf504a71962b1b28350a513c505ef6632cc0e16eb340"
+    },
+    {
+      "recordId": "ladder:u:45:adjutant-search-distilled|adjutant-strategic:s4205:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4205-w",
+      "historyTailDigest": "6a7e2ff664572fc770385e4ec7b9cf9d31f7205f2bbd73010840854179a330bd"
+    },
+    {
+      "recordId": "ladder:u:45:adjutant-search-distilled|adjutant-strategic:s4205:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4205-b",
+      "historyTailDigest": "72371c27abb442591c40f3ed9032340d96106233f495006005250b03194db98b"
+    },
+    {
+      "recordId": "ladder:u:46:adjutant-search-distilled|adjutant-strategic:s4206:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4206-w",
+      "historyTailDigest": "eab35a46297744a3a9a62fba7457655bbabf154e41914905b57ce4141cec7596"
+    },
+    {
+      "recordId": "ladder:u:46:adjutant-search-distilled|adjutant-strategic:s4206:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4206-b",
+      "historyTailDigest": "2cad4e44cba846a234a0429230b0737249860640ff368d672bb4e848da251b57"
+    },
+    {
+      "recordId": "ladder:u:47:adjutant-search-distilled|adjutant-strategic:s4207:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4207-w",
+      "historyTailDigest": "25321be62cdb402553a27c8cedfdd3bda3a37a7e6d617db2afc675fe724f5627"
+    },
+    {
+      "recordId": "ladder:u:47:adjutant-search-distilled|adjutant-strategic:s4207:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4207-b",
+      "historyTailDigest": "a8a2c024d6671a4afd9df5933bbdeca0e41c2db6f5fb00e98ace4b600735e682"
+    },
+    {
+      "recordId": "ladder:u:48:adjutant-search-distilled|adjutant-strategic:s4208:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4208-w",
+      "historyTailDigest": "21e1d311d4aa8535fff42d658101d23f2b613818362d36e5d89211c77444b0a4"
+    },
+    {
+      "recordId": "ladder:u:48:adjutant-search-distilled|adjutant-strategic:s4208:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4208-b",
+      "historyTailDigest": "0e2c202864acb5968b3faf95e3314231b9c6ab345990a9545d84e3c0ddd0aaa8"
+    },
+    {
+      "recordId": "ladder:u:49:adjutant-search-distilled|adjutant-strategic:s4209:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4209-w",
+      "historyTailDigest": "7fc1f5e1ad778e18debc86fae4d66527ba3cd8721e7d1b316e4b4a5fa87f2524"
+    },
+    {
+      "recordId": "ladder:u:49:adjutant-search-distilled|adjutant-strategic:s4209:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4209-b",
+      "historyTailDigest": "12389d030af728c688b8a19b072c859cb795d7ffece0480afb80b09a24f1bab2"
+    },
+    {
+      "recordId": "ladder:u:50:adjutant-search-distilled|adjutant-strategic:s4210:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4210-w",
+      "historyTailDigest": "3df7be9efba604ed7f17fff59f993b97301163383e6f9990d8f277b8c736ab7e"
+    },
+    {
+      "recordId": "ladder:u:50:adjutant-search-distilled|adjutant-strategic:s4210:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4210-b",
+      "historyTailDigest": "57df327167e6d262480ebf118081ace7614980cb36a58cb261ea46ba3ca2c01f"
+    },
+    {
+      "recordId": "ladder:u:51:adjutant-search-distilled|adjutant-strategic:s4211:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4211-w",
+      "historyTailDigest": "1d0816ae2c2cbd945f73e5657b9bfa44a3aa46ed1bfdb4002c7cd823a1a3fe52"
+    },
+    {
+      "recordId": "ladder:u:51:adjutant-search-distilled|adjutant-strategic:s4211:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4211-b",
+      "historyTailDigest": "b0e70acb00d0f1f8f0ca2d626fae36467d5784a03eaa6e6cf74e11211639becf"
+    },
+    {
+      "recordId": "ladder:u:52:adjutant-search-distilled|adjutant-strategic:s4212:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4212-w",
+      "historyTailDigest": "cd6f96d8e3e665203621fca8065040b219949ee23c45ac6f006fb9cfce7568de"
+    },
+    {
+      "recordId": "ladder:u:52:adjutant-search-distilled|adjutant-strategic:s4212:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4212-b",
+      "historyTailDigest": "8f3a321cd068a7a3ec07ff1fc38cf93c3c111b08dfa455b929f19eb5f058ffde"
+    },
+    {
+      "recordId": "ladder:u:53:adjutant-search-distilled|adjutant-strategic:s4213:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4213-w",
+      "historyTailDigest": "01474e255b9b8f489a2795dec6af617d27c84ce3a90a4c5ca2e6c158b0cf923f"
+    },
+    {
+      "recordId": "ladder:u:53:adjutant-search-distilled|adjutant-strategic:s4213:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4213-b",
+      "historyTailDigest": "ac950e629b2c111d02c10003505ba7aecb4f184c53795b3c606c9ca8c0aaadfb"
+    },
+    {
+      "recordId": "ladder:u:54:adjutant-search-distilled|adjutant-strategic:s4214:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4214-w",
+      "historyTailDigest": "74f82fb0bb0d8920ef1c2f7d7f93245ef9911d636eb4ee9666458a6743cf4701"
+    },
+    {
+      "recordId": "ladder:u:54:adjutant-search-distilled|adjutant-strategic:s4214:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4214-b",
+      "historyTailDigest": "81f2667f905f121a8e57244096a6f5928b84f9d7ce376413b4fa6fd3bbe072e0"
+    },
+    {
+      "recordId": "ladder:u:55:adjutant-search-distilled|adjutant-strategic:s4215:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4215-w",
+      "historyTailDigest": "3e1cfa4bdf5dc9842a83b1141b4cf58f34eeff99903b1a3e1118dcac1ecf0aad"
+    },
+    {
+      "recordId": "ladder:u:55:adjutant-search-distilled|adjutant-strategic:s4215:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4215-b",
+      "historyTailDigest": "a235cbf321b624503c74741cd61890da5afeca10e181af9975725d64a6a3565b"
+    },
+    {
+      "recordId": "ladder:u:56:adjutant-search-distilled|adjutant-strategic:s4216:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4216-w",
+      "historyTailDigest": "cf8e46842d74d283f9f02f8add85ffb973084e686daf13bab0e6dd32b7f54498"
+    },
+    {
+      "recordId": "ladder:u:56:adjutant-search-distilled|adjutant-strategic:s4216:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4216-b",
+      "historyTailDigest": "71212fa4c3802adc7f0b38c40e3a4d7017722b32e2739fbf7dc5e826ad6bc8b0"
+    },
+    {
+      "recordId": "ladder:u:57:adjutant-search-distilled|adjutant-strategic:s4217:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4217-w",
+      "historyTailDigest": "71b26a3779fe9722df1157ac3a5a9853a4971e5031a5f186b53208be96d99762"
+    },
+    {
+      "recordId": "ladder:u:57:adjutant-search-distilled|adjutant-strategic:s4217:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4217-b",
+      "historyTailDigest": "f5db951b377ad5512585aac86fae5e8c5bd4097fe3aa0a10360d9c6f6d0168e1"
+    },
+    {
+      "recordId": "ladder:u:58:adjutant-search-distilled|adjutant-strategic:s4218:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4218-w",
+      "historyTailDigest": "4d9ed0ec88b164d3217a786f2aca55456fcf403465065ad09c313f9dfb062d6a"
+    },
+    {
+      "recordId": "ladder:u:58:adjutant-search-distilled|adjutant-strategic:s4218:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4218-b",
+      "historyTailDigest": "149f1343d29f95a23cd0dd7b2ad02d023208fe3bd31a22bac5a616c8c81cc7b8"
+    },
+    {
+      "recordId": "ladder:u:59:adjutant-search-distilled|adjutant-strategic:s4219:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4219-w",
+      "historyTailDigest": "967283b655f8b1803f5e63f7298aeb0068c1cfe4536559c741eb063e843312bd"
+    },
+    {
+      "recordId": "ladder:u:59:adjutant-search-distilled|adjutant-strategic:s4219:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4219-b",
+      "historyTailDigest": "9f11b26e31c6a7442194a51437c0813f1f20010317f9c573a01194b3bebfcbc1"
+    },
+    {
+      "recordId": "ladder:u:60:adjutant-search-distilled|adjutant-strategic:s4220:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4220-w",
+      "historyTailDigest": "e601c1a6b849338ac422bc76acddfc24a118d13def0d926e69affce195acacda"
+    },
+    {
+      "recordId": "ladder:u:60:adjutant-search-distilled|adjutant-strategic:s4220:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4220-b",
+      "historyTailDigest": "680b232eb313dba8574c174290e17702cdbbab11b75dac42231af7ae7b82a1e2"
+    },
+    {
+      "recordId": "ladder:u:61:adjutant-search-distilled|adjutant-strategic:s4221:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4221-w",
+      "historyTailDigest": "3f8180db7398d4b4547a1ea219af58afbd38b2de8143387c895cc08b28c203c7"
+    },
+    {
+      "recordId": "ladder:u:61:adjutant-search-distilled|adjutant-strategic:s4221:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4221-b",
+      "historyTailDigest": "0253edce20a28a7f01e47c19e2c236b151d1b320f91a23afaf81ebc98e230842"
+    },
+    {
+      "recordId": "ladder:u:62:adjutant-search-distilled|adjutant-strategic:s4222:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4222-w",
+      "historyTailDigest": "9b97c5768950b0a08f41ad0433f0f1ef35cfe05d37a3d572358fb87923374727"
+    },
+    {
+      "recordId": "ladder:u:62:adjutant-search-distilled|adjutant-strategic:s4222:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4222-b",
+      "historyTailDigest": "b05069a551730eb972fa7b5625f08da0ec9e3789304069de8615c50b94c75d9b"
+    },
+    {
+      "recordId": "ladder:u:63:adjutant-search-distilled|adjutant-strategic:s4223:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4223-w",
+      "historyTailDigest": "020a228a714ee2e41ff39979c8dab07f7f26918ed9f2da34ab5db0536b3e66f1"
+    },
+    {
+      "recordId": "ladder:u:63:adjutant-search-distilled|adjutant-strategic:s4223:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4223-b",
+      "historyTailDigest": "158ce93e313d1bcdc867d69be95d08d547782d0eebcf6d8e9bb9947f0bdff85e"
+    },
+    {
+      "recordId": "ladder:u:64:adjutant-search-distilled|adjutant-strategic:s4224:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4224-w",
+      "historyTailDigest": "c82b2745178a5d7474ad0b422b87cf70f601081303684631284d3acfea80f45a"
+    },
+    {
+      "recordId": "ladder:u:64:adjutant-search-distilled|adjutant-strategic:s4224:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4224-b",
+      "historyTailDigest": "a58e291b9d6d78f25b31e1b49d61c829d74fd3e8450170e45213eec3e7d66088"
+    },
+    {
+      "recordId": "ladder:u:65:adjutant-search-distilled|adjutant-strategic:s4225:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4225-w",
+      "historyTailDigest": "ccd1a23addc60da1fba0f05d83ba7e1a48846c91960add84aa3385b1a5615c5b"
+    },
+    {
+      "recordId": "ladder:u:65:adjutant-search-distilled|adjutant-strategic:s4225:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4225-b",
+      "historyTailDigest": "140371d5e6ab1a93b81cd073769d4146a93b814f172206142bedcb10910eb6ed"
+    },
+    {
+      "recordId": "ladder:u:66:adjutant-search-distilled|adjutant-strategic:s4226:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4226-w",
+      "historyTailDigest": "8a711443038ad95c5a02b73078a2f3f43cb45a1efedd164e6f0b474fb265e47b"
+    },
+    {
+      "recordId": "ladder:u:66:adjutant-search-distilled|adjutant-strategic:s4226:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4226-b",
+      "historyTailDigest": "82b8881b811e4b02245bc562f94d59e6f103a306aa8a6ca7210112512af83bde"
+    },
+    {
+      "recordId": "ladder:u:67:adjutant-search-distilled|adjutant-strategic:s4227:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4227-w",
+      "historyTailDigest": "a1004fa0d28c524bf6c9d16939f1d43deb9257aa961baf4f86f52a25521d39c9"
+    },
+    {
+      "recordId": "ladder:u:67:adjutant-search-distilled|adjutant-strategic:s4227:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4227-b",
+      "historyTailDigest": "13ac9b5d7da8b7de8f14871ac5f4287dbba8c9aa5dcf2926aaaef56534399e39"
+    },
+    {
+      "recordId": "ladder:u:68:adjutant-search-distilled|adjutant-strategic:s4228:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4228-w",
+      "historyTailDigest": "11c4e3d1b8714d6255e298dc2ab1a81f172b1ef7124e5479dd489554091e5a03"
+    },
+    {
+      "recordId": "ladder:u:68:adjutant-search-distilled|adjutant-strategic:s4228:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4228-b",
+      "historyTailDigest": "1d275ca4cab21575f1f7e53858b5b12fa54ed12b64ddb321dc9c6c7a341bf001"
+    },
+    {
+      "recordId": "ladder:u:69:adjutant-search-distilled|adjutant-strategic:s4229:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4229-w",
+      "historyTailDigest": "f6728dfa2b08f75444c490713b2d4e0c8b9e49b93bf31d789da111d64e368386"
+    },
+    {
+      "recordId": "ladder:u:69:adjutant-search-distilled|adjutant-strategic:s4229:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4229-b",
+      "historyTailDigest": "571d7fdada37aff4ea38037892d46642a6b161b089964acbfaeb42279fb9c076"
+    },
+    {
+      "recordId": "ladder:u:70:adjutant-search-distilled|adjutant-strategic:s4230:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4230-w",
+      "historyTailDigest": "d2c62e5a720725cd7b11cd74fdb999cefbbcbc203a59c2d124f55c26cc1f642c"
+    },
+    {
+      "recordId": "ladder:u:70:adjutant-search-distilled|adjutant-strategic:s4230:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4230-b",
+      "historyTailDigest": "597480d64068ca72d6ff372c6eb93250aa8f18ddb3a2c376b25a08808ccbf1ce"
+    },
+    {
+      "recordId": "ladder:u:71:adjutant-search-distilled|adjutant-strategic:s4231:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4231-w",
+      "historyTailDigest": "cd0a9865bf2d9027ab9af080656b17a349a0016f0887878c319ae7671bb41a09"
+    },
+    {
+      "recordId": "ladder:u:71:adjutant-search-distilled|adjutant-strategic:s4231:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4231-b",
+      "historyTailDigest": "a72d4ae0858a0d5fe89a6de45dae5edcb77ca4780cac8a4c5c3b5551a33580a5"
+    },
+    {
+      "recordId": "ladder:u:72:adjutant-search-distilled|adjutant-strategic:s4232:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4232-w",
+      "historyTailDigest": "fdf21ac46464f03e29b06559256d987fe2ba0f7d5383ac0c6f13c7364064eb4e"
+    },
+    {
+      "recordId": "ladder:u:72:adjutant-search-distilled|adjutant-strategic:s4232:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4232-b",
+      "historyTailDigest": "764164b88a189c31523193b552865663e93830d4d97466a7ce5e1bda7249ec87"
+    },
+    {
+      "recordId": "ladder:u:73:adjutant-search-distilled|adjutant-strategic:s4233:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4233-w",
+      "historyTailDigest": "e44b6742705974bc7dcfe69658154339f08d533e180c726462f0125e42ecc0b0"
+    },
+    {
+      "recordId": "ladder:u:73:adjutant-search-distilled|adjutant-strategic:s4233:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4233-b",
+      "historyTailDigest": "36784cc2dfb85f2eb8b17510c467bdef8e73a0d9d014ce99be95c413a5c29700"
+    },
+    {
+      "recordId": "ladder:u:74:adjutant-search-distilled|adjutant-strategic:s4234:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4234-w",
+      "historyTailDigest": "1b4463321c22c02b3f65682273dac3ee60356fb9327645ab418d12128bcd977b"
+    },
+    {
+      "recordId": "ladder:u:74:adjutant-search-distilled|adjutant-strategic:s4234:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4234-b",
+      "historyTailDigest": "1fcb4a04e9e5765fdff024b68300a2f3b59952973ba194a6537e556b4392aeaa"
+    },
+    {
+      "recordId": "ladder:u:75:adjutant-search-distilled|adjutant-strategic:s4235:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4235-w",
+      "historyTailDigest": "99cf8d067fda0ae1af633f0e7f3762133241b04f7766d26975bd653c8ad88218"
+    },
+    {
+      "recordId": "ladder:u:75:adjutant-search-distilled|adjutant-strategic:s4235:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4235-b",
+      "historyTailDigest": "2eda7f62de1273d706803fbf336d00904cc3b343e0f5ac1f41b25dc71b54cd02"
+    },
+    {
+      "recordId": "ladder:u:76:adjutant-search-distilled|adjutant-strategic:s4236:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4236-w",
+      "historyTailDigest": "3ec902d6a5d6b2e49452df3f57f25e62a1008e9159057cac964397c03def2d8b"
+    },
+    {
+      "recordId": "ladder:u:76:adjutant-search-distilled|adjutant-strategic:s4236:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4236-b",
+      "historyTailDigest": "2b48507161cc62175d88de8a372a735158dd51f970850e1a2a87966d28d0cc8c"
+    },
+    {
+      "recordId": "ladder:u:77:adjutant-search-distilled|adjutant-strategic:s4237:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4237-w",
+      "historyTailDigest": "c221488acb51c848a5bed10125598512071ab2614b37bb00f99f2043a41dabb2"
+    },
+    {
+      "recordId": "ladder:u:77:adjutant-search-distilled|adjutant-strategic:s4237:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4237-b",
+      "historyTailDigest": "d6c869e5f18adfc75da5bb83b3758e5963dbcfb860511e0ed4114804735d9a7c"
+    },
+    {
+      "recordId": "ladder:u:78:adjutant-search-distilled|adjutant-strategic:s4238:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4238-w",
+      "historyTailDigest": "2f46af5b48150c5e7013fd613bf336cdc9a4f823807b747423a015ff1beedc81"
+    },
+    {
+      "recordId": "ladder:u:78:adjutant-search-distilled|adjutant-strategic:s4238:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4238-b",
+      "historyTailDigest": "a7974ea6f46acf7312acdbece1a4016943c8d139e5669cc017a94b2a8ddc2df1"
+    },
+    {
+      "recordId": "ladder:u:79:adjutant-search-distilled|adjutant-strategic:s4239:w",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4239-w",
+      "historyTailDigest": "d4846c8ee5837c02e6e33706f0fe3e5c1beed016427947c69457f1dc5d9a9935"
+    },
+    {
+      "recordId": "ladder:u:79:adjutant-search-distilled|adjutant-strategic:s4239:b",
+      "replayId": "three-way-MuDjIj-ml-vs-strategic-s4239-b",
+      "historyTailDigest": "0ed505b639048e2b08d9c66b522ff600396bf62f458c9416798b2ea65cc8026a"
+    }
+  ],
+  "records": {
+    "file": "ml-vs-strategic.records.jsonl",
+    "sha256": "cc4659537838d2f5669f37e2eff864d12ec20e947f0dd662046a32469f4e0fe4"
+  },
+  "replays": {
+    "file": "ml-vs-strategic.review.json",
+    "sha256": "c7fa2d5edc95b8e9bc7a2a57641dee171f2ba5395c1b8119216725438e73dd32",
+    "count": 80
+  }
+}

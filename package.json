@@ -28,7 +28,8 @@
     "ml:test": "CHESS_COACH_REFERENCE_ROOT=\"${CHESS_COACH_REFERENCE_ROOT:-$PWD/.git/reference-worktrees/b4b24148}\" bun test packages/starchess-core/tests/native packages/contracts/tests packages/policy/tests packages/runtime/tests",
     "ml:typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
     "ladder:gate": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts gate",
-    "ladder:coverage": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts coverage"
+    "ladder:coverage": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts coverage",
+    "ladder:three-way": "bun --no-env-file --no-install _work/ml-architecture-pilot/series/three-way-ladder.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.0",

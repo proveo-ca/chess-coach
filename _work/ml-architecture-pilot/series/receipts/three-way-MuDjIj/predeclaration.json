@@ -1,0 +1,2817 @@
+{
+  "version": "chess-coach.ml-three-way-ladder.v1",
+  "engineBaseCommit": "7aff6bb217d2453e54e7c916129a35cb887c04db",
+  "sources": [
+    {
+      "file": "three-way-ladder.ts",
+      "sha256": "8617d1f14ca2676c8fef356fea8d88d594c07fa1f9a93b2b203d211fe31503fd"
+    },
+    {
+      "file": "three-way-replay.ts",
+      "sha256": "7c2ea74ef90c88aae41e7d5b15228ea65091c15739116a3304231fe312bbf5ad"
+    },
+    {
+      "file": "panel.ts",
+      "sha256": "fe695970343808d8650600f65182ac388102f6177e65b061fc234f2ef76a097c"
+    },
+    {
+      "file": "staged-plans.ts",
+      "sha256": "c40ac09b12ab9da288880ee84bb967fed20f8db74294940f49d73d0a12c46c5a"
+    },
+    {
+      "file": "search-distillation.ts",
+      "sha256": "cf7394c5a19c49bfcd690dc8a469b48e4aee01ad035e50e6152866ee868ad90f"
+    },
+    {
+      "file": "learned-value.ts",
+      "sha256": "8749f3a42d51e6825711d0ead5fe7c60af5a64f2afe5fd4452850c0b9e45b70c"
+    },
+    {
+      "file": "../search.ts",
+      "sha256": "19cfe42e770f2d9020601a89f969974b766022a0c267a9e8877eaec810497b30"
+    },
+    {
+      "file": "../ranker.ts",
+      "sha256": "0361b9a9e3394fea3f8b4444846cc3026eb74318632be7671e5e1d6ba0ce4b49"
+    },
+    {
+      "file": "../../../packages/contracts/src/game-session.ts",
+      "sha256": "a6924b1c6494150b7c74e9ad2b14e51b5d016a2aa95418128a2539642f427297"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/runner.ts",
+      "sha256": "97846575b4813376d444ba624ed266b40f3199d86c78ccd21785ec1984010a5d"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/schedule.ts",
+      "sha256": "0762b4faf67f179dc6bf572177d548babb474f3ba989a27e0e87dd11d8ae6bb1"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/gate.ts",
+      "sha256": "281721ad0c7592a1d15a84cf53d84df8e57bf8dfd0823aab0a5987af31af868e"
+    },
+    {
+      "file": "../../../packages/runtime/src/ladder/rating.ts",
+      "sha256": "4f4ee72a7584b3ef788167c635f00ecef9b3386c363110ffc33985cfc62478fb"
+    }
+  ],
+  "model": {
+    "policyId": "4d6b6d1ed1058c83902ba981cc0539892e4545be0e82bd4ecfc41075fe948f90",
+    "valueId": "08c95d7ec9bf0b7f0fd6688360ec7d3d0355eff64d863342c1f9c1453deea1e6",
+    "modelId": "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13",
+    "valueTrainingGames": 18
+  },
+  "entrants": [
+    "adjutant-strategic",
+    "adjutant-search-staged",
+    "adjutant-search-distilled"
+  ],
+  "staged": {
+    "settings": {
+      "strategicPool": 24,
+      "beamWidth": 8,
+      "atomsPerTiming": 12,
+      "atomsPerFamily": 3,
+      "plansPerFamily": 2,
+      "maxActions": 4,
+      "previews": 16,
+      "retainedIncumbent": 2,
+      "maxNominations": 4,
+      "assumedEnemyBank": 4
+    },
+    "stages": [
+      "B",
+      "B",
+      "C",
+      "F",
+      "F"
+    ],
+    "totals": {
+      "windows": 0,
+      "projectedWindows": 0,
+      "partialsAdmitted": 0,
+      "partialsRejected": 0,
+      "nomineesRejectedByReferee": 0,
+      "windowsWithNovelProposal": 0,
+      "novelProposals": 0,
+      "projectedPreviews": 0,
+      "novelFamilies": {}
+    }
+  },
+  "learned": {
+    "settings": {
+      "version": "starchess.search-distillation.v1",
+      "trainingCount": 18,
+      "windowsPerGame": 16,
+      "sampleEvery": 2,
+      "proposalCount": 12,
+      "searchSlots": 4
+    },
+    "trainingSettings": {
+      "epochs": 8,
+      "learningRate": 0.05,
+      "hidden": 32,
+      "initSeed": 91671,
+      "shuffleSeed": 75797
+    },
+    "objective": "Listwise cross-entropy to the highest incumbent search score in a wider strategic shortlist",
+    "featureVersion": "chess-coach.features.v2",
+    "policyId": "4d6b6d1ed1058c83902ba981cc0539892e4545be0e82bd4ecfc41075fe948f90",
+    "valueId": "08c95d7ec9bf0b7f0fd6688360ec7d3d0355eff64d863342c1f9c1453deea1e6",
+    "trainingOpenings": [
+      {
+        "seedIndex": 2000,
+        "identity": "844d61804f15e9865efc5ff790e6c065dbfce3355eb9057651bbf65938d4c76b"
+      },
+      {
+        "seedIndex": 2001,
+        "identity": "11b6cb54916c6d7b576a8be5ffcddcdf3b4e2205181e1bf54c61cf0ed5faba63"
+      },
+      {
+        "seedIndex": 2002,
+        "identity": "00bf9882ba92fb414f06516d70a102696860d46ec3919cbbd65ea05592b0d1d0"
+      },
+      {
+        "seedIndex": 2003,
+        "identity": "287029b8ea9148f120292d088c78c11eca3c697bf9a6827a74690ed87352fc3e"
+      },
+      {
+        "seedIndex": 2004,
+        "identity": "89b8e23b040c46334de92a8504f8b1e26ae7bd5da796b9a85897699d21cd2214"
+      },
+      {
+        "seedIndex": 2005,
+        "identity": "4cd9aeb79e2bd0db0ac79e1167e649062c59f8454d61e5f3f78bb19ecd8744cd"
+      },
+      {
+        "seedIndex": 2006,
+        "identity": "8c5e98945dfa56666efec72aec65f44b38dc6a81193aaf3a4f492a9b5774c0c9"
+      },
+      {
+        "seedIndex": 2007,
+        "identity": "b0b62a78e919e154196827f042fe857af9415b1d17a90766e0d76273044a4b1e"
+      },
+      {
+        "seedIndex": 2008,
+        "identity": "5d58d2e726027357e8e7f51ca5840b954664254fd950eb605a61679735a66a6a"
+      },
+      {
+        "seedIndex": 2009,
+        "identity": "ea67837256917025fba4f72dad4f3e9099ccf9935776c87fab823639becacb45"
+      },
+      {
+        "seedIndex": 2010,
+        "identity": "a2ee40988044712bc7e1c54ecda81b3e56a3a0ab2783e90937b19c0158b8acd7"
+      },
+      {
+        "seedIndex": 2011,
+        "identity": "98f02c397850847ba27127d404c6c7e6a7dd10f3c8863cb3d53dc829bcfedd0a"
+      },
+      {
+        "seedIndex": 2012,
+        "identity": "6e0d0d7adcbaa67c324db47c6696a737d791eb149d061e0b57aa597e7b22bcca"
+      },
+      {
+        "seedIndex": 2013,
+        "identity": "fe5d0c95bb972708aca776b22d5f6751d454cc577dee48e882b9f0cefd641f2e"
+      },
+      {
+        "seedIndex": 2014,
+        "identity": "227978275d32a2e3f6a608f66c1839c7d0e484988508729f9e8380d0b6fe3221"
+      },
+      {
+        "seedIndex": 2015,
+        "identity": "cc3b87979366260faecf17d70babe6ae0b2236bab9ba751d3e4838f98e1998e1"
+      },
+      {
+        "seedIndex": 2016,
+        "identity": "3bb31a7a8b48e01692ec124ddff3e19c75123329626a5092608b3e4aa290a7ae"
+      },
+      {
+        "seedIndex": 2017,
+        "identity": "dff01051d6cc6e4af614be367571fca84220b0ed957d1f37b262a4ead5bcf1b8"
+      }
+    ],
+    "trainingDataSha256": "dfbe6fc4b8bfd175937c08c4b862940474e573a6d36ba182a49fa7be97548b3a",
+    "samples": 281,
+    "considered": 286,
+    "duplicateObservation": 0,
+    "unsupported": 5,
+    "teacherBeyondIncumbent": 115,
+    "teacherBeatsStrategic": 195,
+    "gradientMaxAbsoluteError": 1.8777382426726774e-10,
+    "agreementBefore": 0.30604982206405695,
+    "agreementAfter": 0.47686832740213525,
+    "epochCrossEntropy": [
+      2.3885986948547115,
+      2.131573430382841,
+      2.0641270808474728,
+      2.017164559334938,
+      1.8711043605862918,
+      1.7919001807311177,
+      1.8980097965739748,
+      1.7289833686733183
+    ],
+    "value": {
+      "settings": {
+        "version": "starchess.outcome-ridge.v1",
+        "selfPlayOpenings": 6,
+        "strategicPairOpenings": 6,
+        "sampleEvery": 2,
+        "terminalScale": 100,
+        "discountPerWindow": 0.985,
+        "ridge": 0.25,
+        "correctionWeight": 0.35,
+        "maxCorrection": 20,
+        "maxNonterminalValue": 99
+      },
+      "featureNames": [
+        "intercept",
+        "cc-lives",
+        "minerals",
+        "gas",
+        "materiel",
+        "runner-count",
+        "runner-progress",
+        "knight-count",
+        "rook-count",
+        "queen-count",
+        "cc-pressure",
+        "endgame-cc-lives",
+        "endgame-materiel"
+      ],
+      "coefficients": [
+        17.29887137050477,
+        8.504349754226997,
+        0.976749194728852,
+        0,
+        0.9090559742872321,
+        0.9547068492475338,
+        3.471144277871327,
+        0.7825484221579107,
+        5.139366215048081,
+        3.3468182044188164,
+        5.885741570814139,
+        3.6902201677281607,
+        1.9585719969622846
+      ],
+      "dataSha256": "7bb13764385360524a840e52f8c80e07dbe2a40a6fa8b894fb05236b256d0c79",
+      "games": [
+        {
+          "seedIndex": 2000,
+          "identity": "844d61804f15e9865efc5ff790e6c065dbfce3355eb9057651bbf65938d4c76b",
+          "searchSeats": [
+            "w",
+            "b"
+          ],
+          "winner": "w",
+          "turns": 23,
+          "samples": 17
+        },
+        {
+          "seedIndex": 2001,
+          "identity": "11b6cb54916c6d7b576a8be5ffcddcdf3b4e2205181e1bf54c61cf0ed5faba63",
+          "searchSeats": [
+            "w",
+            "b"
+          ],
+          "winner": null,
+          "turns": 26,
+          "samples": 20
+        },
+        {
+          "seedIndex": 2002,
+          "identity": "00bf9882ba92fb414f06516d70a102696860d46ec3919cbbd65ea05592b0d1d0",
+          "searchSeats": [
+            "w",
+            "b"
+          ],
+          "winner": "b",
+          "turns": 36,
+          "samples": 30
+        },
+        {
+          "seedIndex": 2003,
+          "identity": "287029b8ea9148f120292d088c78c11eca3c697bf9a6827a74690ed87352fc3e",
+          "searchSeats": [
+            "w",
+            "b"
+          ],
+          "winner": "b",
+          "turns": 43,
+          "samples": 38
+        },
+        {
+          "seedIndex": 2004,
+          "identity": "89b8e23b040c46334de92a8504f8b1e26ae7bd5da796b9a85897699d21cd2214",
+          "searchSeats": [
+            "w",
+            "b"
+          ],
+          "winner": "w",
+          "turns": 25,
+          "samples": 22
+        },
+        {
+          "seedIndex": 2005,
+          "identity": "4cd9aeb79e2bd0db0ac79e1167e649062c59f8454d61e5f3f78bb19ecd8744cd",
+          "searchSeats": [
+            "w",
+            "b"
+          ],
+          "winner": "b",
+          "turns": 23,
+          "samples": 20
+        },
+        {
+          "seedIndex": 2006,
+          "identity": "8c5e98945dfa56666efec72aec65f44b38dc6a81193aaf3a4f492a9b5774c0c9",
+          "searchSeats": [
+            "w"
+          ],
+          "winner": "b",
+          "turns": 45,
+          "samples": 18
+        },
+        {
+          "seedIndex": 2006,
+          "identity": "8c5e98945dfa56666efec72aec65f44b38dc6a81193aaf3a4f492a9b5774c0c9",
+          "searchSeats": [
+            "b"
+          ],
+          "winner": "b",
+          "turns": 39,
+          "samples": 17
+        },
+        {
+          "seedIndex": 2007,
+          "identity": "b0b62a78e919e154196827f042fe857af9415b1d17a90766e0d76273044a4b1e",
+          "searchSeats": [
+            "w"
+          ],
+          "winner": "w",
+          "turns": 27,
+          "samples": 11
+        },
+        {
+          "seedIndex": 2007,
+          "identity": "b0b62a78e919e154196827f042fe857af9415b1d17a90766e0d76273044a4b1e",
+          "searchSeats": [
+            "b"
+          ],
+          "winner": "b",
+          "turns": 30,
+          "samples": 13
+        },
+        {
+          "seedIndex": 2008,
+          "identity": "5d58d2e726027357e8e7f51ca5840b954664254fd950eb605a61679735a66a6a",
+          "searchSeats": [
+            "w"
+          ],
+          "winner": "w",
+          "turns": 24,
+          "samples": 10
+        },
+        {
+          "seedIndex": 2008,
+          "identity": "5d58d2e726027357e8e7f51ca5840b954664254fd950eb605a61679735a66a6a",
+          "searchSeats": [
+            "b"
+          ],
+          "winner": "w",
+          "turns": 22,
+          "samples": 9
+        },
+        {
+          "seedIndex": 2009,
+          "identity": "ea67837256917025fba4f72dad4f3e9099ccf9935776c87fab823639becacb45",
+          "searchSeats": [
+            "w"
+          ],
+          "winner": null,
+          "turns": 45,
+          "samples": 19
+        },
+        {
+          "seedIndex": 2009,
+          "identity": "ea67837256917025fba4f72dad4f3e9099ccf9935776c87fab823639becacb45",
+          "searchSeats": [
+            "b"
+          ],
+          "winner": "b",
+          "turns": 26,
+          "samples": 12
+        },
+        {
+          "seedIndex": 2010,
+          "identity": "a2ee40988044712bc7e1c54ecda81b3e56a3a0ab2783e90937b19c0158b8acd7",
+          "searchSeats": [
+            "w"
+          ],
+          "winner": "w",
+          "turns": 45,
+          "samples": 17
+        },
+        {
+          "seedIndex": 2010,
+          "identity": "a2ee40988044712bc7e1c54ecda81b3e56a3a0ab2783e90937b19c0158b8acd7",
+          "searchSeats": [
+            "b"
+          ],
+          "winner": "b",
+          "turns": 30,
+          "samples": 12
+        },
+        {
+          "seedIndex": 2011,
+          "identity": "98f02c397850847ba27127d404c6c7e6a7dd10f3c8863cb3d53dc829bcfedd0a",
+          "searchSeats": [
+            "w"
+          ],
+          "winner": "w",
+          "turns": 23,
+          "samples": 9
+        },
+        {
+          "seedIndex": 2011,
+          "identity": "98f02c397850847ba27127d404c6c7e6a7dd10f3c8863cb3d53dc829bcfedd0a",
+          "searchSeats": [
+            "b"
+          ],
+          "winner": "b",
+          "turns": 21,
+          "samples": 8
+        }
+      ],
+      "samples": 302,
+      "trainingRmseUnclipped": {
+        "baseline": 74.85203956362815,
+        "learned": 72.91399707791209
+      },
+      "leaveOneOpeningOutRmseUnclipped": {
+        "baseline": 74.85203956362815,
+        "learned": 73.6915180331027
+      }
+    },
+    "live": {
+      "calls": 0,
+      "changedOrder": 0,
+      "repeatedTrainingObservations": 0,
+      "unscorableRows": 0
+    }
+  },
+  "panel": {
+    "settings": {
+      "firstSeed": 4200,
+      "lastSeed": 4711,
+      "pairedCount": 40
+    },
+    "priorIdentityCount": 327,
+    "skipped": {
+      "admissionOrTerminal": 0,
+      "duplicate": 0
+    },
+    "openings": [
+      {
+        "identity": "0b0c92eb783dcbf9252ae575831ee624876e171139e75129a700635a9c7511b7",
+        "seedIndex": 4200,
+        "prologueWindows": 6,
+        "historyTailDigest": "72dc7f5a0b91a263d43dcbb715f88027b31ac78c668fc2260f56c4763f626e7f"
+      },
+      {
+        "identity": "7164dc87517e26b40cc5ce2007ebfaa2bb0b81d370d7eccb4b3a74acee39bbee",
+        "seedIndex": 4201,
+        "prologueWindows": 3,
+        "historyTailDigest": "dd64d382df3013efd6249c267649ab7e770340c5e5eb9c3ed8d6d52053c213c9"
+      },
+      {
+        "identity": "64c5cf613184e5d07b03a7e06dba76194e6d5c65db266edc22b6cc075d5a9194",
+        "seedIndex": 4202,
+        "prologueWindows": 2,
+        "historyTailDigest": "d6592910a7881a276d658f8c511d7b0b721b22d069f405c72609db989c7b1519"
+      },
+      {
+        "identity": "99e438df81acab0381a627e9162935dcca742ac36f02169bf29eb947d12a8bae",
+        "seedIndex": 4203,
+        "prologueWindows": 2,
+        "historyTailDigest": "f2759ad423a700c326a066bd4dc79ee3d90564d1fe3983bfadb9f961a55afb82"
+      },
+      {
+        "identity": "286a8dbc02932737a96546c3e3db4edb3f34d4663b56afc343c14c7d7625af6e",
+        "seedIndex": 4204,
+        "prologueWindows": 4,
+        "historyTailDigest": "d783b11d78d2219706d0d3f335f09b452913fe4ab7488d833ce4941118144295"
+      },
+      {
+        "identity": "0ea378d4466cad6f6b91d722d842c4554209906c0e830c85da67b6a2def82d42",
+        "seedIndex": 4205,
+        "prologueWindows": 6,
+        "historyTailDigest": "6ac5cba8dc19dfdaf9686e0e756aecb1250ad7f76e9e4b67c172f2dfa87a3744"
+      },
+      {
+        "identity": "f936756d550b4472d421782f412d9ee27d082059720203397768e9bf05c20dca",
+        "seedIndex": 4206,
+        "prologueWindows": 6,
+        "historyTailDigest": "8cdfda1d12e8c184c5a924ad97aaed555cc61788c0156acc99c741f8c526302c"
+      },
+      {
+        "identity": "70a05b5b43159c63ba516f4eef724ba59c65348b233978b45b034d12149322c1",
+        "seedIndex": 4207,
+        "prologueWindows": 2,
+        "historyTailDigest": "ced1f2654f5b46b0240a991a4c1a7c5d83a490de538e23fd3664c86ec1321d78"
+      },
+      {
+        "identity": "7615047070b01ba4183865f7904243731acfd121994b2a7fbcf689b20ea59e1d",
+        "seedIndex": 4208,
+        "prologueWindows": 5,
+        "historyTailDigest": "f55e4180435ec701b5595f10bb5e6c3294ab0e4896274fc36ba5ff25ef417f72"
+      },
+      {
+        "identity": "1ac51ef7781750a2b67791949ae90617d2fd413aec336e7cb1bff2c7ac60cb58",
+        "seedIndex": 4209,
+        "prologueWindows": 2,
+        "historyTailDigest": "9e661559b59f67b675789fc4488922a72ff93e136365263ce49cd701cfaf8767"
+      },
+      {
+        "identity": "ef161c3e156ddfe55d081a2b667753cf46c885c95ca8321746bd3624b003b78c",
+        "seedIndex": 4210,
+        "prologueWindows": 2,
+        "historyTailDigest": "6904a3317b5b40deda3370a2138a2ab6cf569b58c656bd5c97bdb19d26159d13"
+      },
+      {
+        "identity": "eecedba36b4bf57199c9d5d3f47af06729aff2b0fa305e4d4e9736fb2918b93d",
+        "seedIndex": 4211,
+        "prologueWindows": 5,
+        "historyTailDigest": "6d1afd0b3e3ce76dc5dd6e1450557b5a372a2dcbd3c7b7e10fb5707a40c06081"
+      },
+      {
+        "identity": "0d382a3ed61875644b1f87af5a3a389bca9ca482edc02037194ed291ba2e0bd5",
+        "seedIndex": 4212,
+        "prologueWindows": 3,
+        "historyTailDigest": "24b3e5d5883fa21a5528848e5b5daab2854b8305404921451867b01b4cd27cce"
+      },
+      {
+        "identity": "5f24bb2b48061b1b842ebaf86183ecc8b90b8e790608016ae1a3b9f3751f377b",
+        "seedIndex": 4213,
+        "prologueWindows": 3,
+        "historyTailDigest": "54a43d0f0afa0e76721377549478b51d25452b25ec6c5bb8f397e0a71a2d75e9"
+      },
+      {
+        "identity": "2c11a29928808084eaba874408a37511eecd558210afecdee3b5e4034b93095f",
+        "seedIndex": 4214,
+        "prologueWindows": 2,
+        "historyTailDigest": "f9ee6e8f9536c988ef3899f6ed3390562cc5d0003cdd9483b98b641c022e8833"
+      },
+      {
+        "identity": "3b1e23e1e515d35bf0a4075936353d8d0d9a227df711bd9ce59ac63b9f5942d4",
+        "seedIndex": 4215,
+        "prologueWindows": 5,
+        "historyTailDigest": "a4b40949222e9e5c237ee3d3d34fb862733abd85f155ad2d044cfc76230185be"
+      },
+      {
+        "identity": "24d8e684137130924c4fafa624ef7a05f694672a26a46ead9a1f589e62331a2b",
+        "seedIndex": 4216,
+        "prologueWindows": 5,
+        "historyTailDigest": "758226733371f52c69d2a9cc7731aa7c17ab09b311a30c25803b7d39e1ddd7fa"
+      },
+      {
+        "identity": "b413ae5346dd1fe11dfa5cd628a2f00654eb424206b7616e092083c95d7b1e79",
+        "seedIndex": 4217,
+        "prologueWindows": 2,
+        "historyTailDigest": "ff67ae7ce6a549201ed606730dc6fd2a10d9bd14f19bb5f28ed8e0dcc9177129"
+      },
+      {
+        "identity": "d6352eddcd4ea86f0e8feb8a74786a230b7a0c1eedd54964d8c5c8691c13f6ff",
+        "seedIndex": 4218,
+        "prologueWindows": 5,
+        "historyTailDigest": "7954451aa84f5bf63fa9c12acec9cc3ac54b92ae6107fa84e082be4d4c35d095"
+      },
+      {
+        "identity": "2a4c7d9e3ca91470e355301fce07a552fd0e0d7254880cd416f1b7145fc8dd1f",
+        "seedIndex": 4219,
+        "prologueWindows": 6,
+        "historyTailDigest": "97ed4c1691d37c7710c88da79a06564894f985c16c97c1d1281f629648948f7d"
+      },
+      {
+        "identity": "920954c2aab13c2a91a10807f83ec45ff52bdfbf06dc5daf3adfcffb3f9e77d8",
+        "seedIndex": 4220,
+        "prologueWindows": 4,
+        "historyTailDigest": "1a9963013f63a46b179407ef65b4193408644c044ee9b44bc302ae8a60b79777"
+      },
+      {
+        "identity": "e52b408fee2706f679d1064d063cc4218fad421225f39789076a33bd03ceb395",
+        "seedIndex": 4221,
+        "prologueWindows": 2,
+        "historyTailDigest": "9b2f9480e47240939214329604adde115612fabf452cde1017087b22d49e745e"
+      },
+      {
+        "identity": "c944ec4ea0679f8fe26c2940f3444b7ab6282ea5cd25cee73ef1d9a3210b6ced",
+        "seedIndex": 4222,
+        "prologueWindows": 4,
+        "historyTailDigest": "4692510532b0c9a18b1c5d8dbec59784bd7b4ea7fc8decd20f1d5fd7dd30e1c3"
+      },
+      {
+        "identity": "935c6815cc90885c191db6ba8a28d7714ed65e51dfbba789f48cff1e4c416bdf",
+        "seedIndex": 4223,
+        "prologueWindows": 4,
+        "historyTailDigest": "ff15d7ba6fe1fce618d611522548bcad515fc07da86dc335814935e387f7ea62"
+      },
+      {
+        "identity": "2b7656bd20168a7c3982d881e6715fcf693d50e17562a55029dd6922aca53e35",
+        "seedIndex": 4224,
+        "prologueWindows": 6,
+        "historyTailDigest": "765147c5f238207341cbce21849cda30dee57c1d9fe0d3b3411d6f75993917ff"
+      },
+      {
+        "identity": "8bec79ef94caa05002a211fd888055bb782d996c101db57e62921694ffabbe3a",
+        "seedIndex": 4225,
+        "prologueWindows": 6,
+        "historyTailDigest": "cad4be71276d4a57c9ceb0d60d1d94e8a04a07886b817b41b3ca81c2a2e4e11e"
+      },
+      {
+        "identity": "f009f8cc83f9b58a6f60bf7d18d4e3e85df747ba83737605a2f929d8a384109b",
+        "seedIndex": 4226,
+        "prologueWindows": 4,
+        "historyTailDigest": "8b75f559f8258fac697c1f442e6e64c995d6cef163078406ee57038d7798d6b1"
+      },
+      {
+        "identity": "b1508f877729748d7a49bb3e6626bccf07f27b0df25f52a4a7b681d1438448c6",
+        "seedIndex": 4227,
+        "prologueWindows": 4,
+        "historyTailDigest": "1ecbdbe2905b6583446b0189d11a502ea11ebe36af9dea092b06145e06041bb9"
+      },
+      {
+        "identity": "a91891d320eb620b0b0343ece938492a6bd79c756c8666a1da379e7a46c1761e",
+        "seedIndex": 4228,
+        "prologueWindows": 5,
+        "historyTailDigest": "9d032629455dddcb1788e85138cf6753151d3bc969d313feb85bc0d153bfa520"
+      },
+      {
+        "identity": "488d2c3fe923aef9e8e2d8a0f88101c327db80a2489f64355a427ddcabdef19b",
+        "seedIndex": 4229,
+        "prologueWindows": 6,
+        "historyTailDigest": "101d9f7a296378069a6d3daa8f0eddcfdd6a69c30f76f2066b2b0e22869e68ad"
+      },
+      {
+        "identity": "f2e031010c66606dd806fc25dd7a0036441b999831085128914653ec0e388936",
+        "seedIndex": 4230,
+        "prologueWindows": 2,
+        "historyTailDigest": "388c28b61bdae41689338f88e5039a4fb90e45727f62b3414ecb4a37c7e90ad1"
+      },
+      {
+        "identity": "1743cc7c5aebae49b08d8fdc2fe86c85cd8e02144dda74b85b5ce59b025606b8",
+        "seedIndex": 4231,
+        "prologueWindows": 2,
+        "historyTailDigest": "aeb9dbabb4059cc67d75dfc92f0f93442deda920dd2d20f75e496525d49a15c2"
+      },
+      {
+        "identity": "05cbf46468b647ef1dd6ef5d303ac79e0d873e237b6b2d2cd7e57581289b801a",
+        "seedIndex": 4232,
+        "prologueWindows": 3,
+        "historyTailDigest": "56226e5fcc25c9c32d7e59514471d745b92da6f81cef015f7d7e22b804941630"
+      },
+      {
+        "identity": "3a6d380ae9cdbea41e2e9a7641f10f740db41f2b22f6e1f6f556fb57fcb0907b",
+        "seedIndex": 4233,
+        "prologueWindows": 6,
+        "historyTailDigest": "0ffaab7fa5e23fe5a7c3b25f8ba502b4507956eebc3a64081539d50bd9cef44b"
+      },
+      {
+        "identity": "da81992535d9613453d149b7b1052adb8b08c22728efe5fec013d5647c1f9973",
+        "seedIndex": 4234,
+        "prologueWindows": 5,
+        "historyTailDigest": "208f484f17d782ef69a8bc163cd30c3f575e4426a044749f319b5b352e1ba364"
+      },
+      {
+        "identity": "db1ebc8a17adf7c6b4fb0c4fe731299a64871413573c735912e7b14839015edb",
+        "seedIndex": 4235,
+        "prologueWindows": 4,
+        "historyTailDigest": "4525953c3b9abd5e0ef6cd7494f6521c57b1cf2c62f5bf8f8bb41f04859c7ffa"
+      },
+      {
+        "identity": "7eafe2c4408aa6c44b139d39cd5b63cd7fb6d54eb24203f949af35b10e33babb",
+        "seedIndex": 4236,
+        "prologueWindows": 3,
+        "historyTailDigest": "200679bd34f526a41d1691398c4fbc60087905fd0e8c0ffc8cd2dc5e5317db2e"
+      },
+      {
+        "identity": "66cbdee83112ebb6cc3492329a9d707d0590eb17bbfbd565802a3b1da3928519",
+        "seedIndex": 4237,
+        "prologueWindows": 2,
+        "historyTailDigest": "779c11ad48b52b35bddc0077dc448be667e8e2e6867e495271c349fc867fd74d"
+      },
+      {
+        "identity": "313097654d5f40455a2c29c7134284b95b9066b3d2185ab2f14a5916c4772722",
+        "seedIndex": 4238,
+        "prologueWindows": 3,
+        "historyTailDigest": "79597660873d0bf86d2c33001f6d4d2882657938351b52734fb26be5e7235b51"
+      },
+      {
+        "identity": "8bffad416acac6f7dc8138cac3850047e80b9ad25c4f7e6e3be0a01c52d097d6",
+        "seedIndex": 4239,
+        "prologueWindows": 5,
+        "historyTailDigest": "d484810ef0a222d13ce9bc34253f44584f9d0c83cc075704dfcaa9577c0125ad"
+      }
+    ]
+  },
+  "matchups": [
+    {
+      "matchup": {
+        "id": "ml-vs-strategic",
+        "baseline": "adjutant-strategic",
+        "candidate": "adjutant-search-distilled"
+      },
+      "gate": {
+        "baseline": "adjutant-strategic",
+        "candidate": "adjutant-search-distilled",
+        "kind": "superior",
+        "marginElo": 0,
+        "minFinishedUnits": 40,
+        "maxCandidateAbortRate": 0,
+        "level": 0.9833333333333333,
+        "bootstrap": 6000
+      },
+      "units": [
+        {
+          "unitId": "ladder:u:40:adjutant-search-distilled|adjutant-strategic:s4200",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4200,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:41:adjutant-search-distilled|adjutant-strategic:s4201",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4201,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:42:adjutant-search-distilled|adjutant-strategic:s4202",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4202,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:43:adjutant-search-distilled|adjutant-strategic:s4203",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4203,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:44:adjutant-search-distilled|adjutant-strategic:s4204",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4204,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:45:adjutant-search-distilled|adjutant-strategic:s4205",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4205,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:46:adjutant-search-distilled|adjutant-strategic:s4206",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4206,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:47:adjutant-search-distilled|adjutant-strategic:s4207",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4207,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:48:adjutant-search-distilled|adjutant-strategic:s4208",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4208,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:49:adjutant-search-distilled|adjutant-strategic:s4209",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4209,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:50:adjutant-search-distilled|adjutant-strategic:s4210",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4210,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:51:adjutant-search-distilled|adjutant-strategic:s4211",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4211,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:52:adjutant-search-distilled|adjutant-strategic:s4212",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4212,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:53:adjutant-search-distilled|adjutant-strategic:s4213",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4213,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:54:adjutant-search-distilled|adjutant-strategic:s4214",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4214,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:55:adjutant-search-distilled|adjutant-strategic:s4215",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4215,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:56:adjutant-search-distilled|adjutant-strategic:s4216",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4216,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:57:adjutant-search-distilled|adjutant-strategic:s4217",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4217,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:58:adjutant-search-distilled|adjutant-strategic:s4218",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4218,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:59:adjutant-search-distilled|adjutant-strategic:s4219",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4219,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:60:adjutant-search-distilled|adjutant-strategic:s4220",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4220,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:61:adjutant-search-distilled|adjutant-strategic:s4221",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4221,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:62:adjutant-search-distilled|adjutant-strategic:s4222",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4222,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:63:adjutant-search-distilled|adjutant-strategic:s4223",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4223,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:64:adjutant-search-distilled|adjutant-strategic:s4224",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4224,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:65:adjutant-search-distilled|adjutant-strategic:s4225",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4225,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:66:adjutant-search-distilled|adjutant-strategic:s4226",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4226,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:67:adjutant-search-distilled|adjutant-strategic:s4227",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4227,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:68:adjutant-search-distilled|adjutant-strategic:s4228",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4228,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:69:adjutant-search-distilled|adjutant-strategic:s4229",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4229,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:70:adjutant-search-distilled|adjutant-strategic:s4230",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4230,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:71:adjutant-search-distilled|adjutant-strategic:s4231",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4231,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:72:adjutant-search-distilled|adjutant-strategic:s4232",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4232,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:73:adjutant-search-distilled|adjutant-strategic:s4233",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4233,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:74:adjutant-search-distilled|adjutant-strategic:s4234",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4234,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:75:adjutant-search-distilled|adjutant-strategic:s4235",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4235,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:76:adjutant-search-distilled|adjutant-strategic:s4236",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4236,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:77:adjutant-search-distilled|adjutant-strategic:s4237",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4237,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:78:adjutant-search-distilled|adjutant-strategic:s4238",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4238,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:79:adjutant-search-distilled|adjutant-strategic:s4239",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4239,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "matchup": {
+        "id": "staged-vs-strategic",
+        "baseline": "adjutant-strategic",
+        "candidate": "adjutant-search-staged"
+      },
+      "gate": {
+        "baseline": "adjutant-strategic",
+        "candidate": "adjutant-search-staged",
+        "kind": "superior",
+        "marginElo": 0,
+        "minFinishedUnits": 40,
+        "maxCandidateAbortRate": 0,
+        "level": 0.9833333333333333,
+        "bootstrap": 6000
+      },
+      "units": [
+        {
+          "unitId": "ladder:u:80:adjutant-search-staged|adjutant-strategic:s4200",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4200,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:81:adjutant-search-staged|adjutant-strategic:s4201",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4201,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:82:adjutant-search-staged|adjutant-strategic:s4202",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4202,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:83:adjutant-search-staged|adjutant-strategic:s4203",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4203,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:84:adjutant-search-staged|adjutant-strategic:s4204",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4204,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:85:adjutant-search-staged|adjutant-strategic:s4205",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4205,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:86:adjutant-search-staged|adjutant-strategic:s4206",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4206,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:87:adjutant-search-staged|adjutant-strategic:s4207",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4207,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:88:adjutant-search-staged|adjutant-strategic:s4208",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4208,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:89:adjutant-search-staged|adjutant-strategic:s4209",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4209,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:90:adjutant-search-staged|adjutant-strategic:s4210",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4210,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:91:adjutant-search-staged|adjutant-strategic:s4211",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4211,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:92:adjutant-search-staged|adjutant-strategic:s4212",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4212,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:93:adjutant-search-staged|adjutant-strategic:s4213",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4213,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:94:adjutant-search-staged|adjutant-strategic:s4214",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4214,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:95:adjutant-search-staged|adjutant-strategic:s4215",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4215,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:96:adjutant-search-staged|adjutant-strategic:s4216",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4216,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:97:adjutant-search-staged|adjutant-strategic:s4217",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4217,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:98:adjutant-search-staged|adjutant-strategic:s4218",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4218,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:99:adjutant-search-staged|adjutant-strategic:s4219",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4219,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:100:adjutant-search-staged|adjutant-strategic:s4220",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4220,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:101:adjutant-search-staged|adjutant-strategic:s4221",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4221,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:102:adjutant-search-staged|adjutant-strategic:s4222",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4222,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:103:adjutant-search-staged|adjutant-strategic:s4223",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4223,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:104:adjutant-search-staged|adjutant-strategic:s4224",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4224,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:105:adjutant-search-staged|adjutant-strategic:s4225",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4225,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:106:adjutant-search-staged|adjutant-strategic:s4226",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4226,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:107:adjutant-search-staged|adjutant-strategic:s4227",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4227,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:108:adjutant-search-staged|adjutant-strategic:s4228",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4228,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:109:adjutant-search-staged|adjutant-strategic:s4229",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4229,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:110:adjutant-search-staged|adjutant-strategic:s4230",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4230,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:111:adjutant-search-staged|adjutant-strategic:s4231",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4231,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:112:adjutant-search-staged|adjutant-strategic:s4232",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4232,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:113:adjutant-search-staged|adjutant-strategic:s4233",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4233,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:114:adjutant-search-staged|adjutant-strategic:s4234",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4234,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:115:adjutant-search-staged|adjutant-strategic:s4235",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4235,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:116:adjutant-search-staged|adjutant-strategic:s4236",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4236,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:117:adjutant-search-staged|adjutant-strategic:s4237",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4237,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:118:adjutant-search-staged|adjutant-strategic:s4238",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4238,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:119:adjutant-search-staged|adjutant-strategic:s4239",
+          "a": "adjutant-search-staged",
+          "b": "adjutant-strategic",
+          "seed": {
+            "seedIndex": 4239,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "matchup": {
+        "id": "ml-vs-staged",
+        "baseline": "adjutant-search-staged",
+        "candidate": "adjutant-search-distilled"
+      },
+      "gate": {
+        "baseline": "adjutant-search-staged",
+        "candidate": "adjutant-search-distilled",
+        "kind": "superior",
+        "marginElo": 0,
+        "minFinishedUnits": 40,
+        "maxCandidateAbortRate": 0,
+        "level": 0.9833333333333333,
+        "bootstrap": 6000
+      },
+      "units": [
+        {
+          "unitId": "ladder:u:0:adjutant-search-distilled|adjutant-search-staged:s4200",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4200,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:1:adjutant-search-distilled|adjutant-search-staged:s4201",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4201,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:2:adjutant-search-distilled|adjutant-search-staged:s4202",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4202,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:3:adjutant-search-distilled|adjutant-search-staged:s4203",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4203,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:4:adjutant-search-distilled|adjutant-search-staged:s4204",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4204,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:5:adjutant-search-distilled|adjutant-search-staged:s4205",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4205,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:6:adjutant-search-distilled|adjutant-search-staged:s4206",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4206,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:7:adjutant-search-distilled|adjutant-search-staged:s4207",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4207,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:8:adjutant-search-distilled|adjutant-search-staged:s4208",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4208,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:9:adjutant-search-distilled|adjutant-search-staged:s4209",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4209,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:10:adjutant-search-distilled|adjutant-search-staged:s4210",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4210,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:11:adjutant-search-distilled|adjutant-search-staged:s4211",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4211,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:12:adjutant-search-distilled|adjutant-search-staged:s4212",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4212,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:13:adjutant-search-distilled|adjutant-search-staged:s4213",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4213,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:14:adjutant-search-distilled|adjutant-search-staged:s4214",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4214,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:15:adjutant-search-distilled|adjutant-search-staged:s4215",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4215,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:16:adjutant-search-distilled|adjutant-search-staged:s4216",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4216,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:17:adjutant-search-distilled|adjutant-search-staged:s4217",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4217,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:18:adjutant-search-distilled|adjutant-search-staged:s4218",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4218,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:19:adjutant-search-distilled|adjutant-search-staged:s4219",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4219,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:20:adjutant-search-distilled|adjutant-search-staged:s4220",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4220,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:21:adjutant-search-distilled|adjutant-search-staged:s4221",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4221,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:22:adjutant-search-distilled|adjutant-search-staged:s4222",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4222,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:23:adjutant-search-distilled|adjutant-search-staged:s4223",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4223,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:24:adjutant-search-distilled|adjutant-search-staged:s4224",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4224,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:25:adjutant-search-distilled|adjutant-search-staged:s4225",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4225,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:26:adjutant-search-distilled|adjutant-search-staged:s4226",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4226,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:27:adjutant-search-distilled|adjutant-search-staged:s4227",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4227,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:28:adjutant-search-distilled|adjutant-search-staged:s4228",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4228,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:29:adjutant-search-distilled|adjutant-search-staged:s4229",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4229,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:30:adjutant-search-distilled|adjutant-search-staged:s4230",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4230,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:31:adjutant-search-distilled|adjutant-search-staged:s4231",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4231,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:32:adjutant-search-distilled|adjutant-search-staged:s4232",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4232,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:33:adjutant-search-distilled|adjutant-search-staged:s4233",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4233,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:34:adjutant-search-distilled|adjutant-search-staged:s4234",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4234,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:35:adjutant-search-distilled|adjutant-search-staged:s4235",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4235,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:36:adjutant-search-distilled|adjutant-search-staged:s4236",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4236,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:37:adjutant-search-distilled|adjutant-search-staged:s4237",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4237,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:38:adjutant-search-distilled|adjutant-search-staged:s4238",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4238,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        },
+        {
+          "unitId": "ladder:u:39:adjutant-search-distilled|adjutant-search-staged:s4239",
+          "a": "adjutant-search-distilled",
+          "b": "adjutant-search-staged",
+          "seed": {
+            "seedIndex": 4239,
+            "split": "heldOut"
+          },
+          "games": [
+            {
+              "colourOfA": "w"
+            },
+            {
+              "colourOfA": "b"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,21 @@
   "version": 1,
   "specs": [
     {
+      "spec": "_spec/ml-three-way-ladder.puml",
+      "covers": [
+        "packages/runtime/src/ladder/runner.ts",
+        "packages/runtime/src/ladder/index.ts",
+        "packages/runtime/tests/ladder-runner.test.ts",
+        "_work/ml-architecture-pilot/series/panel.ts",
+        "_work/ml-architecture-pilot/series/three-way-ladder.ts",
+        "_work/ml-architecture-pilot/series/three-way-ladder.test.ts",
+        "_work/ml-architecture-pilot/series/three-way-replay.ts",
+        "_work/ml-architecture-pilot/series/three-way-replay.test.ts",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-value-curve.puml",
       "covers": [
         "_work/ml-architecture-pilot/series/panel.ts",

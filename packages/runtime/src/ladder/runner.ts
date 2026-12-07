@@ -1,8 +1,8 @@
-// SPEC: _spec/ladder-runtime.puml
+// SPEC: _spec/ladder-runtime.puml, _spec/ml-three-way-ladder.puml
 import type {} from "bun";
 import { createHash } from "node:crypto";
 import { scOutcome } from "@chess-coach/starchess-core";
-import type { ScActionInput, ScFenSnapshot } from "@chess-coach/starchess-core/engine";
+import type { BeginScTurnResult, EndScTurnResult, ScActionInput, ScFenSnapshot } from "@chess-coach/starchess-core/engine";
 import { openGame, settleGame } from "../../../contracts/src/game-session";
 import { GameAdmissionError } from "../../../contracts/src/game-session";
 import type { GameSession, GameTransition } from "../../../contracts/src/game-session";
@@ -55,6 +55,7 @@ export type LadderRunnerConfig = {
   /** Per-window planning budget for recipient drivers. Default 10000ms. */
   mlBudgetMs?: number;
   clockNs?: () => bigint;
+  onReplayStep?: (step: LadderReplayStep) => void;
   /** Shadow-teacher decisions are recorded for seats playing these script ids. */
   probeTeacherOn?: readonly LadderScriptId[];
   /**
@@ -70,6 +71,23 @@ export type LadderRunnerConfig = {
     policyMode?: "argmax" | "sample";
   };
 };
+
+export type LadderReplayStep = {
+  gameId: string;
+  snapshot: ScFenSnapshot;
+  historyTailDigest: string | null;
+} & (
+  | { kind: "start" }
+  | { kind: "opened"; result: BeginScTurnResult }
+  | { kind: "settled"; result: EndScTurnResult }
+);
+
+function replayStep(gameId: string, { session, native }: GameTransition): LadderReplayStep {
+  const frame = { gameId, snapshot: session.snapshot, historyTailDigest: session.history.at(-1) ?? null };
+  return native.kind === "opened"
+    ? { ...frame, kind: native.kind, result: native.value.result }
+    : { ...frame, kind: native.kind, result: native.value.result };
+}
 
 /** Run every unit of a schedule, both colour halves, in deterministic order. */
 export async function runSchedule(
@@ -144,6 +162,12 @@ export async function runLadderGame(
     ? config.openingSource.load(unit.seed.seedIndex)
     : openingForSeed(unit.seed.seedIndex);
   let session: GameSession = opening.session;
+  config.onReplayStep?.(structuredClone<LadderReplayStep>({
+    kind: "start",
+    gameId,
+    snapshot: session.snapshot,
+    historyTailDigest: session.history.at(-1) ?? null,
+  }));
 
   const counters = {
     w: { fallbacks: 0, rejections: 0, timeouts: 0, scoreCalls: 0 },
@@ -257,6 +281,7 @@ export async function runLadderGame(
 
     const opened = openGame(session);
     session = opened.session;
+    config.onReplayStep?.(structuredClone(replayStep(gameId, opened)));
     if (session.phase === "terminal") {
       status = "finished";
       outcome = outcomeOf(session.snapshot) ?? { winner: null, draw: true };
@@ -354,6 +379,7 @@ export async function runLadderGame(
       break;
     }
     session = settled.session;
+    config.onReplayStep?.(structuredClone(replayStep(gameId, settled)));
     windows += 1;
   }
 

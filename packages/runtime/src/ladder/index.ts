@@ -17,7 +17,7 @@ export { decodeLadderGame, deterministicCore, ladderDecisionShape, ladderGameSha
 export type { LadderDecision, LadderGameRecord } from "./record";
 export { NAIVE_SCRIPT_ID, STRATEGIC_SCRIPT_ID, naiveDriver, strategicDriver } from "./strategic-script";
 export { runLadderGame, runSchedule } from "./runner";
-export type { LadderRunnerConfig } from "./runner";
+export type { LadderReplayStep, LadderRunnerConfig } from "./runner";
 export { hashScorer, mlScript, portFromScorerFn } from "./ml-script";
 export type { MlScorerFn, MlScriptOptions } from "./ml-script";
 export type { FrozenScorePort } from "../policy-session";

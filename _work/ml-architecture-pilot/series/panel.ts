@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml, _spec/ml-three-way-ladder.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import {
@@ -44,6 +44,11 @@ export const VALUE_CURVE_OPENING_SETTINGS = Object.freeze({
   previousTrainingCount: 12,
   trainingCount: 144,
   pairedCount: 32,
+});
+export const THREE_WAY_OPENING_SETTINGS = Object.freeze({
+  firstSeed: 4200,
+  lastSeed: 4711,
+  pairedCount: 40,
 });
 const trials = ["anchor", "split", "staged", "value", "distilled"] as const;
 const sides = ["w", "b"] as const;
@@ -194,6 +199,20 @@ let valueCurve: ReturnType<typeof buildValueCurvePanel> | undefined;
 
 export function valueCurveOpenings() {
   return valueCurve ??= buildValueCurvePanel();
+}
+
+export function threeWayOpenings() {
+  const earlier = panel ??= buildPanel();
+  const curve = valueCurveOpenings();
+  const seen = new Set([
+    ...earlier.identities,
+    ...curve.training.map(({ identity }) => identity),
+    ...curve.heldOut.map(({ identity }) => identity),
+  ]);
+  const priorIdentityCount = seen.size;
+  const { firstSeed, lastSeed, pairedCount } = THREE_WAY_OPENING_SETTINGS;
+  const { selected, skipped } = selectOpenings(firstSeed, lastSeed, pairedCount, seen);
+  return { openings: Object.freeze(selected), priorIdentityCount, skipped };
 }
 
 export function openingManifest() {
