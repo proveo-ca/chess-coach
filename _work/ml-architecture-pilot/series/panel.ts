@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import {
@@ -38,6 +38,13 @@ export const PANEL_SETTINGS = {
   minPrologue: 2,
   maxPrologue: 6,
 };
+export const VALUE_CURVE_OPENING_SETTINGS = Object.freeze({
+  firstExtensionSeed: 3000,
+  lastExtensionSeed: 4095,
+  previousTrainingCount: 12,
+  trainingCount: 144,
+  pairedCount: 32,
+});
 const trials = ["anchor", "split", "staged", "value", "distilled"] as const;
 const sides = ["w", "b"] as const;
 
@@ -109,21 +116,10 @@ function diversifiedOpening(seedIndex: number): LadderOpening | null {
   }
 }
 
-function buildPanel() {
-  const legacySeeds = [
-    ...Array.from({ length: 20 }, (_, offset) => offset),
-    ...Array.from({ length: 28 }, (_, offset) => 40 + offset),
-    68, 71, 72, 76, 85, 99, 124,
-    ...Array.from({ length: 12 }, (_, offset) => 500 + offset),
-    ...Array.from({ length: 20 }, (_, offset) => 600 + offset),
-  ];
-  const seen = new Set(legacySeeds.map((seedIndex) => identity(openingForSeed(seedIndex))));
+function selectOpenings(firstSeed: number, lastSeed: number, required: number, seen: Set<string>) {
   const selected: PanelOpening[] = [];
-  const required = PANEL_SETTINGS.trainingCount + PANEL_SETTINGS.pairedCount * trials.length;
   const skipped = { admissionOrTerminal: 0, duplicate: 0 };
-  for (let seedIndex = PANEL_SETTINGS.firstSeed;
-    seedIndex <= PANEL_SETTINGS.lastSeed && selected.length < required;
-    seedIndex += 1) {
+  for (let seedIndex = firstSeed; seedIndex <= lastSeed && selected.length < required; seedIndex += 1) {
     const opening = diversifiedOpening(seedIndex);
     if (!opening) {
       skipped.admissionOrTerminal += 1;
@@ -138,6 +134,24 @@ function buildPanel() {
     selected.push({ seedIndex, identity: key, opening });
   }
   assert.equal(selected.length, required, "Opening panel cannot fill every split");
+  return { selected, skipped };
+}
+
+function buildPanel() {
+  const legacySeeds = [
+    ...Array.from({ length: 20 }, (_, offset) => offset),
+    ...Array.from({ length: 28 }, (_, offset) => 40 + offset),
+    68, 71, 72, 76, 85, 99, 124,
+    ...Array.from({ length: 12 }, (_, offset) => 500 + offset),
+    ...Array.from({ length: 20 }, (_, offset) => 600 + offset),
+  ];
+  const seen = new Set(legacySeeds.map((seedIndex) => identity(openingForSeed(seedIndex))));
+  const { selected, skipped } = selectOpenings(
+    PANEL_SETTINGS.firstSeed,
+    PANEL_SETTINGS.lastSeed,
+    PANEL_SETTINGS.trainingCount + PANEL_SETTINGS.pairedCount * trials.length,
+    seen,
+  );
   const train = selected.slice(0, PANEL_SETTINGS.trainingCount);
   const heldOut: Record<Trial, readonly PanelOpening[]> = {
     anchor: [], split: [], staged: [], value: [], distilled: [],
@@ -146,7 +160,7 @@ function buildPanel() {
     const start = PANEL_SETTINGS.trainingCount + PANEL_SETTINGS.pairedCount * index;
     heldOut[trial] = selected.slice(start, start + PANEL_SETTINGS.pairedCount);
   }
-  return { train, heldOut, skipped };
+  return { train, heldOut, skipped, identities: seen };
 }
 
 let panel: ReturnType<typeof buildPanel> | undefined;
@@ -157,6 +171,29 @@ export function trainingOpenings(): readonly PanelOpening[] {
 
 export function evaluationOpenings(trial: Trial): readonly PanelOpening[] {
   return (panel ??= buildPanel()).heldOut[trial];
+}
+
+function buildValueCurvePanel() {
+  const original = panel ??= buildPanel();
+  const settings = VALUE_CURVE_OPENING_SETTINGS;
+  const extraTrainingCount = settings.trainingCount - settings.previousTrainingCount;
+  const { selected, skipped } = selectOpenings(
+    settings.firstExtensionSeed,
+    settings.lastExtensionSeed,
+    extraTrainingCount + settings.pairedCount,
+    new Set(original.identities),
+  );
+  return {
+    training: Object.freeze([...original.train.slice(0, settings.previousTrainingCount), ...selected.slice(0, extraTrainingCount)]),
+    heldOut: Object.freeze(selected.slice(extraTrainingCount)),
+    skipped,
+  };
+}
+
+let valueCurve: ReturnType<typeof buildValueCurvePanel> | undefined;
+
+export function valueCurveOpenings() {
+  return valueCurve ??= buildValueCurvePanel();
 }
 
 export function openingManifest() {

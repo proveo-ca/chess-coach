@@ -1,0 +1,123 @@
+{
+  "policyId": "4d6b6d1ed1058c83902ba981cc0539892e4545be0e82bd4ecfc41075fe948f90",
+  "evidence": {
+    "settings": {
+      "version": "starchess.search-distillation.v1",
+      "trainingCount": 18,
+      "windowsPerGame": 16,
+      "sampleEvery": 2,
+      "proposalCount": 12,
+      "searchSlots": 4
+    },
+    "trainingSettings": {
+      "epochs": 8,
+      "learningRate": 0.05,
+      "hidden": 32,
+      "initSeed": 91671,
+      "shuffleSeed": 75797
+    },
+    "objective": "Listwise cross-entropy to the highest incumbent search score in a wider strategic shortlist",
+    "featureVersion": "chess-coach.features.v2",
+    "policyId": "4d6b6d1ed1058c83902ba981cc0539892e4545be0e82bd4ecfc41075fe948f90",
+    "trainingOpenings": [
+      {
+        "seedIndex": 2000,
+        "identity": "844d61804f15e9865efc5ff790e6c065dbfce3355eb9057651bbf65938d4c76b"
+      },
+      {
+        "seedIndex": 2001,
+        "identity": "11b6cb54916c6d7b576a8be5ffcddcdf3b4e2205181e1bf54c61cf0ed5faba63"
+      },
+      {
+        "seedIndex": 2002,
+        "identity": "00bf9882ba92fb414f06516d70a102696860d46ec3919cbbd65ea05592b0d1d0"
+      },
+      {
+        "seedIndex": 2003,
+        "identity": "287029b8ea9148f120292d088c78c11eca3c697bf9a6827a74690ed87352fc3e"
+      },
+      {
+        "seedIndex": 2004,
+        "identity": "89b8e23b040c46334de92a8504f8b1e26ae7bd5da796b9a85897699d21cd2214"
+      },
+      {
+        "seedIndex": 2005,
+        "identity": "4cd9aeb79e2bd0db0ac79e1167e649062c59f8454d61e5f3f78bb19ecd8744cd"
+      },
+      {
+        "seedIndex": 2006,
+        "identity": "8c5e98945dfa56666efec72aec65f44b38dc6a81193aaf3a4f492a9b5774c0c9"
+      },
+      {
+        "seedIndex": 2007,
+        "identity": "b0b62a78e919e154196827f042fe857af9415b1d17a90766e0d76273044a4b1e"
+      },
+      {
+        "seedIndex": 2008,
+        "identity": "5d58d2e726027357e8e7f51ca5840b954664254fd950eb605a61679735a66a6a"
+      },
+      {
+        "seedIndex": 2009,
+        "identity": "ea67837256917025fba4f72dad4f3e9099ccf9935776c87fab823639becacb45"
+      },
+      {
+        "seedIndex": 2010,
+        "identity": "a2ee40988044712bc7e1c54ecda81b3e56a3a0ab2783e90937b19c0158b8acd7"
+      },
+      {
+        "seedIndex": 2011,
+        "identity": "98f02c397850847ba27127d404c6c7e6a7dd10f3c8863cb3d53dc829bcfedd0a"
+      },
+      {
+        "seedIndex": 2012,
+        "identity": "6e0d0d7adcbaa67c324db47c6696a737d791eb149d061e0b57aa597e7b22bcca"
+      },
+      {
+        "seedIndex": 2013,
+        "identity": "fe5d0c95bb972708aca776b22d5f6751d454cc577dee48e882b9f0cefd641f2e"
+      },
+      {
+        "seedIndex": 2014,
+        "identity": "227978275d32a2e3f6a608f66c1839c7d0e484988508729f9e8380d0b6fe3221"
+      },
+      {
+        "seedIndex": 2015,
+        "identity": "cc3b87979366260faecf17d70babe6ae0b2236bab9ba751d3e4838f98e1998e1"
+      },
+      {
+        "seedIndex": 2016,
+        "identity": "3bb31a7a8b48e01692ec124ddff3e19c75123329626a5092608b3e4aa290a7ae"
+      },
+      {
+        "seedIndex": 2017,
+        "identity": "dff01051d6cc6e4af614be367571fca84220b0ed957d1f37b262a4ead5bcf1b8"
+      }
+    ],
+    "trainingDataSha256": "dfbe6fc4b8bfd175937c08c4b862940474e573a6d36ba182a49fa7be97548b3a",
+    "samples": 281,
+    "considered": 286,
+    "duplicateObservation": 0,
+    "unsupported": 5,
+    "teacherBeyondIncumbent": 115,
+    "teacherBeatsStrategic": 195,
+    "gradientMaxAbsoluteError": 1.8777382426726774e-10,
+    "agreementBefore": 0.30604982206405695,
+    "agreementAfter": 0.47686832740213525,
+    "epochCrossEntropy": [
+      2.3885986948547115,
+      2.131573430382841,
+      2.0641270808474728,
+      2.017164559334938,
+      1.8711043605862918,
+      1.7919001807311177,
+      1.8980097965739748,
+      1.7289833686733183
+    ],
+    "live": {
+      "calls": 0,
+      "changedOrder": 0,
+      "repeatedTrainingObservations": 0,
+      "unscorableRows": 0
+    }
+  }
+}

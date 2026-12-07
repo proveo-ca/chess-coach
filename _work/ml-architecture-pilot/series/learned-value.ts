@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { openGame, settleGame, type GamePlans } from "../../../packages/contracts/src/game-session";
@@ -24,7 +24,7 @@ type Side = StarChessColor;
 type Bank = Record<Side, number>;
 type Sample = { features: number[]; heuristic: number; turn: number; side: Side };
 type LabeledSample = Sample & { target: number };
-type TrainingGame = {
+export type ValueTrainingGame = {
   opening: PanelOpening;
   searchSeats: readonly Side[];
   winner: Side | null;
@@ -120,7 +120,7 @@ function projectedSample(snapshot: ScFenSnapshot, context: LadderSnapshotContext
   return { features: averaged, heuristic, side, turn: snapshot.turn + 1 };
 }
 
-async function playTrainingGame(opening: PanelOpening, searchSeats: readonly Side[]): Promise<TrainingGame> {
+async function playTrainingGame(opening: PanelOpening, searchSeats: readonly Side[]): Promise<ValueTrainingGame> {
   assert.equal(strategicDriver.kind, "snapshot");
   const samples: Sample[] = [];
   let session = structuredClone(opening.opening.session);
@@ -169,7 +169,7 @@ async function playTrainingGame(opening: PanelOpening, searchSeats: readonly Sid
   };
 }
 
-function weightsFor(games: readonly TrainingGame[]): number[] {
+function weightsFor(games: readonly ValueTrainingGame[]): number[] {
   const countByOpening = new Map<string, number>();
   for (const game of games) {
     assert(game.samples.length > 0, "Training game has no usable projected samples");
@@ -178,7 +178,7 @@ function weightsFor(games: readonly TrainingGame[]): number[] {
   return games.map(game => 1 / (countByOpening.size * countByOpening.get(game.opening.identity)! * game.samples.length));
 }
 
-function ridgeCoefficients(games: readonly TrainingGame[]): number[] {
+function ridgeCoefficients(games: readonly ValueTrainingGame[]): number[] {
   const weights = weightsFor(games);
   const size = FEATURES.length;
   const covariance: number[][] = Array.from({ length: size }, (_, row) =>
@@ -225,7 +225,7 @@ function dot(left: readonly number[], right: readonly number[]): number {
   return left.reduce((sum, value, index) => sum + value * right[index]!, 0);
 }
 
-function errorMetrics(games: readonly TrainingGame[], coefficients: ReadonlyMap<string, readonly number[]>) {
+function errorMetrics(games: readonly ValueTrainingGame[], coefficients: ReadonlyMap<string, readonly number[]>) {
   const weights = weightsFor(games);
   let baseline = 0;
   let learned = 0;
@@ -239,19 +239,33 @@ function errorMetrics(games: readonly TrainingGame[], coefficients: ReadonlyMap<
   return { baseline: Math.sqrt(baseline), learned: Math.sqrt(learned) };
 }
 
-export async function prepareLearnedValue(): Promise<{ evaluate: SearchEvaluator; modelId: string; evidence: object }> {
-  const openingCount = SETTINGS.selfPlayOpenings + SETTINGS.strategicPairOpenings;
-  const openings = trainingOpenings().slice(0, openingCount);
-  assert.equal(new Set(openings.map(opening => opening.identity)).size, openingCount);
-  const games: TrainingGame[] = [];
+const openingBlockSize = SETTINGS.selfPlayOpenings + SETTINGS.strategicPairOpenings;
+
+export async function collectValueGames(
+  openings: readonly PanelOpening[],
+  options: { onBlock?: (progress: { openings: number; games: number }) => void } = {},
+): Promise<readonly ValueTrainingGame[]> {
+  assert(openings.length > 0 && openings.length % openingBlockSize === 0, "Value training requires complete opening blocks");
+  assert.equal(new Set(openings.map(opening => opening.identity)).size, openings.length);
+  const games: ValueTrainingGame[] = [];
   for (const [index, opening] of openings.entries()) {
-    if (index < SETTINGS.selfPlayOpenings) {
+    if (index % openingBlockSize < SETTINGS.selfPlayOpenings) {
       games.push(await playTrainingGame(opening, SIDES));
     } else {
       for (const side of SIDES) games.push(await playTrainingGame(opening, [side]));
     }
+    if ((index + 1) % openingBlockSize === 0) {
+      options.onBlock?.({ openings: index + 1, games: games.length });
+    }
   }
-  const coefficients = Object.freeze(ridgeCoefficients(games));
+  return games;
+}
+
+export function fitLearnedValue(games: readonly ValueTrainingGame[]) {
+  const usable = games.filter(game => game.samples.length > 0);
+  const openings = [...new Set(usable.map(game => game.opening.identity))];
+  assert(openings.length >= 2, "Value training requires samples from two or more openings");
+  const coefficients = Object.freeze(ridgeCoefficients(usable));
   const modelId = createHash("sha256").update(JSON.stringify([SETTINGS, FEATURES, coefficients])).digest("hex");
   const digest = createHash("sha256");
   for (const game of games) digest.update(JSON.stringify([game.opening.identity, game.searchSeats, game.winner, game.samples]));
@@ -260,8 +274,8 @@ export async function prepareLearnedValue(): Promise<{ evaluate: SearchEvaluator
     const delta = SETTINGS.correctionWeight * dot(coefficients, features(snapshot, bank, side));
     return bounded(heuristic + bounded(delta, SETTINGS.maxCorrection), SETTINGS.maxNonterminalValue);
   };
-  const leaveOneOpeningOut = new Map(openings.map(({ identity }) =>
-    [identity, ridgeCoefficients(games.filter(game => game.opening.identity !== identity))]));
+  const leaveOneOpeningOut = new Map(openings.map(identity =>
+    [identity, ridgeCoefficients(usable.filter(game => game.opening.identity !== identity))]));
   return {
     evaluate,
     modelId,
@@ -279,10 +293,17 @@ export async function prepareLearnedValue(): Promise<{ evaluate: SearchEvaluator
         samples: game.samples.length,
       })),
       samples: games.reduce((sum, game) => sum + game.samples.length, 0),
-      trainingRmseUnclipped: errorMetrics(games, new Map(openings.map(({ identity }) => [identity, coefficients]))),
-      leaveOneOpeningOutRmseUnclipped: errorMetrics(games, leaveOneOpeningOut),
+      ...(usable.length === games.length ? {} : { gamesWithoutSamples: games.length - usable.length }),
+      trainingRmseUnclipped: errorMetrics(usable, new Map(openings.map(identity => [identity, coefficients]))),
+      leaveOneOpeningOutRmseUnclipped: errorMetrics(usable, leaveOneOpeningOut),
     },
   };
+}
+
+export async function prepareLearnedValue() {
+  const openings = trainingOpenings().slice(0, openingBlockSize);
+  assert.equal(openings.length, openingBlockSize);
+  return fitLearnedValue(await collectValueGames(openings));
 }
 
 if (import.meta.main) {

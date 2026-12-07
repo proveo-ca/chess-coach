@@ -2,6 +2,17 @@
   "version": 1,
   "specs": [
     {
+      "spec": "_spec/ml-value-curve.puml",
+      "covers": [
+        "_work/ml-architecture-pilot/series/panel.ts",
+        "_work/ml-architecture-pilot/series/learned-value.ts",
+        "_work/ml-architecture-pilot/series/search-distillation.ts",
+        "_work/ml-architecture-pilot/series/value-curve.ts",
+        "_work/ml-architecture-pilot/series/value-curve.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-architecture-series.puml",
       "covers": [
         "_work/ml-architecture-pilot/search.ts",

@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/ml-value-curve.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { openGame, settleGame, type GamePlans } from "../../../packages/contracts/src/game-session";
@@ -124,7 +124,7 @@ function agreement(model: Ranker, samples: readonly Sample[]): number {
   return matches / samples.length;
 }
 
-export async function prepareDistilled(): Promise<{ propose: SearchProposer; evaluate: SearchEvaluator; modelId: string; evidence: object }> {
+export function prepareDistilledPolicy() {
   const data = harvest();
   const model = new Ranker("split-encoders");
   const gradientMaxAbsoluteError = verifyGradient("split-encoders", data.samples[0]!);
@@ -138,8 +138,6 @@ export async function prepareDistilled(): Promise<{ propose: SearchProposer; eva
     digest.update(new Uint8Array(parameter.buffer, parameter.byteOffset, parameter.byteLength));
   }
   const policyId = digest.digest("hex");
-  const value = await prepareLearnedValue();
-  const modelId = createHash("sha256").update(JSON.stringify([policyId, value.modelId])).digest("hex");
   const live = { calls: 0, changedOrder: 0, repeatedTrainingObservations: 0, unscorableRows: 0 };
 
   const propose: SearchProposer = (_snapshot, context, incumbent, strategic) => {
@@ -172,15 +170,13 @@ export async function prepareDistilled(): Promise<{ propose: SearchProposer; eva
 
   return {
     propose,
-    evaluate: value.evaluate,
-    modelId,
+    policyId,
     evidence: {
       settings: SETTINGS,
       trainingSettings: rankerTrainingSettings,
       objective: "Listwise cross-entropy to the highest incumbent search score in a wider strategic shortlist",
       featureVersion: FEATURE_VERSION,
       policyId,
-      valueId: value.modelId,
       trainingOpenings: data.trainingOpenings,
       trainingDataSha256: data.trainingDataSha256,
       samples: data.samples.length,
@@ -189,6 +185,28 @@ export async function prepareDistilled(): Promise<{ propose: SearchProposer; eva
       agreementBefore,
       agreementAfter,
       epochCrossEntropy,
+      live,
+    },
+  };
+}
+
+export async function prepareDistilled(): Promise<{ propose: SearchProposer; evaluate: SearchEvaluator; modelId: string; evidence: object }> {
+  const { propose, policyId, evidence } = prepareDistilledPolicy();
+  const value = await prepareLearnedValue();
+  const modelId = createHash("sha256").update(JSON.stringify([policyId, value.modelId])).digest("hex");
+  const { settings, trainingSettings, objective, featureVersion, policyId: identity, live, ...training } = evidence;
+  return {
+    propose,
+    evaluate: value.evaluate,
+    modelId,
+    evidence: {
+      settings,
+      trainingSettings,
+      objective,
+      featureVersion,
+      policyId: identity,
+      valueId: value.modelId,
+      ...training,
       value: value.evidence,
       live,
     },
