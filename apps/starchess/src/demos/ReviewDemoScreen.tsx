@@ -12,6 +12,7 @@ import {
   type Component,
   type JSX,
 } from "solid-js";
+import { Portal } from "solid-js/web";
 
 import {
   achievementBubbles,
@@ -84,6 +85,7 @@ export type ReviewDemoScreenProps = {
 
   hideDualNav?: boolean;
 
+  dynamicTurnDock?: boolean;
 
   tutorial?: boolean;
 
@@ -136,6 +138,7 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
    * take the width the ‹ › used to hold.
    */
   const footerNav = () => mobileViewport() && !dynamicMobile();
+  const floatingNav = () => props.dynamicTurnDock && dynamicMobile() && !props.hideDualNav;
 
   const reviewBusy = () =>
     timelineActive() ||
@@ -315,6 +318,19 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
     forwardDisabled: reviewNavDisabled().forward,
   }));
 
+  const captionedTurnNav = () => (
+    <ReviewTurnNav
+      onBack={() => store.reviewBack()}
+      onForward={() => store.reviewForward()}
+      backDisabled={reviewNavDisabled().back}
+      forwardDisabled={reviewNavDisabled().forward}
+    >
+      <span class={styles.navLabel} data-testid="review-dock-caption">
+        {caption()}
+      </span>
+    </ReviewTurnNav>
+  );
+
   const header = createMemo(() => props.header);
 
   return (
@@ -355,7 +371,10 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
               </Show>
             </ScreenBackNav>
             <Show when={!props.hideResources}>
-              <Show when={!props.hideDualNav && !footerNav()} fallback={dualResourceBars()}>
+              <Show
+                when={!props.hideDualNav && !footerNav() && !floatingNav()}
+                fallback={dualResourceBars()}
+              >
                 <ReviewTurnNav
                   onBack={() => store.reviewBack()}
                   onForward={() => store.reviewForward()}
@@ -393,27 +412,23 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
         <div class={styles.footerStack}>
           {props.footerExtra}
           <Show when={footerNav() && !props.hideDualNav}>
-            <HudDock
-              center={
-                <ReviewTurnNav
-                  onBack={() => store.reviewBack()}
-                  onForward={() => store.reviewForward()}
-                  backDisabled={reviewNavDisabled().back}
-                  forwardDisabled={reviewNavDisabled().forward}
-                >
-                  <span class={styles.navLabel} data-testid="review-dock-caption">
-                    {caption()}
-                  </span>
-                </ReviewTurnNav>
-              }
-            />
+            <HudDock center={captionedTurnNav()} />
           </Show>
           <p class={styles.caption}>
             Review · {props.reviewLabel ?? "Review"} · {caption()}
           </p>
         </div>
       </Screen.Footer>
-
+      <Show when={floatingNav()}>
+        <Portal>
+          <nav
+            class={`dynamic-hud-dock ${styles.floatingTurnNav}`}
+            aria-label="Replay navigation"
+          >
+            {captionedTurnNav()}
+          </nav>
+        </Portal>
+      </Show>
     </Screen>
   );
 };
@@ -446,6 +461,7 @@ export const ReviewDemoScreen: Component<ReviewDemoScreenProps> = (props) => {
             onHome={props.onHome}
             hideResources={props.hideResources}
             hideDualNav={props.hideDualNav}
+            dynamicTurnDock={props.dynamicTurnDock}
             tutorial={props.tutorial}
             header={props.header}
             footerExtra={props.footerExtra}

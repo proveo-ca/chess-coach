@@ -26,9 +26,10 @@ package "Shared BoardSideRail\n(single aside + geometry + responsive hiding)" {
   component "SideRailTools\nHome (+ ExitGameConfirm if live)\nreview vision · optional Flip" as TOOLS <<app>>
 }
 
-package "Dynamic band chrome\n(mobile · min-width 480px · max-height 639px)\nDYNAMIC_MOBILE_MQ — utils/breakpoints.ts + hooks/useMediaQuery.ts" {
-  component "MobileBanner\npackages/ui/web StarChessMobileBanner\nBack (onBack or href) · resources · turn" as BANNER <<app>>
-  component "Floating docks (fixed bottom-right)\nGasRack (live) · ReviewTurnNav ‹ › (review)\nportaled — pin to viewport, not the grid" as DOCK <<app>>
+package "Dynamic band chrome\n(480–719px wide · max-height 639px)\nDYNAMIC_MOBILE_MQ — utils/breakpoints.ts + hooks/useMediaQuery.ts" {
+  component "MobileBanner\npackages/ui/web StarChessMobileBanner\nBack · route-specific controls" as BANNER <<app>>
+  component "TutorialGuideBubble\nTwo visible narration rows · trailing action" as GUIDE <<app>>
+  component "Floating dock (fixed bottom-right)\nGasRack (/single) · ReviewTurnNav (/review/:id)" as DOCK <<app>>
 }
 
 package "Menu modals (NeonModal atom)" {
@@ -42,7 +43,8 @@ package "Legacy / stories" {
 
 TOP ARROW_MAIN MID
 MID ARROW_MAIN BOT
-TOP ARROW_OPTIONAL BANNER : dynamic band — inset chrome stands down
+TOP ARROW_OPTIONAL BANNER : dynamic band
+BANNER ARROW_OPTIONAL GUIDE : tutorial narration
 MID ARROW_OPTIONAL DOCK : overlays the board corner
 MID ARROW_MAIN BOARD
 MID ARROW_MAIN RAIL
@@ -53,6 +55,17 @@ LIVE ARROW_OPTIONAL BAR : alt chrome
 BOARD ARROW_OPTIONAL MODALS
 TOOLS ARROW_ERROR TOOLS : Leave Match modal
 MENU ARROW_MAIN NEON
+
+note bottom of GUIDE
+  Back · optional turn controls · guide · Next >
+  Narration scrolls inside its two-row viewport.
+end note
+
+note bottom of DOCK
+  ReviewTurnNav and GasRack share a fixed anchor
+  0.75rem from the right and bottom edges.
+  The replay caption sits between the arrows.
+end note
 
 note bottom
   **Layout** matches ``apps/chess`` ``Screen`` (content-sized rows; desktop
@@ -92,25 +105,18 @@ note bottom
   explain why. Modals keep owning their own Escape (``Modal`` is dismissible),
   so the handler stands down while one is open.
   Pinned by ``apps/e2e/tests/starchess/starchess-gas-cancel.spec.ts``.
-  **Review / gameOver:** ``ReviewTurnNav`` (green ‹ ›) flanks dual ResourceBars
-  in the top row; rail keeps Turn/Phase chips + Home (no stacked DualNav).
-  Review detail also shows result + matchup Labels above DualNav.
+  **Review / gameOver** Desktop ``ReviewTurnNav`` (green ‹ ›) flanks dual
+  ResourceBars in the top row. The rail keeps Turn/Phase chips + Home.
+  For tall mobile, Review detail puts the arrows in the footer ``HudDock``.
+  Review detail also shows the result and matchup labels.
   Outcome via status line (no GameOverBanner in apps/starchess).
   **Dynamic band** (``DYNAMIC_MOBILE_MQ``, e.g. Storybook Dynamic 560×420) —
-  one ``MobileBanner`` strip per screen, in-flow chrome hidden:
-  ``/single`` Back · fixed-width ResourceBar (12rem, ``fixedResources``:
-  tracks flip to 4rem · auto · 1fr so the slack sits left of End Turn) ·
-  compact TurnBar;
-  ``/review/:id`` Back · dual ResourceBars (arrows move to the dock);
-  ``/review`` Back · compact ``MatchHistoryFilters`` (swatches + date pager,
-  no "Playing as" caption) — ``MobileBanner href`` keeps link navigation;
-  ``/tutorial`` Back · compact TurnBar (live lessons; ``turnChrome="none"`` ones
-  carry Back alone) and **no** ResourceBar — the coach header collapses in this
-  band, and the rail / footer TurnBar are both off, so the strip is the only
-  place Back and End Turn have. Replay lessons get theirs from
-  ``TutorialReviewHost`` (Back · ``ReviewTurnNav`` + phase label).
-  Bottom-right dock is the one floating-control slot: GasRack when live,
-  ``ReviewTurnNav`` ‹ › when reviewing (same rack fill / border).
+  ``/single`` uses the ``MobileBanner`` for Back, resources, and compact
+  TurnBar. ``/review/:id`` places Back and the result in the banner.
+  ``/review`` keeps Back as a link and shows compact ``MatchHistoryFilters``
+  under the banner. Tutorial narration occupies the black banner alongside
+  Back and the lesson's existing controls. ``TutorialReviewHost`` keeps its
+  replay arrows and phase label in the sub-banner.
   **Tutorial** ``/tutorial/:section/:story`` (``TUTORIAL_SCRIPT`` anchors):
   CoachScreen-shaped Kerrigan header; HOME-only SideRailTools (``homeOnly``);
   no ResourceBars; fog Chess|StarChess skin toggle;
@@ -126,11 +132,10 @@ note bottom
   sections keep the shared host + ``loadLesson``.
   resolve ``combat-chain`` shows ``TurnBarSidebar`` phase chips (DualNav off);
   resolve/king footer is typewriter turn/phase nav (‹ Turn · Check · Intent · Resolve ›).
-  **Guide bubble placement** (``TutorialGuideBubble``) — the line never takes a
-  click meant for what it overlaps (``pointer-events`` only on its × and CTA),
-  and stays in the top region beside / over Kerrigan, so the board is never
-  covered. ``TutorialReviewHost`` overrides desktop to park it right of the
-  board: that header has no desktop coach, only the review ‹ › it would sit on.
+  **Guide bubble placement** (``TutorialGuideBubble``) — the desktop and tall
+  mobile bubble sits in the top region beside or over Kerrigan. The dismiss
+  button and action receive pointer input. ``TutorialReviewHost`` parks the
+  desktop bubble to the right of the board, clear of the replay arrows.
   desktop (≥720) docks it one rail-width right of her head; tall mobile
   (≤719 × ≥640) docks it *upward* from the chrome track floor, so it lands just
   above rank 8 — close enough to the board to read as being about it — and grows
@@ -138,9 +143,6 @@ note bottom
   edge only because ``BaseScreen`` / ``TutorialReviewHost`` ``.headerSlot`` fills
   the track on mobile (chrome still packs to its top); an auto bottom margin left
   the line stranded an avatar's height above the board.
-  Both cap at ``--avatar-height`` — the band they grow into — and scroll past
-  that. Short / dynamic mobile alone keeps the centred float over ranks 7–8:
-  neither axis has the room to dodge the board there.
   **Chess skin** (``cburnett``) — chosen only by ``TutorialScreen`` (fog stage),
   read only by presentation glyph switches: ``RookGlyph`` flattens tank/siege,
   ``ccDamageOverlay`` flattens a burning Command Center (HP 1–2) to the classic

@@ -1,10 +1,5 @@
 // SPEC: _spec/apps/starchess/screens.puml, _spec/apps/chess/responsiveness/rules.md, _spec/apps/starchess/architecture/reactivity/components.md
-/**
- * Floating dismissible Selena line — a ChatBubble docked out of document flow
- * so the CoachScreen header avatar stays put. Where it docks is band-dependent
- * (gutter · over Kerrigan · over ranks 7–8); the stylesheet owns that call.
- */
-import { Show, createMemo, createSignal, type Component } from "solid-js";
+import { Show, createEffect, createMemo, on, type Component } from "solid-js";
 
 import { ChatBubble } from "@chess-coach/ui-web/primitives/ChatBubble";
 import styles from "~/components/features/TutorialGuideBubble.module.css";
@@ -12,8 +7,8 @@ import type { TutorialReactionAction } from "~/types/tutorial";
 
 export type TutorialGuideBubbleProps = {
   message: string;
-  /** Stable id for the current line — dismiss only hides this id. */
   lineKey: string;
+  onDismiss: () => void;
   action?: TutorialReactionAction;
   onAction?: (action: TutorialReactionAction) => void;
   /** `success` marks the objective complete — check mark + accent. */
@@ -24,122 +19,150 @@ export type TutorialGuideBubbleProps = {
    * happens rather than surprising the player.
    */
   autoAdvanceMs?: number;
-  /**
-   * Drop the coach's line and show only the action (and the success mark).
-   * Nothing renders when there is no action. The dynamic band (short
-   * landscape) has no room for coach text over the board.
-   */
-  actionOnly?: boolean;
+  inBanner?: boolean;
 };
 
 export const TutorialGuideBubble: Component<TutorialGuideBubbleProps> = (
   props,
 ) => {
-  const [dismissedKey, setDismissedKey] = createSignal<string | null>(null);
   const variant = createMemo(() => props.variant ?? "coach");
   const counting = createMemo(() => props.autoAdvanceMs != null);
-  const open = () =>
-    dismissedKey() !== props.lineKey &&
-    (props.actionOnly ? !!props.action : !!props.message.trim());
+  let bannerCopy: HTMLDivElement | undefined;
 
-  /**
-   * "✓ Objective complete" plus the Next lesson button already say everything
-   * the player needs, so the coach line between them is noise — drop it when
-   * both ends are showing.
-   */
+  createEffect(on(() => props.lineKey, () => {
+    if (bannerCopy) bannerCopy.scrollTop = 0;
+  }));
+
+  const open = () => !!props.message.trim() || (props.inBanner && !!props.action);
   const showMessage = () =>
-    !props.actionOnly &&
+    props.inBanner ||
     !(variant() === "success" && props.action?.kind === "nextLesson");
+
+  const narration = () => (
+    <>
+      <Show when={variant() === "success"}>
+        <span class={styles.successMark} data-testid="tutorial-objective-complete">
+          ✓ Objective complete
+        </span>
+      </Show>
+      <Show when={showMessage()}>
+        <span class={styles.message}>{props.message}</span>
+      </Show>
+    </>
+  );
+
+  const dismissButton = () => (
+    <button
+      type="button"
+      class={styles.dismiss}
+      aria-label="Dismiss message"
+      data-testid="tutorial-selena-bubble-dismiss"
+      onClick={() => props.onDismiss()}
+    >
+      ×
+    </button>
+  );
+
+  const body = () => (
+    <div class={styles.body}>
+      <Show
+        when={props.inBanner}
+        fallback={
+          <>
+            <span class={styles.dismissSpace} aria-hidden="true" />
+            {narration()}
+          </>
+        }
+      >
+        <div
+          class={styles.bannerCopy}
+          ref={(el) => {
+            bannerCopy = el;
+          }}
+          role="region"
+          aria-label="Coach narration"
+          tabindex={0}
+        >
+          {narration()}
+        </div>
+        {dismissButton()}
+      </Show>
+      <Show when={props.action}>
+        {(action) => {
+          const label = () =>
+            action().label ?? (action().kind === "retryLesson" ? "Retry lesson" : "Next lesson →");
+          return (
+            <button
+              type="button"
+              class={styles.action}
+              classList={{ [styles.counting!]: counting() }}
+              style={
+                counting()
+                  ? { "--auto-advance": `${props.autoAdvanceMs}ms` }
+                  : undefined
+              }
+              aria-label={props.inBanner ? label() : undefined}
+              data-testid={
+                action().kind === "retryLesson"
+                  ? "tutorial-selena-retry"
+                  : action().kind === "nextLesson"
+                    ? "tutorial-next-lesson"
+                    : "tutorial-selena-action"
+              }
+              onClick={() => props.onAction?.(action())}
+            >
+              <Show when={counting()}>
+                <svg
+                  class={styles.countdown}
+                  data-testid="tutorial-next-countdown"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="0"
+                    y="0"
+                    width="100%"
+                    height="100%"
+                    rx="6"
+                    pathLength="100"
+                  />
+                </svg>
+              </Show>
+              <span class={styles.actionLabel}>
+                {props.inBanner ? (action().kind === "retryLesson" ? "Retry >" : "Next >") : label()}
+              </span>
+            </button>
+          );
+        }}
+      </Show>
+    </div>
+  );
 
   return (
     <Show when={open()}>
       <div
         class={`tutorial-guide-bubble ${styles.dock}`}
-        classList={{ [styles.success!]: variant() === "success" }}
+        classList={{
+          [styles.success!]: variant() === "success",
+          [styles.bannerDock!]: props.inBanner,
+        }}
         data-testid="tutorial-guide-bubble"
         data-variant={variant()}
       >
-        <ChatBubble
-          testId="tutorial-selena-bubble"
-          class={styles.bubble}
+        <Show
+          when={props.inBanner}
+          fallback={
+            <>
+              <ChatBubble testId="tutorial-selena-bubble" class={styles.bubble}>
+                {body()}
+              </ChatBubble>
+              {dismissButton()}
+            </>
+          }
         >
-          <div class={styles.body}>
-            {/* Holds the × corner so the text wraps around it; the button
-                itself sits outside the bubble, which is aria-hidden. */}
-            <span class={styles.dismissSpace} aria-hidden="true" />
-            <Show when={variant() === "success"}>
-              <span
-                class={styles.successMark}
-                data-testid="tutorial-objective-complete"
-              >
-                ✓ Objective complete
-              </span>
-            </Show>
-            <Show when={showMessage()}>
-              <span class={styles.message}>{props.message}</span>
-            </Show>
-            <Show when={props.action}>
-              {(action) => (
-                <button
-                  type="button"
-                  class={styles.action}
-                  classList={{ [styles.counting!]: counting() }}
-                  style={
-                    counting()
-                      ? { "--auto-advance": `${props.autoAdvanceMs}ms` }
-                      : undefined
-                  }
-                  data-testid={
-                    action().kind === "retryLesson"
-                      ? "tutorial-selena-retry"
-                      : action().kind === "nextLesson"
-                        ? "tutorial-next-lesson"
-                        : "tutorial-selena-action"
-                  }
-                  onClick={() => props.onAction?.(action())}
-                >
-                  <Show when={counting()}>
-                    {/*
-                      pathLength normalizes the perimeter to 100 so one
-                      dashoffset animation draws the whole border regardless of
-                      the button's size. Stroke straddles the edge — 4px read.
-                    */}
-                    <svg
-                      class={styles.countdown}
-                      data-testid="tutorial-next-countdown"
-                      aria-hidden="true"
-                    >
-                      <rect
-                        x="0"
-                        y="0"
-                        width="100%"
-                        height="100%"
-                        rx="6"
-                        pathLength="100"
-                      />
-                    </svg>
-                  </Show>
-                  <span class={styles.actionLabel}>
-                    {action().kind === "retryLesson"
-                      ? (action().label ?? "Retry lesson")
-                      : action().kind === "nextLesson"
-                        ? (action().label ?? "Next lesson →")
-                        : action().label}
-                  </span>
-                </button>
-              )}
-            </Show>
+          <div class={`${styles.bubble} ${styles.bannerBubble}`} data-testid="tutorial-selena-bubble">
+            {body()}
           </div>
-        </ChatBubble>
-        <button
-          type="button"
-          class={styles.dismiss}
-          aria-label="Dismiss message"
-          data-testid="tutorial-selena-bubble-dismiss"
-          onClick={() => setDismissedKey(props.lineKey)}
-        >
-          ×
-        </button>
+        </Show>
       </div>
     </Show>
   );

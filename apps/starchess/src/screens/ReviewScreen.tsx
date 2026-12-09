@@ -582,6 +582,7 @@ const ReviewDetail: Component<{ record: StarChessGameRecord }> = (props) => {
     <LiveMatchShell world={props.record.map} testId="starchess-review-detail">
       <ReviewDemoScreen
         history={history}
+        dynamicTurnDock
         matchTitle={matchTitle}
         reviewLabel={
           isArena

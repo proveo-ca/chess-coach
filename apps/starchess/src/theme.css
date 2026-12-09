@@ -2,7 +2,7 @@
  * StarChess design tokens — mirrors apps/chess `theme.css` (tokens + breakpoints).
  * Layout classes (not testids): .screen-root · .mobile-banner · .starchess-play ·
  * .starchess-menu · .coach-avatar · .chessboard · .mobile-hero
- * // SPEC: _spec/apps/chess/responsiveness/rules.md
+ * // SPEC: _spec/apps/chess/responsiveness/rules.md, _spec/apps/starchess/screens.puml
  */
 
 :root {
@@ -107,6 +107,15 @@
     --board-size: 480px;
     --app-max-width: calc(var(--board-size) + var(--sidebar-width) + 2rem);
   }
+}
+
+.dynamic-hud-dock {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  top: auto;
+  z-index: 70;
+  margin: 0;
 }
 
 /* Hidden on mobile (Coach header avatar moves into the board column hero). */

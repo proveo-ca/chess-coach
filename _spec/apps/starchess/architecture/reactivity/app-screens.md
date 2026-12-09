@@ -168,10 +168,12 @@ Rules R1–R8 are defined in `../reactivity.md`; store topology is in `../../mat
   per read (R4).
 - **`headerEmotion`** — hoisted: a ternary prop builds a memo per read, and
   `CoachAvatar` reads it often (R2).
-- **`bubbleVariant` / `bubbleAutoAdvanceMs` / `bubbleLineKey`** — hoisted
-  bubble props: `TutorialGuideBubble` reads `lineKey` from its dismiss click,
-  where a ternary prop builds an ownerless memo (R2); the other two are read
-  from several of its memos.
+- **`bubbleVariant` / `bubbleAutoAdvanceMs` / `bubbleLineKey`** are memoized
+  in `TutorialScreen`. The screen uses `bubbleLineKey` when mounting the
+  guide and records it as `dismissedBubbleKey` when the player dismisses the
+  guide. This preserves dismissal when the layout changes.
+  `TutorialGuideBubble` observes `lineKey` to reset the narration scroll
+  position when the line changes.
 - **`footerObjective`** — hoisted: a ternary prop builds a memo per read (R2).
 
 ## `screens/TutorialScreen.tsx` — section hosts, not per-lesson remounts

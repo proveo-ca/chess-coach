@@ -174,6 +174,7 @@ export const BaseScreen: Component<StarChessScreenProps> = (props) => {
     starChessMode() &&
     mobileViewport() &&
     (coachHeader() || (!ended() && !!props.onExitToMenu));
+  const guideInBanner = () => dynamicMobile() && bannerOwnsChrome();
 
   const showTopTurnBar = () =>
     starChessMode() &&
@@ -667,6 +668,7 @@ export const BaseScreen: Component<StarChessScreenProps> = (props) => {
                       />
                     </HudHold>
                   </Show>
+                  {props.guideBubble}
                 </div>
               }
             />
@@ -689,7 +691,7 @@ export const BaseScreen: Component<StarChessScreenProps> = (props) => {
         fallback={
           <Screen.SidebarInset class={styles.topPane}>
             <Slot
-              content={props.guideBubble}
+              content={guideInBanner() ? undefined : props.guideBubble}
               wrap={(bubble) => <div class={styles.hudGuideSlot}>{bubble}</div>}
             />
             <Show
@@ -750,7 +752,7 @@ export const BaseScreen: Component<StarChessScreenProps> = (props) => {
                 />
               </div>
             </Show>
-            {props.guideBubble}
+            <Show when={!guideInBanner()}>{props.guideBubble}</Show>
             <Show when={props.hudResources && starChessMode() && !bannerOwnsChrome()}>
               <div class={styles.headerResources} data-testid="tutorial-hud-resources">
                 <ResourceBar class={styles.topResourceBar} />
@@ -944,16 +946,8 @@ export const BaseScreen: Component<StarChessScreenProps> = (props) => {
       <Show when={dynamicGasDock()}>
         <Portal>
           <div
-            class={`gas-dock-dynamic ${styles.gasDockDynamic}`}
+            class={`gas-dock-dynamic dynamic-hud-dock ${styles.gasDockDynamic}`}
             data-testid="starchess-gas-deploy-dynamic"
-            style={{
-              display: "block",
-              position: "fixed",
-              bottom: "0.75rem",
-              right: "0.75rem",
-              top: "auto",
-              "z-index": "70",
-            }}
           >
             <GasRack onDeploy={onGasDeploy} onCancel={cancelArmed} />
           </div>
