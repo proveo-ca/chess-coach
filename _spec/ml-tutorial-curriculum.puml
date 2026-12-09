@@ -1,0 +1,65 @@
+@startuml
+' purpose: qualify StarChess tactical planning changes with frozen weights
+' covers: tooling/ml/series/tutorial-ladder.ts
+' covers: tooling/ml/series/tutorial-ladder.test.ts
+' covers: tooling/ml/series/tutorial-curriculum.test.ts
+' see: _spec/apps/starchess/architecture/ml-adjutant.puml
+title StarChess · ML tutorial curriculum
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+
+start
+partition "Engine-graded tutorial positions" {
+  :Prepare position, resources, and witnessed history;
+  :Give the planner its recipient view
+  and keep scripted replies with the referee;
+  :Admit the plan, settle both queues,
+  and observe the next turn-open;
+  :In King Defense III, grade CC survival first.
+  Compare surviving plans on threat removal,
+  friendly units, minerals, and same-turn gas uses;
+  :Check visible-mine clearance and delayed lane denial.
+  Verify that hidden-mine twins receive equal treatment;
+  :Use shooter history and CC-line outcomes
+  to diagnose remaining search failures;
+}
+
+partition "Frozen-weight ablation" {
+  :Run historical planning, authorized mines,
+  authorized mines with Marine capture,
+  and authorized mines with mine placement;
+  :Reserve at most one of four search slots for
+  gas plus capture, diagonal clearance, or a lane mine;
+  :Compare candidate coverage and settled outcomes;
+  if (A challenger passes the tactical tests?) then (eligible)
+    :Freeze its planner profile with the artifact identity;
+  else (failed)
+    :Keep the historical profile;
+    stop
+  endif
+}
+
+partition "Normal-play qualification" {
+  :Estimate pair variation on a complete disjoint pilot;
+  :Link the pilot with ""--phase final --pilot-summary"".
+  Match the planner profile, model, source digest,
+  and ""suggestedFinalPairs"" in the final manifest;
+  if (Fresh final rerun?) then (rerun)
+    :Link the earlier final manifest with ""--after-final"".
+    Start at unused seeds and exclude linked opening identities;
+  endif
+  :Predeclare fresh final openings and the shared clock;
+  :Play both colors for each opening against frozen ML
+  with 500 ms per decision;
+  :Require both colors of every declared pair
+  to finish within the clock and avoid fallback;
+  :Resample whole opening pairs for the 95% interval;
+  if (Every pair eligible, point estimate ≥ +25 Elo,\nand paired 95% lower bound > 0?) then (qualified)
+    :Verify browser play before promoting the profile;
+  else (unqualified)
+    :Use historical planning for release;
+    :Use fixture evidence to decide whether
+    to test a search repair or fine-tune a challenger;
+  endif
+}
+stop
+@enduml

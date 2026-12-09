@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/ml-three-way-ladder.puml, _spec/ml-stockfish-gate.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/ml-three-way-ladder.puml, _spec/ml-stockfish-gate.puml, _spec/ml-tutorial-curriculum.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import {
@@ -244,6 +244,47 @@ export function stockfishGateOpenings(panelIndex: 0 | 1 | 2 | 3 = 0) {
     priorIdentityCount,
     skipped,
   };
+}
+
+export const TUTORIAL_OPENING_PANELS = {
+  practice: { firstSeed: 9800, lastSeed: 9999, capacity: 12 },
+  ablation: { firstSeed: 10000, lastSeed: 10999, capacity: 64 },
+  pilot: { firstSeed: 11000, lastSeed: 11999, capacity: 64 },
+  final: { firstSeed: 12000, lastSeed: 20000, capacity: 2000 },
+} as const;
+
+export type TutorialPanelPhase = keyof typeof TUTORIAL_OPENING_PANELS;
+
+export function tutorialOpenings(
+  phase: TutorialPanelPhase,
+  pairs: number,
+  earlierFinal: readonly Pick<PanelOpening, "seedIndex" | "identity">[] = [],
+) {
+  const base = TUTORIAL_OPENING_PANELS[phase];
+  assert(Number.isSafeInteger(pairs) && pairs > 0 && pairs <= base.capacity, "Invalid tutorial opening count");
+  const seen = seriesAndCurveIdentities();
+  for (const { identity: key } of threeWayOpenings().openings) seen.add(key);
+  for (const { firstSeed, lastSeed, pairedCount, warmupCount } of STOCKFISH_GATE_PANELS) {
+    selectOpenings(firstSeed, lastSeed, warmupCount + pairedCount, seen);
+  }
+  for (const earlier of Object.values(TUTORIAL_OPENING_PANELS)) {
+    if (earlier === base) break;
+    selectOpenings(earlier.firstSeed, earlier.lastSeed, earlier.capacity, seen);
+  }
+  for (const { identity: key } of earlierFinal) seen.add(key);
+  const priorIdentityCount = seen.size;
+  const settings = {
+    ...base,
+    firstSeed: Math.max(base.firstSeed, ...earlierFinal.map(({ seedIndex }) => seedIndex + 1)),
+  };
+  const { selected, skipped } = selectOpenings(settings.firstSeed, settings.lastSeed, pairs, seen);
+  return { settings, priorIdentityCount, skipped, openings: selected };
+}
+
+export function tutorialOpeningForSeed(seedIndex: number): PanelOpening {
+  const opening = diversifiedOpening(seedIndex);
+  assert(opening, `Cannot reconstruct tutorial opening ${seedIndex}`);
+  return { seedIndex, identity: identity(opening), opening };
 }
 
 export function openingManifest() {

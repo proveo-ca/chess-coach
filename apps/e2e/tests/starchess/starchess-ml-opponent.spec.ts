@@ -50,3 +50,16 @@ test("a completed ML match keeps its opponent and turn total in Review", async (
   await expect(page.getByTestId("starchess-review-detail")).toBeVisible();
   await expect(page.getByText(/Adjutant \(ML\)/).first()).toBeVisible();
 });
+
+test("the ML worker uses gas to capture a threat to its 1-HP Command Center", async ({ page }) => {
+  const scfen = "SCFEN|7k/4pp1p/8/4N3/8/8/8/K7|1|31|P|G:11:11|Q:w:C=e5f7;b:";
+  await page.goto(`single?team=w&opponent=ml&scfen=${encodeURIComponent(scfen)}`);
+  const layout = page.getByTestId("starchess-play-layout");
+  await expect(layout).toHaveAttribute("data-opponent-ready", "true", { timeout: 8_000 });
+  await page.getByTestId("turn-end").click();
+  await expect(layout).toHaveAttribute("data-opponent-plan", "ml");
+  await expect.poll(() => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("starchess_match_session") ?? "null");
+    return saved?.scfen.split("|").slice(1, 4);
+  }), { timeout: 10_000 }).toEqual(["7k/4p2p/8/4p3/8/8/8/K7", "2", "31"]);
+});

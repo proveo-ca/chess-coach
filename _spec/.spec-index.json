@@ -4,6 +4,9 @@
     {
       "spec": "_spec/apps/starchess/architecture/ml-adjutant.puml",
       "covers": [
+        "packages/starchess-core/src/ai/plans/simulate.ts",
+        "packages/starchess-core/src/ai/plans/stacks.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
         "packages/starchess-ml/**",
         "packages/contracts/src/plan.ts",
         "packages/runtime/src/ladder/candidate-row.ts",
@@ -30,6 +33,15 @@
         "tooling/ml/series/search-distillation.ts",
         "tooling/ml/series/freeze-browser-model.ts",
         "tooling/ml/series/browser-model-fixtures.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-tutorial-curriculum.puml",
+      "covers": [
+        "tooling/ml/series/tutorial-ladder.ts",
+        "tooling/ml/series/tutorial-ladder.test.ts",
+        "tooling/ml/series/tutorial-curriculum.test.ts"
       ],
       "fingerprint": null
     },

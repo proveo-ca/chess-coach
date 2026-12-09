@@ -7,7 +7,7 @@ import {
   type ScActionInput,
   type ScFenSnapshot,
 } from "@chess-coach/starchess-core";
-import { loadFrozenModel, planMl, type FrozenMlModel } from "@chess-coach/starchess-ml";
+import { loadFrozenModel, planMl, TUTORIAL_PLANNING_PROFILE, type FrozenMlModel } from "@chess-coach/starchess-ml";
 
 import type { ScriptPlan, ScriptPlayer, SideContext } from "./types";
 
@@ -56,7 +56,8 @@ export const mlScript = (options: { model?: FrozenMlModel | null } = {}): Script
       if (model) {
         let planned: ScriptPlan | null;
         try {
-          const actions = planMl(parent, { side: color, bank, kvs, ccIntel, runnerMemory, attackerMemory, rng, observationJson }, model);
+          const actions = planMl(parent, { side: color, bank, kvs, ccIntel, runnerMemory, attackerMemory, rng, observationJson },
+            model, TUTORIAL_PLANNING_PROFILE);
           planned = commitPlan(snapshot, context, actions);
         } catch {
           planned = null;

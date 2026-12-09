@@ -1,5 +1,8 @@
 @startuml starchess-ml-adjutant
 ' purpose: deploy the qualified StarChess ML opponent in the browser and arena.
+' covers: packages/starchess-core/src/ai/plans/simulate.ts
+' covers: packages/starchess-core/src/ai/plans/stacks.ts
+' covers: packages/starchess-core/src/resolve/submit-turn.ts
 ' covers: packages/starchess-ml/**
 ' covers: packages/contracts/src/plan.ts
 ' covers: packages/runtime/src/ladder/candidate-row.ts
@@ -28,6 +31,7 @@
 ' covers: tooling/ml/series/browser-model-fixtures.ts
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 
+' see: _spec/ml-tutorial-curriculum.puml
 title StarChess · Local ML Adjutant
 
 component "NewGamePanel.tsx\nML opponent selection" as SETUP <<app>>
@@ -59,6 +63,32 @@ note right of WORKER
   ledger before either side queues actions.
   The worker evaluates that fixed parent
   with the opponent's observation and beliefs.
+end note
+
+note right of INFERENCE
+  ""planMl()"" defaults to historical planning.
+  The tactics profile preserves frozen weights
+  and masks unlit hostile mines before
+  candidate generation and simulated replies.
+end note
+
+note top of INFERENCE
+  Stack planning reuses occupancy maps and
+  generates moves for the deployed unit.
+  Tactical Jump partners share the initial-board
+  bonus and retain per-plan CC-safety checks.
+end note
+
+note bottom of INFERENCE
+  A tactical alternative or visible hostile mine
+  enables recovery from an invalid baseline score.
+  A small bonus rewards a surviving mine that
+  still covers an approach to our Command Center.
+end note
+
+note right of WORKER
+  The browser worker and Arena select the
+  qualified combined tactics profile.
 end note
 
 note bottom of WORKER

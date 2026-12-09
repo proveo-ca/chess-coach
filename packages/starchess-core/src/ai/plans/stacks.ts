@@ -10,7 +10,7 @@
 import type { Square } from "chess.js";
 
 import { isSquareAttackedBy, parseSquare, type ScPiece } from "../../board/placement";
-import { scMovesFor, type ScMove } from "../../board/moves";
+import { scMovesFor, scMovesFrom, type ScMove } from "../../board/moves";
 import { UNIT_COST } from "../../rules/constants";
 import { specialGasCost } from "../../scfen";
 import { marineSingleTarget } from "../../rules/specials/stimStep";
@@ -165,8 +165,8 @@ export const spawnCaptureStacks = (
     after.set(spawnAction.to, { type: spawnAction.unit, color: us });
     const from = spawnAction.to;
 
-    for (const m of scMovesFor(after, us, { siegedTanks: sieged })) {
-      if (m.dropsAtResolve || m.from !== from) continue;
+    for (const m of scMovesFrom(after, from, us, { siegedTanks: sieged })) {
+      if (m.dropsAtResolve) continue;
       // Deploy+attack is about capturing the threat / winning material.
       if (!m.capture || m.capture.color !== enemy) continue;
 
@@ -293,6 +293,8 @@ export const specialClassicalStacks = (
     if (!b || b.timing !== "B") continue;
     if (b.kind === "deploy" || b.kind === "stimStep") continue;
     if (specialGasCost(b.kind as ScSpecialKind) > gas) continue;
+    const escapes = b.kind === "tacticalJump" && isSquareAttackedBy(map, b.from, enemy) &&
+      b.to && isSafeSquare(map, b.to, enemy);
 
     for (const move of moveCandidates) {
       const c = move.actions[0];
@@ -314,13 +316,7 @@ export const specialClassicalStacks = (
         // Plant then leave — deny the Hoverbike sitting on its own mine tile.
         score += weights.mapControl;
       }
-      if (b.kind === "tacticalJump") {
-        // A classical from the warped square is rewritten to the destination.
-        const underFire = isSquareAttackedBy(map, b.from, enemy);
-        if (underFire && b.to && isSafeSquare(map, b.to, enemy)) {
-          score += BATTLESHIP_ESCAPE * 0.15;
-        }
-      }
+      if (escapes) score += BATTLESHIP_ESCAPE * 0.15;
 
       out.push({ actions: [b, c], score });
     }

@@ -573,9 +573,9 @@ const collectSpecialsUsed = (
 
 export const rewriteClassicalAfterB = (
   actions: readonly ScAction[],
-  placement: string,
+  placement: string | ReadonlyMap<Square, ScPiece>,
 ): ScAction[] => {
-  const occupied = placementToMap(placement);
+  const occupied = typeof placement === "string" ? placementToMap(placement) : placement;
   const out = actions.map((a) => ({ ...a }));
   for (let i = 0; i < out.length; i += 1) {
     const c = out[i]!;

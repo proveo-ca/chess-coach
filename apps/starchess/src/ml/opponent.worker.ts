@@ -1,6 +1,6 @@
 // SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml
 import { mulberry32 } from "@chess-coach/starchess-core";
-import { FROZEN_MODEL_ID, loadFrozenModel, planMl } from "@chess-coach/starchess-ml";
+import { FROZEN_MODEL_ID, loadFrozenModel, planMl, TUTORIAL_PLANNING_PROFILE } from "@chess-coach/starchess-ml";
 import { createObservationHistory } from "@chess-coach/starchess-ml/observation-history";
 
 import type { MlWorkerReply, MlWorkerRequest } from "~/types/mlOpponent";
@@ -18,7 +18,8 @@ try {
     try {
       const { requestId, snapshot, context, seed } = data;
       const observed = history.observe(snapshot, context.side, context.bank, data.history);
-      const actions = planMl(snapshot, { ...context, ...observed, rng: mulberry32(seed) }, model);
+      const actions = planMl(snapshot, { ...context, ...observed, rng: mulberry32(seed) },
+        model, TUTORIAL_PLANNING_PROFILE);
       port.postMessage({ kind: "plan", requestId, actions });
     } catch {
       port.postMessage({ kind: "rejected", requestId: data.requestId });

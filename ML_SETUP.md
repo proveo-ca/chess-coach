@@ -10,8 +10,9 @@ pnpm dev:starchess --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 Open StarChess and choose **Single Player → ML → Start**. Level 3 loads the bundled Float64
-weights in a CPU Web Worker. Strategic handles timeout and failure turns. Review shows the
-configured opponent, the final engine turn, and any Strategic fallback count. [Open local StarChess](http://localhost:5173/starchess/)
+weights in a CPU Web Worker. The worker and Arena use the combined tutorial planning profile.
+Strategic handles timeout and failure turns. Review shows the configured opponent, the final
+engine turn, and any Strategic fallback count. [Open local StarChess](http://localhost:5173/starchess/)
 
 The plan tracks the WebLLM version and the Executor’s 100-game trial. [ML Adjutant plan](_spec/_plans/PLAN-ml-adjutant.md)
 
@@ -63,6 +64,28 @@ engine turn and replay to distinguish games on shared openings. [Review and repl
 
 The historical Stockfish confirmation finished 39 wins, 0 draws, and 9 losses at 200 ms per
 decision. The paired estimate was +251 Elo against that comparator and panel. [Archived run](https://github.com/proveo-ca/chess-coach/blob/c68fdc664482404b34782854caac7e5ebc79030d/_work/ml-architecture-pilot/series/receipts/stockfish-gate-z74KtQ/summary.json)
+
+## Qualify a tutorial planning profile
+
+```sh
+bun --no-env-file --no-install test tooling/ml/series/tutorial-curriculum.test.ts
+bun --no-env-file --no-install tooling/ml/series/tutorial-ladder.ts --phase ablation --profile marine-capture --pairs 12
+bun --no-env-file --no-install tooling/ml/series/tutorial-ladder.ts --phase pilot --profile marine-capture --pairs 24
+```
+
+The ladder accepts `visible-mines`, `marine-capture`, `mine-placement`, and `combined`. Both
+entrants use the shipped weights. The baseline runs the historical planner and the contender
+opts into the named tactics. Each gets 500 ms per headless planning call. Each opening contributes
+two games with the colors swapped. The runner records the source digest, profile, and opening
+identities before play and writes pair receipts and `summary.json` under `.cache/ml/`.
+
+Compare ablations on the same openings, then run a disjoint pilot for the selected profile.
+Pass the pilot's `summary.json` to `--phase final --pilot-summary` and its `suggestedFinalPairs`
+to `--pairs`. Every declared pair must finish without an abort or fallback. Qualification requires
+an Elo estimate of at least +25 and a 95% paired interval with a lower bound above zero.
+For a confirmation after a repair, pass the earlier `predeclaration.json` to `--after-final`.
+The runner starts after the earlier seeds and excludes their position identities.
+[Tutorial curriculum and qualification](_spec/ml-tutorial-curriculum.puml)
 
 ## Native training and checks
 
