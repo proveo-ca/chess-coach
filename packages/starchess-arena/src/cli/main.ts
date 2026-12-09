@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-arena/arena.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 /**
  * Arena CLI — run headless pairings and write JSONL records.
  *
@@ -6,8 +7,6 @@
  * Deterministic engine-off output (no stockfish in Phase 1): identical seeds
  * ⇒ identical `scfens`+`resolves` payloads; `--engine` is accepted for phases
  * ahead and reports that the feed is not provisioned yet.
- *
- * // SPEC: _spec/packages/starchess-arena/arena.puml
  */
 
 import fs from "node:fs";
@@ -18,6 +17,7 @@ import { MAX_GAME_TURNS } from "@chess-coach/starchess-core";
 
 import { runMatch } from "../run/runMatch";
 import { naiveScript } from "../players/naive";
+import { mlScript } from "../players/ml";
 import { strategicScript } from "../players/strategic";
 import { recordFromRun } from "../record/record";
 import { summarize } from "../compare/compare";
@@ -25,8 +25,13 @@ import { seedForIndex } from "../seeds";
 import type { ScriptPlayer } from "../players/types";
 import { createArenaFeed } from "../feed/nodeStockfishFeed";
 
+const scriptKinds = ["naive", "strategic", "ml"] as const;
+type ScriptKind = (typeof scriptKinds)[number];
+type Pairing = `${ScriptKind}:${ScriptKind}`;
+const pairings = new Set<string>(scriptKinds.flatMap((left) => scriptKinds.map((right) => `${left}:${right}`)));
+
 type CliOptions = {
-  pairing: "naive:naive" | "naive:strategic" | "strategic:strategic";
+  pairing: Pairing;
   seeds: number;
   engine: boolean;
   movetimeMs: number;
@@ -34,7 +39,7 @@ type CliOptions = {
 };
 
 const usage = `usage: arena [options]
-  --pairing <naive:naive|naive:strategic|strategic:strategic>  (default naive:strategic)
+  --pairing <white:black>  each side is naive, strategic, or ml (default naive:strategic)
   --seeds <N>        runs until N seeds cycled (default 1)
   --engine           use stockfish for strategic (Node stockfish if on PATH, else fake; horizon 5)
   --movetimeMs <n>   engine budget ms per turn (default 50, recorded)
@@ -64,7 +69,7 @@ const parseArgs = (argv: string[]): CliOptions => {
     switch (a) {
       case "--pairing": {
         const v = read(a);
-        if (!["naive:naive", "naive:strategic", "strategic:strategic"].includes(v)) {
+        if (!pairings.has(v)) {
           throw new Error(`unknown pairing: ${v}`);
         }
         opts.pairing = v as CliOptions["pairing"];
@@ -97,15 +102,9 @@ const buildPairing = (
   pairing: CliOptions["pairing"],
   feed: EngineFeed | null,
 ): { w: ScriptPlayer; b: ScriptPlayer } => {
-  const w =
-    pairing === "naive:naive" || pairing === "naive:strategic"
-      ? naiveScript()
-      : strategicScript({ feed });
-  const b =
-    pairing === "strategic:strategic" || pairing === "naive:strategic"
-      ? strategicScript({ feed })
-      : naiveScript();
-  return { w, b };
+  const builders = { naive: naiveScript, strategic: () => strategicScript({ feed }), ml: mlScript };
+  const [white, black] = pairing.split(":") as [ScriptKind, ScriptKind];
+  return { w: builders[white](), b: builders[black]() };
 };
 
 export const main = async (argv: string[]): Promise<number> => {

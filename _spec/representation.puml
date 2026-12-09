@@ -1,0 +1,22 @@
+@startuml representation
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Versioned recipient observation / candidate encoding
+component "Validated recipient observation\ncurrent + remembered facts; ever-lit history" as OBS <<app>>
+component "32 x 64 player-relative board planes\n20 normalized resource/economic scalars" as STATE <<app>>
+component "0..4 ordered candidate actions\n148 categorical/coordinate values per slot" as ACTION <<app>>
+component "2660 F64 values per candidate\n2068 state + 592 action" as FEATURES <<app>>
+component "Burn Linear(2660,32) -> ReLU -> Linear(32,1)\nseeded hidden; zero output head" as MODEL <<app>>
+OBS --> STATE
+STATE --> FEATURES
+ACTION --> FEATURES
+FEATURES --> MODEL
+note bottom of FEATURES
+  No unseen enemy bank or hidden simulator state.
+  Inactive action slots have explicit presence=0.
+  Feature version must match model configuration.
+  v3 (actionScale 3.5, mass equalization) was falsified by the BC pilot at the
+  step-matched lr 0.014 (training identical, held-out CI 0.000 vs 0.097) and
+  overshot at lr 0.05: current contract is byte-identical v2 (actionScale 1);
+  the schema keeps the knob so its receipts stay discoverable.
+end note
+@enduml

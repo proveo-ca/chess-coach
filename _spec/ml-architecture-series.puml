@@ -1,0 +1,49 @@
+@startuml ml-architecture-series
+' purpose: reproduce the qualified StarChess policy and value weights.
+' covers: tooling/ml/ranker.ts
+' covers: tooling/ml/series/panel.ts
+' covers: tooling/ml/series/staged-plans.ts
+' covers: tooling/ml/series/staged-plans.test.ts
+' covers: tooling/ml/series/search-distillation.ts
+' covers: tooling/ml/series/learned-value.ts
+' covers: tooling/ml/series/freeze-browser-model.ts
+' covers: tooling/ml/series/browser-model-fixtures.ts
+' covers: packages/starchess-ml/src/ranker.ts
+' covers: packages/starchess-ml/src/policy.ts
+' covers: packages/starchess-ml/src/search.ts
+' covers: packages/starchess-ml/src/value.ts
+' covers: packages/starchess-ml/src/frozen-model.json
+' covers: packages/starchess-ml/tests/frozen-model.test.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Training and frozen model
+
+component "Seeded engine openings\nDistinct snapshot and bank identities" as PANEL <<app>>
+component "Search teacher\nScores a wider Strategic shortlist" as TEACHER <<app>>
+component "Split encoder training\nListwise cross-entropy" as POLICY <<app>>
+component "Outcome value fit\n18 engine-settled games" as VALUE <<app>>
+component "Model freeze\nPolicy, value, and model identities" as FREEZE <<app>>
+database "64 held-out plan selections" as FIXTURE <<db>>
+database "Frozen Float64 policy and value" as MODEL <<db>>
+component "Browser worker and Arena ML player" as PLAYER <<app>>
+component "Staged heuristic search\nThree-way ladder comparator" as STAGED <<app>>
+
+PANEL ARROW_MAIN TEACHER : recipient views and proposals
+TEACHER ARROW_MAIN POLICY : best-ranked candidate per sampled window
+PANEL ARROW_MAIN VALUE : mirror and color-swapped outcomes
+POLICY ARROW_MAIN FREEZE : split encoder weights
+VALUE ARROW_MAIN FREEZE : nonterminal value coefficients
+FIXTURE ARROW_MAIN FREEZE : check the plan selection digest
+FREEZE ARROW_MAIN MODEL : serialize and verify bytes
+PLAYER ARROW_MAIN MODEL : plan from fixed weights
+PANEL ARROW_OPTIONAL STAGED : common evaluation openings
+
+note bottom of VALUE
+  Fit the residual over the heuristic leaf value.
+  Keep terminal scoring fixed.
+end note
+
+note bottom of PLAYER
+  Search scores recipient-local projections.
+  The engine admits the chosen queue.
+end note
+@enduml

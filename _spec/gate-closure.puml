@@ -1,0 +1,33 @@
+@startuml gate_closure
+' purpose: Verify reference source and runtime file commitments before native comparison
+' covers: tooling/build-reference.ts
+' covers: tooling/reference-entrypoints.json
+' covers: tooling/runtime/Dockerfile
+' covers: crates/host-facts/tests/recipe.rs
+' covers: packages/runtime/src/artifacts.ts
+' covers: packages/runtime/tests/artifacts.test.ts
+' covers: packages/runtime/tests/closure.test.ts
+' covers: packages/runtime/tests/reference-bundles.test.ts
+' covers: packages/runtime/tests/fixtures/reference-sources.json
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Native reference verification
+
+component "Pinned reference commit and entrypoints" as PIN <<db>>
+component "Reference source and bundle checks" as CHECK <<app>>
+component "Six bounded reference bundles" as BUNDLE <<db>>
+component "Fixed current and reference workers" as WORKERS <<async>>
+component "Staged native proof" as PROOF <<app>>
+
+PIN ARROW_MAIN CHECK : authenticate Git objects, index and physical inputs
+CHECK ARROW_MAIN BUNDLE : build selected reference APIs and check closure
+BUNDLE ARROW_MAIN WORKERS : reference APIs alongside the current rules
+WORKERS ARROW_QUEUE PROOF : compare stages, commit and close
+
+package "Runtime file verification API" {
+  component "Independent manifest expectation" as EXPECTED <<db>>
+  component "Selected files" as SELECTED <<db>>
+  component "Manifest and file verifier" as FILES <<app>>
+  EXPECTED ARROW_MAIN FILES : exact digest, required roles and bounds
+  SELECTED ARROW_MAIN FILES : path, length and content checks
+}
+@enduml

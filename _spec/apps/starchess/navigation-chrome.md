@@ -317,10 +317,10 @@ content slots — `resources` / `turn` / `band` / `subBanner` /
 | Screen | Title | Under the stripe |
 |---|---|---|
 | `/single` | **no title** — the ResourceBar sits in the centre slot (`center`) | nothing: the turn controls live in the footer `HudDock` (below) |
-| lessons | lesson title (`bannerTitle`) **until the coach hides** (`hudResources`); then the ResourceBar **replaces the title** in the centre slot, 40px tall like the End Turn row (`.bannerResourceBar`), as on `/single`. Tall phones only: the Dynamic band never shows a title, and desktop keeps its own header | nothing: footer `HudDock`, as on `/single` |
-| tutorial replays | story label (`reviewLabel`) | nothing on tall phones: the `‹ Turn N ›` stepper is centred in the footer `HudDock` (`TutorialReviewHost`); the dynamic band keeps it in the sub-banner |
+| lessons | Tall phones show the lesson title (`bannerTitle`) until the coach hides (`hudResources`), then show the ResourceBar. Dynamic lessons place the coach bubble in the banner. | Tall phones put the turn controls in the footer `HudDock`. Dynamic lessons keep them in the banner. |
+| tutorial replays | Tall phones show the story label (`reviewLabel`). Dynamic replays place the coach bubble in the banner. | The `‹ Turn N ›` stepper sits in the footer `HudDock` on tall phones and in the sub-banner in the dynamic band. |
 | review list | "Review" | sub-banner: compact filters; matches fill the middle; Arena library in the footer |
-| review detail | result line, coloured (`titleColor`) | in-flow: stacked resource bars at full board width (`ResourceBar fill`); on tall phones the ‹ › are centred in the footer `HudDock` with the step caption (desktop keeps them beside the bars; the dynamic band keeps its side-by-side compact bars) |
+| review detail | result line, coloured (`titleColor`) | Tall phones stack the resource bars at full board width and centre the arrows and step caption in the footer `HudDock`. The dynamic band keeps its side-by-side compact bars and moves the arrows and caption to the bottom-right dock. Desktop keeps the arrows beside the bars. |
 
 - **Tall-phone footer HUD (`HudDock`, 2026-09-27)**: `BaseScreen` no longer
   renders a sub-banner. Whenever `bannerOwnsChrome()` on a tall phone
@@ -345,26 +345,26 @@ content slots — `resources` / `turn` / `band` / `subBanner` /
   that sits in the same `ScreenBackNav`). Hosts whose in-flow row is only
   Back + title drop it on mobile (review detail `.inFlowBack`, review list
   `.listChrome`).
-- Review detail: its top pane is a `Screen.SidebarInset` (x 32–358 at 390px,
-  `overflow: hidden`); the arrows-plus-bars row is 374px, so on mobile the
-  pane is `overflow: visible` or the ‹ › are clipped. The dynamic band keeps
-  the side-by-side compact bars; the portaled arrow dock is retired.
+- The Review detail route (`/review/:id`) mounts the existing `ReviewTurnNav`
+  and step caption in a viewport-fixed dock in the dynamic band. The dock
+  shares the Single Player GasRack anchor at `0.75rem` from the bottom and
+  right edges. The compact resource bars stay together above the board.
 - Board-less screens bound their middle row with `minmax(0, 1fr)` (desktop
   and mobile), otherwise a long list grows the row past the viewport and the
   footer is cropped. The review list's footer drops the board-width cap, the
   sidebar padding and (mobile) the screen's bottom `padding-block`, so the
   Arena library lines up with the list tiles.
 
-### Short landscape (dynamic band, w ≥ 480 · h < 640) — `BaseScreen` screens
+### Dynamic band (480–719px wide · height ≤ 639px)
 
-Tutorial guide bubbles skip the coach's line here (`TutorialGuideBubble
-actionOnly`, set by `TutorialScreen` on `DYNAMIC_MOBILE_MQ`): nothing shows
-unless the line carries an action, and then only the success mark and the
-button (Next lesson / Retry / go to section), which the lesson still needs.
+`TutorialGuideBubble` displays the coach line in the black banner. Its
+two-line viewport scrolls through longer narration. The lesson action stays
+inline at the trailing edge. The advance action shows `Next >`, and retry
+keeps its own label. Back and the lesson's turn controls remain available.
 
-No sub-banner fits: the stripe is the whole chrome, one row,
-`‹ Back [ResourceBar] [TurnBar compact]` (`fill` drops the right spacer so
-the centre can take the width), then the board. The split is two TurnBar
+For `/single`, the stripe reads `‹ Back [ResourceBar] [TurnBar compact]`.
+`fill` drops the right spacer so the centre can take the width. Tutorial
+replays keep the stepper in the sub-banner. The split is two TurnBar
 instances only on tall phones: `compact hideQueue` (End + timer — the only
 instance that arms the planning timer; `noQueue` drops its empty 1fr queue
 column) and `density="queueOnly"` (last chip, never ticks).

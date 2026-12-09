@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-arena/arena.puml, _spec/apps/server/starchess-arena-feed.puml, _spec/ml-stockfish-gate.puml
 /**
  * `EngineFeed` — the arena's engine-lookahead seam.
  *
@@ -16,7 +17,6 @@
  * `addScAction` legality gate stays authoritative — an engine "best move" is
  * limited before the pure engine vetoes illegality the same turn.
  *
- * // SPEC: _spec/packages/starchess-arena/arena.puml, _spec/apps/server/starchess-arena-feed.puml
  */
 
 /** One position to score, projected from a StarChess snapshot. */
@@ -41,6 +41,8 @@ export type EngineSuggestion = {
 export type EngineFeedOptions = {
   /** Wall-clock budget per query; the feed may split it across candidates. */
   movetimeMs: number;
+  /** Absolute deadline on the process-monotonic performance clock. */
+  deadlineMs?: number;
 };
 
 /**

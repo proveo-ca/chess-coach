@@ -1,10 +1,6 @@
 /**
  * `?opponent=` → which Adjutant script actually plays.
  *
- * The New Game modal offers two scripts, so the wiring has to be checked end to
- * end: an unknown or missing value must fall back to the naive script rather
- * than throwing, and the two scripts must be distinguishable at the call site
- * (they were not — the header was a hardcoded "Adjutant (Script)" string).
  */
 import { describe, expect, it } from "vitest";
 
@@ -16,10 +12,11 @@ import { adjutantKindLabel } from "~/utils/matchTitle";
 const OPENING = "SCFEN|4k3/2pppp2/8/8/8/8/2PPPP2/4K3|0|33|P|G:11:11|B:3:3|Q:w:;b:";
 
 describe("opponent query parsing", () => {
-  it("accepts exactly the two shipped scripts", () => {
-    expect(ADJUTANT_KINDS).toEqual(["naive", "strategic"]);
+  it("accepts exactly the three shipped scripts", () => {
+    expect(ADJUTANT_KINDS).toEqual(["naive", "strategic", "ml"]);
     expect(isAdjutantKind("naive")).toBe(true);
     expect(isAdjutantKind("strategic")).toBe(true);
+    expect(isAdjutantKind("ml")).toBe(true);
   });
 
   it("rejects anything else, so a bad URL falls back rather than throwing", () => {
@@ -28,8 +25,8 @@ describe("opponent query parsing", () => {
     }
   });
 
-  it("labels the two scripts differently", () => {
-    expect(adjutantKindLabel("naive")).not.toBe(adjutantKindLabel("strategic"));
+  it("labels each script differently", () => {
+    expect(new Set(ADJUTANT_KINDS.map(adjutantKindLabel)).size).toBe(3);
   });
 });
 

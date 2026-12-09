@@ -17,7 +17,6 @@ import type { Square } from "chess.js";
 
 import { placementToMap } from "../../board/placement";
 import { getSideVision } from "../../board/vision";
-import { deployedMaterialFromPlacement } from "../../rules/economy";
 import { UNIT_COST } from "../../rules/constants";
 import type { PieceColor, ScFenSnapshot } from "../../model/types";
 import { emptyCCIntel, getCCBestGuess, type CCIntel } from "../context/ccIntel";
@@ -28,7 +27,11 @@ import {
   foldAttackerMemory,
   type AttackerMemory,
 } from "./attackers";
-import { witnessFromEndTurn, type ResolveWitness } from "./witness";
+import {
+  witnessedEnemyKillValue,
+  witnessFromEndTurn,
+  type ResolveWitness,
+} from "./witness";
 
 export { witnessFromEndTurn };
 export type { ResolveWitness };
@@ -132,20 +135,15 @@ export const updateRunnersForSnap = (
 
 /* ── Known-vs-seen material account ──────────────────────────────────────── */
 
-/** Per-side account plus the opponent's deployed value seen last ply. */
+/** Per-side account of the opponent's deployed material. */
 export type KvsState = {
   perSide: { w: KnownVsSeen; b: KnownVsSeen };
-  lastDeployed: { w: number; b: number };
 };
 
-export const seedKvsForOpening = (opening: ScFenSnapshot): KvsState => ({
+export const seedKvsForOpening = (_opening: ScFenSnapshot): KvsState => ({
   perSide: {
     w: combineKnownVsSeen(knownForTurn(0), 0, 0),
     b: combineKnownVsSeen(knownForTurn(0), 0, 0),
-  },
-  lastDeployed: {
-    w: deployedMaterialFromPlacement(opening.placement, "b"),
-    b: deployedMaterialFromPlacement(opening.placement, "w"),
   },
 });
 
@@ -163,27 +161,25 @@ const visibleEnemyValue = (snap: ScFenSnapshot, side: PieceColor): number => {
 
 /**
  * Fold one settled snapshot into the account, per side. Call exactly once per
- * recorded ply.
- *
- * `captured` is an estimator, not an exact count: it reads the opponent's
- * deployed-material deficit between plies, so an enemy spawn in the same ply
- * can mask a real capture. It never exceeds deployed loss, and may undercount.
+ * recorded ply, with the same settle witness the runner and attacker folds
+ * consume.
  */
-export const updateKvsForSnap = (state: KvsState, snap: ScFenSnapshot): KvsState => {
+export const updateKvsForSnap = (
+  state: KvsState,
+  snap: ScFenSnapshot,
+  witness?: ResolveWitness | null,
+): KvsState => {
   const perSide = { ...state.perSide };
-  const lastDeployed = { ...state.lastDeployed };
 
   for (const side of SIDES) {
-    const now = deployedMaterialFromPlacement(snap.placement, other(side));
     const shown = visibleEnemyValue(snap, side);
     const prev = perSide[side];
 
     const scouted = Math.max(prev.scouted, shown);
-    const captured = prev.captured + Math.max(0, lastDeployed[side] - now);
-    lastDeployed[side] = now;
+    const captured = prev.captured + (witness ? witnessedEnemyKillValue(witness, side) : 0);
 
     perSide[side] = combineKnownVsSeen(knownForTurn(snap.turn), scouted, captured);
   }
 
-  return { perSide, lastDeployed };
+  return { perSide };
 };

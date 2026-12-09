@@ -8,11 +8,11 @@
     "build:starchess": "pnpm --filter @chess-coach/starchess build",
     "test:starchess": "pnpm --filter @chess-coach/starchess test",
     "ci": "pnpm run ci:typecheck && pnpm run ci:lint && pnpm run ci:test",
-    "ci:typecheck": "pnpm --filter @chess-coach/starchess typecheck && pnpm --filter chess-coach-ui typecheck && pnpm --filter @chess-coach/starchess-core typecheck && pnpm --filter @chess-coach/starchess-arena typecheck && pnpm --filter @chess-coach/server typecheck && pnpm --filter @chess-coach/ui-web typecheck",
+    "ci:typecheck": "pnpm --filter @chess-coach/starchess typecheck && pnpm --filter chess-coach-ui typecheck && pnpm --filter @chess-coach/starchess-core typecheck && pnpm --filter @chess-coach/starchess-ml typecheck && pnpm --filter @chess-coach/starchess-arena typecheck && pnpm --filter @chess-coach/server typecheck && pnpm --filter @chess-coach/ui-web typecheck",
     "ci:lint": "pnpm --filter @chess-coach/starchess lint && pnpm --filter chess-coach-ui lint && pnpm --filter @chess-coach/ui-web lint",
     "ci:test": "pnpm run test:packages && pnpm run test:coverage && pnpm run test:model",
     "test:model": "pnpm --filter @chess-coach/starchess check:model",
-    "test:packages": "pnpm --filter @chess-coach/starchess-core test && pnpm --filter @chess-coach/starchess-arena test && pnpm --filter @chess-coach/ui-web test",
+    "test:packages": "pnpm --filter @chess-coach/starchess-core test && pnpm --filter @chess-coach/starchess-ml test && pnpm --filter @chess-coach/starchess-arena test && pnpm --filter @chess-coach/ui-web test",
     "test:coverage": "pnpm run test:coverage:starchess && pnpm run test:coverage:ui",
     "test:coverage:starchess": "pnpm --filter @chess-coach/starchess test:coverage",
     "test:coverage:starchess:full": "pnpm --filter @chess-coach/starchess test:coverage:full",
@@ -24,10 +24,20 @@
     "deploy:starchess:dry-run": "pnpm --filter @chess-coach/starchess deploy:dry-run",
     "storybook:primitives": "pnpm --filter @chess-coach/ui-web storybook",
     "build:storybook:primitives": "pnpm --filter @chess-coach/ui-web build-storybook",
-    "e2e": "nx run-many -t e2e --projects=ui,starchess --parallel=2"
+    "e2e": "nx run-many -t e2e --projects=ui,starchess --parallel=2",
+    "ml:test": "CHESS_COACH_REFERENCE_ROOT=\"${CHESS_COACH_REFERENCE_ROOT:-$PWD/.cache/ml/reference-b4b24148}\" bun --no-env-file --no-install test packages/starchess-core/tests/native packages/contracts/tests packages/policy/tests packages/runtime/tests tooling/tests",
+    "ml:typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
+    "ml:freeze": "bun --no-env-file --no-install tooling/ml/series/freeze-browser-model.ts",
+    "ladder:gate": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts gate",
+    "ladder:coverage": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts coverage",
+    "ladder:three-way": "bun --no-env-file --no-install tooling/ml/series/three-way-ladder.ts",
+    "ladder:stockfish-gate": "bun --no-env-file --no-install tooling/ml/series/stockfish-gate.ts"
   },
   "devDependencies": {
-    "nx": "^21.6.11"
+    "@types/bun": "1.4.0",
+    "@types/node": "26.6.6",
+    "nx": "^21.6.11",
+    "typescript": "5.9.3"
   },
   "engines": {
     "node": ">=22"

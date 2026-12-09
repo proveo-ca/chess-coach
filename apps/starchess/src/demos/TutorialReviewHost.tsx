@@ -7,6 +7,7 @@ import type { StarChessColor } from "@chess-coach/starchess-core";
 import type { Square } from "chess.js";
 import {
   Show,
+  children,
   createEffect,
   createMemo,
   createSignal,
@@ -327,6 +328,7 @@ const TutorialReviewInner: Component<TutorialReviewHostProps> = (props) => {
 
   const mobileViewport = useMediaQuery(MOBILE_MQ);
   const dynamicMobile = useMediaQuery(DYNAMIC_MOBILE_MQ);
+  const bannerGuide = children(() => dynamicMobile() ? props.guideBubble : undefined);
   /**
    * Tall phones step the replay from the footer tray (centred, as the lesson
    * HUD); the dynamic band keeps the sub-banner. Mounted, not CSS-gated: a
@@ -347,7 +349,12 @@ const TutorialReviewInner: Component<TutorialReviewHostProps> = (props) => {
 
   return (
     <Screen>
-      <MobileBanner onBack={() => props.onHome?.()} title={props.reviewLabel} />
+      <MobileBanner
+        onBack={() => props.onHome?.()}
+        title={props.reviewLabel}
+        fill={bannerGuide.toArray().length > 0}
+        center={bannerGuide()}
+      />
       <Show when={!footerNav()}>
         <MobileSubBanner>{mobileTurnNav()}</MobileSubBanner>
       </Show>
@@ -378,7 +385,7 @@ const TutorialReviewInner: Component<TutorialReviewHostProps> = (props) => {
               <CoachAvatar identity="kerrigan" emotion={props.coachEmotion ?? "idle"} />
             </div>
           </div>
-          {props.guideBubble}
+          <Show when={!dynamicMobile()}>{props.guideBubble}</Show>
         </div>
       </Screen.Header>
       <MatchBoardHost>

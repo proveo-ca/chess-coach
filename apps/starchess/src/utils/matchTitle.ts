@@ -15,8 +15,13 @@ const resultWord = (r: StarChessMatchResult): string =>
   r.charAt(0).toUpperCase() + r.slice(1);
 
 /** Opponent script as the New Game modal names it. */
-export const adjutantKindLabel = (kind: AdjutantKind): string =>
-  kind === "strategic" ? "Adjutant (Strategic)" : "Adjutant (Script)";
+const ADJUTANT_LABELS: Record<AdjutantKind, string> = {
+  naive: "Adjutant (Script)",
+  strategic: "Adjutant (Strategic)",
+  ml: "Adjutant (ML)",
+};
+
+export const adjutantKindLabel = (kind: AdjutantKind): string => ADJUTANT_LABELS[kind];
 
 /** Live `/single` header — reflects the opponent chosen in New Game setup. */
 export const liveAdjutantMatchTitle = (kind: AdjutantKind): string =>

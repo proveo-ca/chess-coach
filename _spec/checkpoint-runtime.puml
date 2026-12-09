@@ -1,0 +1,52 @@
+@startuml checkpoint_runtime
+' purpose: Bind native checkpoint publication to the owned attempt and its SQLite transaction
+' covers: packages/runtime/src/training-campaign.ts
+' covers: packages/runtime/src/training-coordinator.ts
+' covers: packages/runtime/src/training-store.ts
+' covers: packages/runtime/src/private-state.ts
+' covers: packages/runtime/src/model-inputs.ts
+' covers: packages/runtime/src/curriculum.ts
+' covers: packages/runtime/src/rng.ts
+' covers: packages/runtime/src/storage-bounds.ts
+' covers: packages/runtime/src/match-session.ts
+' covers: packages/runtime/src/learner-pair.ts
+' covers: packages/runtime/src/corpus.ts
+' covers: packages/runtime/src/strategic.ts
+' covers: packages/contracts/src/training-state.ts
+' covers: packages/contracts/src/training-artifact.ts
+' covers: packages/runtime/tests/training-campaign.test.ts
+' covers: packages/runtime/tests/training-coordinator.test.ts
+' covers: packages/runtime/tests/training-store.test.ts
+' covers: packages/runtime/tests/training-artifact.test.ts
+' covers: packages/runtime/tests/private-state.test.ts
+' covers: packages/runtime/tests/storage-bounds.test.ts
+' covers: packages/runtime/tests/repository-scratch.ts
+' covers: packages/runtime/tests/training-fixture.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Native checkpoint transactions
+
+participant "TrainingCampaign" as CAMPAIGN <<app>>
+participant "TrainingCoordinator" as COORD <<app>>
+participant "MatchSession and learner pair" as MATCH <<async>>
+database "Private state files" as FILES <<db>>
+database "TrainingStore\nBun SQLite" as STORE <<db>>
+
+loop Serial masters 101–105, up to 1000 attempts each
+  CAMPAIGN ARROW_MAIN COORD : run owned attempt under its deadlines
+  COORD ARROW_MAIN STORE : commit STARTED with one frozen descriptor
+  COORD ARROW_MAIN FILES : persist descriptor and selection state
+  COORD ARROW_QUEUE MATCH : open owned dependencies using frozen model
+  MATCH --> COORD : compared close and completion or failure
+  alt verified completion
+    COORD ARROW_MAIN FILES : append journal and publish bounded history\nwrite model proposal when eligible
+    COORD ARROW_MAIN STORE : atomically commit completion, state,\nmodel and any due checkpoint
+    STORE --> COORD : committed state
+    COORD --> CAMPAIGN : checked progress for this master
+  else match, storage or integrity failure
+    COORD ARROW_ERROR MATCH : end owned work
+    COORD ARROW_ERROR STORE : latch abort for the campaign
+  end
+end
+CAMPAIGN ARROW_MAIN COORD : finalize after all masters pass
+COORD ARROW_MAIN FILES : publish five artifacts\nand select master 101
+@enduml

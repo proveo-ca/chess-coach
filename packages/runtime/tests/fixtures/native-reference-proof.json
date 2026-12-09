@@ -1,0 +1,10 @@
+{
+  "reference": "observation.v2 working tree (regenerated after the belief channel landed)",
+  "scope": "BOUNDED_IN_PROCESS_STATIC_RULE_FIXTURE_ONLY",
+  "coldF9Proof": false,
+  "stages": [
+    { "stage": "initial", "bytes": 8927, "sha256": "6dcc3c4b92f2665a0a4fe5f4a4fe62b113e0a351c238060dc999f716e83743bc" },
+    { "stage": "opened", "bytes": 9266, "sha256": "a3866bb3c70c7578704f0bafd8e29c050ff82097365150b4e3d7dcf610e014e5" },
+    { "stage": "settled", "bytes": 9819, "sha256": "5eea4c7fd786eab1be0adccd910a621a0a96d5149ac592201293227eaea36d86" }
+  ]
+}

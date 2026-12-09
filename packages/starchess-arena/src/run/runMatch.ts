@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-arena/arena.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 /**
  * `runMatch` — the deterministic arena turn driver.
  *
@@ -24,8 +25,6 @@
  * both-null players are rejected; an `endScTurn` throw aborts and records
  * `meta.status: "aborted"`. Scripts return plain snapshots — the runner
  * `await`s for async engine lookahead.
- *
- * // SPEC: _spec/packages/starchess-arena/arena.puml
  */
 
 import {
@@ -46,11 +45,13 @@ import {
   type KvsState,
   normalizeSnapGas,
   parseScFen,
+  refillTurnGas,
   scOutcome,
   type EndScTurnResult,
   type ScFenSnapshot,
   type ScOutcome,
 } from "@chess-coach/starchess-core";
+import { createObservationHistory, type MlObservationHistory } from "@chess-coach/starchess-ml/observation-history";
 
 import type { EngineFeed } from "../feed/types";
 import type { Players, ScriptPlayer, SideContext } from "../players/types";
@@ -137,6 +138,13 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
   let ccIntel = seedCcIntelForOpening();
   let runnerMemory = seedRunnerMemory();
   let attackerMemory = seedAttackerMemory();
+  const observers = {
+    w: players.w?.recipientObservation ? createObservationHistory() : null,
+    b: players.b?.recipientObservation ? createObservationHistory() : null,
+  };
+  const mlHistory = observers.w || observers.b
+    ? { opening: { ...snap0, stored: bank }, turns: [] as MlObservationHistory["turns"][number][] }
+    : null;
 
   const scfens: string[] = [formatScFen(normalizeSnapGas(snap))];
   const resolves: EndScTurnResult[] = [];
@@ -152,12 +160,13 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
       if (opened.asResolve) {
         const postChip = opened.next;
         resolves.push(opened.asResolve);
+        mlHistory?.turns.push({ actions: [], next: { ...postChip, stored: bank } });
         scfens.push(formatScFen(normalizeSnapGas(postChip)));
         bankTrail.push({ ...bank });
-        kvs = updateKvsForSnap(kvs, postChip);
-        ccIntel = updateCcIntelForSnap(ccIntel, postChip);
         // The chip's own account of itself: a turn-open shot names its shooter.
         const chipWitness = witnessFromEndTurn(opened.asResolve);
+        kvs = updateKvsForSnap(kvs, postChip, chipWitness);
+        ccIntel = updateCcIntelForSnap(ccIntel, postChip);
         runnerMemory = updateRunnersForSnap(runnerMemory, postChip, chipWitness);
         attackerMemory = updateAttackersForSnap(attackerMemory, postChip, chipWitness);
         snap = postChip;
@@ -173,6 +182,10 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
         snap = opened.next;
       }
 
+      const planningParent = mlHistory && {
+        snapshot: refillTurnGas({ ...snap, stored: bank, queue: { actions: [] } }),
+        bank,
+      };
       // 2. Plans, exactly w-then-b (never reorder — determinism invariant).
       for (const color of ["w", "b"] as const) {
         const script: ScriptPlayer | null = players[color];
@@ -192,6 +205,10 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
           movetimeMs: feed && movetimeMs > 0 ? movetimeMs : 0,
           rng: rngs[color],
         };
+        if (script.recipientObservation && mlHistory && planningParent) {
+          ctx.planningParent = planningParent;
+          Object.assign(ctx, observers[color]?.observe(planningParent.snapshot, color, planningParent.bank, mlHistory));
+        }
         const plan = await script.play(snap, ctx);
         snap = plan.snapshot;
         if (plan.spendMinerals) bank = debitSpend(bank, color, plan.spendMinerals);
@@ -202,14 +219,15 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
 
       // 4. Grant stored income for the advanced turn.
       bank = grantStoredIncome(bank, esr.next.turn);
+      mlHistory?.turns.push({ actions: esr.queue, next: { ...esr.next, stored: bank } });
 
       // 5. Record the settled ply (`resolve.next`, never the pre-resolve snap).
       resolves.push(esr);
       scfens.push(formatScFen(normalizeSnapGas(esr.next)));
       bankTrail.push({ ...bank });
-      kvs = updateKvsForSnap(kvs, esr.next);
-      ccIntel = updateCcIntelForSnap(ccIntel, esr.next);
       const witness = witnessFromEndTurn(esr);
+      kvs = updateKvsForSnap(kvs, esr.next, witness);
+      ccIntel = updateCcIntelForSnap(ccIntel, esr.next);
       runnerMemory = updateRunnersForSnap(runnerMemory, esr.next, witness);
       attackerMemory = updateAttackersForSnap(attackerMemory, esr.next, witness);
       snap = esr.next;

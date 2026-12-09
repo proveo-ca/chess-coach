@@ -1,0 +1,64 @@
+@startuml ml-three-way-ladder
+' purpose: measure shipped Strategic and two benchmark contenders on the same paired opening panel.
+' covers: packages/runtime/src/ladder/runner.ts
+' covers: packages/runtime/src/ladder/index.ts
+' covers: packages/runtime/tests/ladder-runner.test.ts
+' covers: tooling/ml/series/panel.ts
+' covers: tooling/ml/series/three-way-ladder.ts
+' covers: tooling/ml/series/three-way-ladder.test.ts
+' covers: tooling/ml/series/three-way-replay.ts
+' covers: tooling/ml/series/three-way-replay.test.ts
+' covers: package.json
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+
+title StarChess · Three-way strength ladder
+
+component "panel.ts\n40 distinct held-out openings" as PANEL <<app>>
+database "Predeclaration\nOpening hashes, schedule, model and source digests" as MANIFEST <<db>>
+component "Shipped Strategic Adjutant" as STRATEGIC <<app>>
+component "Staged generation with heuristic search" as STAGED <<app>>
+component "Search-trained proposer\nConfirmed 18-game outcome evaluator" as ML <<app>>
+component "three-way-ladder.ts\nThree pairings · both colors per opening" as LADDER <<app>>
+component "Ladder runner\nCommon-parent settlement and planning latency" as RUN <<app>>
+component "three-way-replay.ts\nValidate and pack rated games" as REPLAY <<app>>
+database "Local strength report\nPairwise Elo, intervals, aborts and p95 latency" as RATING <<db>>
+database "StarChess Review exports\nPacked games grouped by pairing" as REVIEW <<db>>
+
+PANEL ARROW_MAIN MANIFEST : seed, snapshot and bank identity
+LADDER ARROW_MAIN MANIFEST : freeze settings before rated games
+MANIFEST ARROW_MAIN RUN : same openings for each pairing
+STRATEGIC ARROW_MAIN RUN : snapshot plan
+STAGED ARROW_MAIN RUN : staged shortlist and heuristic value
+ML ARROW_MAIN RUN : frozen proposer and learned value
+RUN ARROW_MAIN LADDER : rated result and driver timings
+LADDER ARROW_MAIN RATING : paired superiority comparisons
+RUN ARROW_MAIN REPLAY : detached start, opened and settled events
+REPLAY ARROW_MAIN REVIEW : terminal outcome and history digest verified
+
+note bottom of PANEL
+  Opening identity derives from the snapshot
+  and resource bank. Exclude prior training
+  and evaluation positions before scheduling
+  each pairing on the same frozen panel.
+end note
+
+note bottom of REPLAY
+  Opening events can change a position before
+  settlement, including a terminal outcome.
+  Include each changed opening and settlement
+  in the replay beside the initial snapshot.
+end note
+
+note bottom of RUN
+  Planning latency measures driver execution.
+  The synchronous replay observer receives
+  detached steps outside the planning timer.
+end note
+
+note bottom of RATING
+  Superiority requires all 40 pairs to finish
+  without aborts. The Bonferroni-adjusted
+  interval must clear zero Elo for a pairing
+  to establish a strength gain.
+end note
+@enduml

@@ -1,0 +1,28 @@
+@startuml gpu_readiness
+' purpose: Select the native F64 backend and define numerical verification layers
+' covers: crates/policy-io/src/device.rs
+' covers: crates/policy-io/src/bin/policy-initialize.rs
+' covers: crates/policy-io/tests/gpu.rs
+' covers: crates/learning/tests/finite_difference.rs
+' covers: tooling/runtime/Dockerfile
+' covers: tooling/runtime/Dockerfile.gpu
+' covers: tooling/runtime/gpu-build-inputs.json
+' covers: packages/runtime/tests/gpu-recipe.test.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Native F64 backends
+
+component "Master initialization\nCPU Flex F64" as INITIALIZE <<app>>
+component "Native Burn model record" as RECORD <<db>>
+component "Default CPU build\nFlex F64" as CPU <<app>>
+component "Opt-in CUDA build\nCUDA F64" as CUDA <<app>>
+component "CPU regression\nmodel, score, learning and reload" as CPU_TESTS <<app>>
+component "Prepared LLVM and CUDA inputs" as INPUTS <<host>>
+component "Selected target tests\nscore, SGD, gradient probes, agreement and reload" as GPU_TESTS <<host>>
+
+INITIALIZE ARROW_MAIN RECORD : seed and save
+RECORD ARROW_MAIN CPU : load model
+RECORD ARROW_OPTIONAL CUDA : load same model
+INPUTS ARROW_MAIN CUDA : gpu-prepared-llvm
+CPU ARROW_MAIN CPU_TESTS : default-feature checks
+CUDA ARROW_OPTIONAL GPU_TESTS : retained host-only CUDA selectors
+@enduml

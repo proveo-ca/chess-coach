@@ -1,3 +1,4 @@
+// SPEC: _spec/ml-stockfish-gate.puml
 /**
  * Engine-feed rescue for the strategic player — Phase 2 node-side parity.
  *
@@ -12,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { parseScFen } from "@chess-coach/starchess-core";
+import { parseScFen, placementToMap, type FenProjection } from "@chess-coach/starchess-core";
 import type { EngineFeed, EngineSuggestion } from "../feed/types";
 import { foldSuggestion, MATE_PENALTY, strategicScript } from "../players/strategic";
 
@@ -89,6 +90,63 @@ describe("strategicScript engine rescue", () => {
     expect(budgets).toEqual([250]);
   });
 
+  it.each(["w", "b"] as const)("projects distinct resolved plans for %s with its opponent to move", async (color) => {
+    const fens: string[] = [];
+    const projections: FenProjection[] = [];
+    const player = strategicScript({
+      feed: {
+        name: "spy",
+        evaluate: async (candidates) => {
+          fens.push(...candidates.map(({ fen }) => fen));
+          return [];
+        },
+      },
+      onProjection: (projection) => projections.push(projection),
+    });
+    const result = await player.play(SNAP, {
+      color,
+      storedFor: 3,
+      bank: { w: 3, b: 3 },
+      kvs: { known: 0, seen: 0, derivable: 0, hidden: 0 },
+      movetimeMs: 250,
+    });
+    expect(fens).toEqual(projections.flatMap((projection) => projection.ok ? [projection.fen] : []));
+    expect(new Set(fens.map((fen) => fen.split(" ")[0])).size).toBeGreaterThan(1);
+    expect(fens.every((fen) => fen.split(" ")[1] === (color === "w" ? "b" : "w"))).toBe(true);
+    expect(result.snapshot.placement).toBe(SNAP.placement);
+    expect(result.snapshot.queue?.actions.length).toBeGreaterThan(0);
+  });
+
+  it("projects the acting side's plan independently of the opponent's queue", async () => {
+    const withWhitePlan = parseScFen(
+      "SCFEN|4k3/2pppp2/8/8/8/8/2PPPP2/4K3|0|33|P|G:11:11|B:3:3|Q:w:C=c2c4;b:",
+    );
+    const fens: string[] = [];
+    const player = strategicScript({
+      feed: {
+        name: "spy",
+        evaluate: async (candidates) => {
+          fens.push(...candidates.map(({ fen }) => fen));
+          return [];
+        },
+      },
+    });
+    const result = await player.play(withWhitePlan, {
+      color: "b",
+      storedFor: 3,
+      bank: { w: 3, b: 3 },
+      kvs: { known: 0, seen: 0, derivable: 0, hidden: 0 },
+      movetimeMs: 250,
+    });
+    expect(fens.length).toBeGreaterThan(0);
+    for (const fen of fens) {
+      const board = placementToMap(fen.split(" ")[0]!);
+      expect(board.get("c2")).toEqual({ color: "w", type: "p" });
+      expect(board.has("c4")).toBe(false);
+    }
+    expect(result.snapshot.queue?.actions.some((action) => action.color === "w")).toBe(true);
+  });
+
   it("a feed that penalizes the deterministic pick changes the chosen move", async () => {
     // The deterministic pick (slot 0) gets crushed by MATE_PENALTY; the player
     // must then commit a different candidate instead of that one.
@@ -154,5 +212,30 @@ describe("strategicScript engine rescue", () => {
       movetimeMs: 250,
     });
     expect(rescuedRes.snapshot).toEqual(plainRes.snapshot);
+  });
+
+  it("reports an unexpected projection failure separately from refused positions", async () => {
+    const failure = new Error("projection observer failure");
+    const failures: unknown[] = [];
+    const player = strategicScript({
+      feed: noopFeed([]),
+      onProjection() {
+        throw failure;
+      },
+      onFeedFailure(cause) {
+        failures.push(cause);
+      },
+    });
+    const context = {
+      color: "b" as const,
+      storedFor: 1,
+      bank: { w: 1, b: 1 },
+      kvs: { known: 0, seen: 0, derivable: 0, hidden: 0 },
+      movetimeMs: 250,
+    };
+    const result = await player.play(SNAP, context);
+    const plain = await strategicScript().play(SNAP, context);
+    expect(result.snapshot).toEqual(plain.snapshot);
+    expect(failures).toEqual([failure]);
   });
 });

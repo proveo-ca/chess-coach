@@ -1,7 +1,7 @@
-// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/tutorial/hints-and-coach.md, _spec/apps/starchess/architecture/reactivity/app-screens.md
+// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/tutorial/hints-and-coach.md, _spec/apps/starchess/architecture/reactivity/app-screens.md
 /**
  * StarChess tutorial — CoachScreen-shaped shell (Header avatar · board · footer).
- * Floating dismissible ChatBubble overlays ranks 7–8.
+ * Dismissible coach narration.
  * Deep links: `/tutorial/:section/:story` (ids from TUTORIAL_SCRIPT).
  */
 import { useNavigate, useParams } from "@solidjs/router";
@@ -593,31 +593,33 @@ export const TutorialScreen: Component = () => {
       ? LESSON_ADVANCE_MS
       : undefined,
   );
-  const bubbleLineKey = createMemo(() =>
-    coachLeaving() ? "coach-farewell" : `${lineKey()}|${outcome()}`,
-  );
+  const bubbleLineKey = createMemo(() => {
+    const key = coachLeaving() ? "coach-farewell" : `${lineKey()}|${outcome()}`;
+    return `${lessonKey()}|${key}`;
+  });
 
-  /** Short landscape: no coach text over the board — see `actionOnly`. */
+  const [dismissedBubbleKey, setDismissedBubbleKey] = createSignal<string>();
   const dynamicMobile = useMediaQuery(DYNAMIC_MOBILE_MQ);
 
   const guideBubble = () => (
-    <Show when={!coachHidden()}>
-    <TutorialGuideBubble
-      actionOnly={dynamicMobile()}
-      variant={bubbleVariant()}
-      autoAdvanceMs={bubbleAutoAdvanceMs()}
-      message={bubbleMessage()}
-      lineKey={bubbleLineKey()}
-      action={bubbleAction()}
-      onAction={(action) => {
-        if (action.kind === "retryLesson") retryLesson();
-        if (action.kind === "nextLesson") {
-          clearTimers();
-          goNextLesson();
-        }
-        if (action.kind === "goSection") selectSection(action.section);
-      }}
-    />
+    <Show when={!coachHidden() && dismissedBubbleKey() !== bubbleLineKey()}>
+      <TutorialGuideBubble
+        inBanner={dynamicMobile()}
+        variant={bubbleVariant()}
+        autoAdvanceMs={bubbleAutoAdvanceMs()}
+        message={bubbleMessage()}
+        lineKey={bubbleLineKey()}
+        onDismiss={() => setDismissedBubbleKey(bubbleLineKey())}
+        action={bubbleAction()}
+        onAction={(action) => {
+          if (action.kind === "retryLesson") retryLesson();
+          if (action.kind === "nextLesson") {
+            clearTimers();
+            goNextLesson();
+          }
+          if (action.kind === "goSection") selectSection(action.section);
+        }}
+      />
     </Show>
   );
 

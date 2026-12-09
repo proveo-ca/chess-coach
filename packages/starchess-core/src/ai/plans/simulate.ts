@@ -8,12 +8,7 @@
 
 import type { Square } from "chess.js";
 
-import {
-  findCC,
-  isSquareAttackedBy,
-  mapToPlacement,
-  type ScPiece,
-} from "../../board/placement";
+import { findCC, isSquareAttackedBy, type ScPiece } from "../../board/placement";
 import { rewriteClassicalAfterB } from "../../resolve/submit-turn";
 import { charonStrikeTarget } from "../../rules/specials/mechaCharon";
 import type { PieceColor, ScAction, ScActionInput } from "../../model/types";
@@ -27,45 +22,41 @@ const simulateAction = (
   action: ScActionInput,
   sieged: ReadonlySet<Square>,
   us: PieceColor,
-): Map<Square, ScPiece> => {
-  const next = new Map(map);
+): void => {
   const { from, to } = action;
-  if (!to) return next;
+  if (!to) return;
 
   if (action.kind === "deploy") {
     const unit = "unit" in action ? action.unit : undefined;
-    if (unit) next.set(to, { type: unit, color: us });
-    return next;
+    if (unit) map.set(to, { type: unit, color: us });
+    return;
   }
   if (action.kind === "charonMissiles") {
     // Charon removes the aimed ship when it is the first ship on its ray —
     // which may be the checker. Fire-and-forget like the resolver.
-    if (!charonStrikeTarget(next, action.from, to, action.color)) return next;
-    next.delete(to);
-    return next;
+    if (charonStrikeTarget(map, action.from, to, action.color)) map.delete(to);
+    return;
   }
   if (
     action.kind === "classical" ||
     action.kind === "stimStep" ||
     action.kind === "tacticalJump"
   ) {
-    const piece = next.get(from);
+    const piece = map.get(from);
     // A classical move onto a command center (CC) square is dropped: the mover stays put.
-    if (!piece || (action.kind === "classical" && next.get(to)?.type === "k")) {
-      return next;
+    if (!piece || (action.kind === "classical" && map.get(to)?.type === "k")) {
+      return;
     }
     // A sieged tank fires without relocating (the resolver refuses to move it),
     // so the victim dies but the tank keeps blocking its own square.
     if (piece.type === "r" && sieged.has(from)) {
-      next.delete(to);
-      return next;
+      map.delete(to);
+      return;
     }
     const promotion = "promotion" in action ? action.promotion : undefined;
-    next.delete(from);
-    next.set(to, { type: promotion ?? piece.type, color: piece.color });
-    return next;
+    map.delete(from);
+    map.set(to, { type: promotion ?? piece.type, color: piece.color });
   }
-  return next;
 };
 
 /**
@@ -83,14 +74,15 @@ export const simulatePlan = (
   sieged: ReadonlySet<Square>,
   us: PieceColor,
 ): Map<Square, ScPiece> => {
-  let next = map;
+  if (!actions.length) return map;
+  const next = new Map(map);
   // `seq` is unused by the rewrite; index order is already resolve order here.
   const folded = rewriteClassicalAfterB(
     actions.map((a, seq) => ({ ...a, seq }) as ScAction),
-    mapToPlacement(map),
+    map,
   );
   for (const action of folded) {
-    next = simulateAction(next, action, sieged, us);
+    simulateAction(next, action, sieged, us);
   }
   return next;
 };

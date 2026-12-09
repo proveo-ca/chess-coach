@@ -1,0 +1,20 @@
+{
+  "name": "@chess-coach/starchess-ml",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./observation-history": "./src/observation-history.ts"
+  },
+  "scripts": {
+    "test": "bun --no-env-file --no-install test ./tests",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@chess-coach/contracts": "workspace:*",
+    "@chess-coach/policy": "workspace:*",
+    "@chess-coach/starchess-core": "workspace:*",
+    "fflate": "^0.8.3"
+  }
+}

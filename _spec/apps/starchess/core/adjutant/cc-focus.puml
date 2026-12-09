@@ -24,7 +24,7 @@ package "what the context offers" {
   component "ctx.enemyCC\nfindKing(map, enemy)\n**never fog-filtered** — the true square" as EK <<db>>
   component "ctx.vision.enemyCCVisible\nthe only fog tell" as VIS <<db>>
   component "ctx.intel : CCFocusIntel\ngatherKingIntel — **this turn's**\ncue centroid + strength" as INTEL <<db>>
-  component "ctx.ccIntel : CCIntel\ngetCCBestGuess — **cross-ply**\nposterior + excluded set" as CCI <<db>>
+  component "ctx.ccIntel : CCIntel\ngetCCBestGuess — **cross-ply**\nposterior + excluded squares (sorted array)" as CCI <<db>>
 }
 
 package "naive — omniscient" {
@@ -163,9 +163,9 @@ note as N_OPEN
 
   <color:#CB2000>**Open defect 4 — the posterior folds on thinner vision than
   the planner.**</color> ""ai/context/vision.ts:27"" and the runner fold
-  (""ai/strategic/runners.ts:345"") both ask ""getSideVision"" with
-  ""{ mines, tankModeFor: sieged ? "siege" : "tank" }"". ""tracking.ts:50""
-  (""updateCcIntelForSnap"") and ""tracking.ts:111"" (""visibleEnemyValue"") ask for
+  (""ai/strategic/runners.ts:368"") both ask ""getSideVision"" with
+  ""{ mines, tankModeFor: sieged ? "siege" : "tank" }"". ""tracking.ts:59""
+  (""updateCcIntelForSnap"") and ""tracking.ts:151"" (""visibleEnemyValue"") ask for
   neither, so a sieged tank's 9×9 cone and our own mine tiles are dark to the
   CC posterior and to the ""kvs"" scouted figure while being lit for everything
   else. The posterior therefore fails to exclude squares the planner can see
