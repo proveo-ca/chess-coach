@@ -41,7 +41,12 @@
       "covers": [
         "tooling/ml/series/tutorial-ladder.ts",
         "tooling/ml/series/tutorial-ladder.test.ts",
-        "tooling/ml/series/tutorial-curriculum.test.ts"
+        "tooling/ml/series/tutorial-curriculum.test.ts",
+        "packages/starchess-ml/src/promotion-defense.ts",
+        "packages/starchess-ml/tests/promotion-defense.test.ts",
+        "packages/starchess-ml/src/tactics.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "packages/starchess-arena/src/players/ml.ts"
       ],
       "fingerprint": null
     },

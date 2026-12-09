@@ -10,7 +10,7 @@ pnpm dev:starchess --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 Open StarChess and choose **Single Player → ML → Start**. Level 3 loads the bundled Float64
-weights in a CPU Web Worker. The worker and Arena use the combined tutorial planning profile.
+weights in a CPU Web Worker. The worker and Arena use the promotion-defense planning profile.
 Strategic handles timeout and failure turns. Review shows the configured opponent, the final
 engine turn, and any Strategic fallback count. [Open local StarChess](http://localhost:5173/starchess/)
 
@@ -85,6 +85,12 @@ to `--pairs`. Every declared pair must finish without an abort or fallback. Qual
 an Elo estimate of at least +25 and a 95% paired interval with a lower bound above zero.
 For a confirmation after a repair, pass the earlier `predeclaration.json` to `--after-final`.
 The runner starts after the earlier seeds and excludes their position identities.
+
+Use `promotion-shield`, `runner-mines`, or `promotion-defense` to compare the replay-derived tactics
+with the qualified `combined` profile. The runner uses the same frozen weights for both seats and
+reserves separate opening bands for ablation, pilot, and final. The shipped promotion-defense
+profile uses the Executor's explicit human-play override of the final result.
+
 [Tutorial curriculum and qualification](_spec/ml-tutorial-curriculum.puml)
 
 ## Native training and checks

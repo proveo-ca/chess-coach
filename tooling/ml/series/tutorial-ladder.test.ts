@@ -3,8 +3,9 @@ import { expect, test } from "bun:test";
 import { EXPERIMENT_OPENING_VERSION } from "../../../packages/runtime/src/ladder/openings";
 import { schedule } from "../../../packages/runtime/src/ladder/schedule";
 import { makeRecord } from "../../../packages/runtime/tests/ladder-fixture";
-import { FROZEN_MODEL_ID } from "../../../packages/starchess-ml/src/index";
-import { summarizeTutorialLadder } from "./tutorial-ladder";
+import { FROZEN_MODEL_ID, TUTORIAL_PLANNING_PROFILE } from "../../../packages/starchess-ml/src/index";
+import { PROMOTION_OPENING_PANELS, TUTORIAL_OPENING_PANELS } from "./panel";
+import { summarizeTutorialLadder, tutorialMatchup } from "./tutorial-ladder";
 
 const profile = "marine-capture";
 const { units } = schedule(["frozen-ml", `frozen-ml:${profile}`], {
@@ -53,4 +54,39 @@ test("rejects missing colors, duplicate records, substituted openings and model 
   expect(() => summarizeTutorialLadder(units, [{ ...records[0]!, seedIndex: 5000 }, ...records.slice(1)], profile)).toThrow();
   const first = records[0]!;
   expect(() => summarizeTutorialLadder(units, [{ ...first, provenance: { ...first.provenance, modelId: "wrong" } }, ...records.slice(1)], profile)).toThrow("Unexpected model identity");
+});
+
+test("promotion profiles add only their selected tactics to the qualified tutorial incumbent", () => {
+  const incumbent = { visibleMines: true, marineCapture: true, minePlacement: true } as const;
+  expect(tutorialMatchup("combined")).toEqual({
+    baseline: "frozen-ml",
+    candidate: "frozen-ml:combined",
+    plannerOptions: { baseline: null, challenger: incumbent },
+  });
+  for (const [name, tactics] of [
+    ["promotion-shield", { promotionShield: true }],
+    ["runner-mines", { runnerMines: true }],
+    ["promotion-defense", { promotionShield: true, runnerMines: true }],
+  ] as const) {
+    expect(tutorialMatchup(name)).toEqual({
+      baseline: "frozen-ml:combined",
+      candidate: `frozen-ml:${name}`,
+      plannerOptions: { baseline: incumbent, challenger: { ...incumbent, ...tactics } },
+    });
+    expect(() => summarizeTutorialLadder(units, records, name)).toThrow("Unexpected matchup");
+  }
+});
+
+test("promotion seed bands follow the tutorial bands and give each phase its own range", () => {
+  let previousLastSeed: number = TUTORIAL_OPENING_PANELS.final.lastSeed;
+  for (const { firstSeed, lastSeed } of Object.values(PROMOTION_OPENING_PANELS)) {
+    expect(firstSeed).toBeGreaterThan(previousLastSeed);
+    previousLastSeed = lastSeed;
+  }
+});
+
+test("the browser and Arena profile matches the measured promotion-defense challenger", () => {
+  const { plannerOptions } = tutorialMatchup("promotion-defense");
+  expect(plannerOptions.challenger).toEqual(TUTORIAL_PLANNING_PROFILE);
+  expect(plannerOptions.baseline).not.toEqual(TUTORIAL_PLANNING_PROFILE);
 });

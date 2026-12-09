@@ -14,31 +14,42 @@ import { schedule, type PairedUnit } from "../../../packages/runtime/src/ladder/
 import { mulberry32 } from "../../../packages/starchess-core/src/index";
 import {
   FROZEN_MODEL_ID,
-  TUTORIAL_PLANNING_PROFILE,
   loadFrozenModel,
   planMl,
   type FrozenMlModel,
   type MlPlanningProfile,
 } from "../../../packages/starchess-ml/src/index";
 import {
-  TUTORIAL_OPENING_PANELS, tutorialOpeningForSeed, tutorialOpenings, type PanelOpening, type TutorialPanelPhase,
+  PROMOTION_OPENING_PANELS,
+  TUTORIAL_OPENING_PANELS,
+  tutorialOpeningForSeed,
+  tutorialOpenings,
+  type PanelOpening,
+  type TutorialPanelPhase,
 } from "./panel";
 import { withPlanningDeadline } from "./stockfish-gate";
 import { verifyThreeWayPairing } from "./three-way-ladder";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
-const baseline = "frozen-ml";
+const frozen = "frozen-ml";
 const version = "chess-coach.ml-tutorial-ladder.v1";
 const budgetMs = 500;
 const confidence = 0.95;
 const bootstrap = 6000;
 const targetElo = 25;
+const combined = { visibleMines: true, marineCapture: true, minePlacement: true } as const satisfies MlPlanningProfile;
+const promotionProfiles = {
+  "promotion-shield": { ...combined, promotionShield: true },
+  "runner-mines": { ...combined, runnerMines: true },
+  "promotion-defense": { ...combined, promotionShield: true, runnerMines: true },
+} as const satisfies Record<string, MlPlanningProfile>;
 const profiles = {
   control: undefined,
   "visible-mines": { visibleMines: true },
   "marine-capture": { visibleMines: true, marineCapture: true },
   "mine-placement": { visibleMines: true, minePlacement: true },
-  combined: TUTORIAL_PLANNING_PROFILE,
+  combined,
+  ...promotionProfiles,
 } as const satisfies Record<string, MlPlanningProfile | undefined>;
 
 type Profile = keyof typeof profiles;
@@ -56,7 +67,20 @@ type PairReceipt = {
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 const sha256 = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
-const challengerId = (profile: Profile) => `${baseline}:${profile}`;
+const isPromotionProfile = (profile: Profile) => Object.hasOwn(promotionProfiles, profile);
+const openingPanels = (profile: Profile) => isPromotionProfile(profile) ? PROMOTION_OPENING_PANELS : TUTORIAL_OPENING_PANELS;
+
+export function tutorialMatchup(profile: Profile) {
+  const incumbent = isPromotionProfile(profile) ? combined : null;
+  return {
+    baseline: incumbent ? `${frozen}:combined` : frozen,
+    candidate: `${frozen}:${profile}`,
+    plannerOptions: {
+      baseline: incumbent,
+      challenger: profiles[profile] ?? null,
+    },
+  };
+}
 
 function score(record: LadderGameRecord, script: string): number {
   assert(record.outcome);
@@ -66,7 +90,7 @@ function score(record: LadderGameRecord, script: string): number {
 
 export function summarizeTutorialLadder(units: readonly PairedUnit[], records: readonly LadderGameRecord[], profile: Profile) {
   assert(units.length > 0);
-  const candidate = challengerId(profile);
+  const { baseline, candidate } = tutorialMatchup(profile);
   assert(units.every(({ a, b }) => a === baseline && b === candidate), "Unexpected matchup");
   verifyThreeWayPairing(units, records);
   assert(records.every((record) => record.provenance.modelId === FROZEN_MODEL_ID), "Unexpected model identity");
@@ -133,21 +157,20 @@ function predeclare(
   pilot: PilotBasis | null,
   earlierFinal: EarlierFinal | null,
 ) {
-  const panel = tutorialOpenings(phase, pairs, earlierFinal?.openings);
+  const panel = tutorialOpenings(phase, pairs, earlierFinal?.openings, openingPanels(profile));
   const revision = Bun.spawnSync({ cmd: ["git", "rev-parse", "HEAD"], cwd: root });
   assert(revision.success, "Cannot identify the engine revision");
   const openings = panel.openings.map(({ seedIndex, identity, opening }) => ({
     seedIndex, identity, prologueWindows: opening.prologueWindows, historyTailDigest: opening.session.history.at(-1),
   }));
-  const candidate = challengerId(profile);
+  const matchup = tutorialMatchup(profile);
   return {
-    version, phase, profile, parallel, baseline, candidate,
+    version, phase, profile, parallel, ...matchup,
     modelId: FROZEN_MODEL_ID,
     sourceDigest: inputDigest,
     pilot,
     earlierFinalSha256: earlierFinal?.sha256 ?? null,
     engineBaseCommit: revision.stdout.toString().trim(),
-    plannerOptions: { baseline: null, challenger: profiles[profile] ?? null },
     clock: { budgetMs, boundary: "headless planner call after recipient observation production" },
     rng: "mulberry32 seeded by opening identity and turn, shared across seats and color halves",
     gate: {
@@ -156,7 +179,10 @@ function predeclare(
     },
     power: { targetElo, nullElo: 0, targetPower: 0.8, minimumFinalPairs: 40 },
     panel: { settings: panel.settings, priorIdentityCount: panel.priorIdentityCount, skipped: panel.skipped, openings },
-    units: schedule([baseline, candidate], { games: pairs, seeds: openings.map(({ seedIndex }) => ({ seedIndex, split: "heldOut" })) }).units,
+    units: schedule([matchup.baseline, matchup.candidate], {
+      games: pairs,
+      seeds: openings.map(({ seedIndex }) => ({ seedIndex, split: "heldOut" })),
+    }).units,
   };
 }
 
@@ -202,8 +228,12 @@ async function playPair(declaration: Predeclaration, predeclarationSha256: strin
   const challenger = measurements();
   const config = {
     scripts: {
-      [baseline]: driver(baseline, undefined, model, seed, incumbent),
-      [declaration.candidate]: driver(declaration.candidate, profiles[declaration.profile], model, seed, challenger),
+      [declaration.baseline]: driver(
+        declaration.baseline, declaration.plannerOptions.baseline ?? undefined, model, seed, incumbent,
+      ),
+      [declaration.candidate]: driver(
+        declaration.candidate, declaration.plannerOptions.challenger ?? undefined, model, seed, challenger,
+      ),
     },
     openingSource: {
       version: EXPERIMENT_OPENING_VERSION,
@@ -296,14 +326,17 @@ function readPilot(file: string, profile: Profile, pairs: number, inputDigest: s
   };
 }
 
-function readEarlierFinal(file: string): EarlierFinal {
+function readEarlierFinal(file: string, profile: Profile): EarlierFinal {
   const text = readFileSync(file, "utf8");
   const manifest = JSON.parse(text);
   assert(manifest?.version === version && manifest.phase === "final", "Expected a final predeclaration");
   const openings: EarlierFinal["openings"] = manifest.panel.openings;
-  const { firstSeed, lastSeed } = TUTORIAL_OPENING_PANELS.final;
+  const panels = isPromotionProfile(profile)
+    ? [TUTORIAL_OPENING_PANELS.final, PROMOTION_OPENING_PANELS.final]
+    : [TUTORIAL_OPENING_PANELS.final];
   assert(openings.length > 0 && openings.every(({ seedIndex, identity }) =>
-    Number.isSafeInteger(seedIndex) && seedIndex >= firstSeed && seedIndex <= lastSeed && /^[a-f0-9]{64}$/.test(identity)),
+    Number.isSafeInteger(seedIndex) && /^[a-f0-9]{64}$/.test(identity)) &&
+    panels.some(({ firstSeed, lastSeed }) => openings.every(({ seedIndex }) => seedIndex >= firstSeed && seedIndex <= lastSeed)),
   "Invalid earlier final openings");
   return { sha256: sha256(text), openings };
 }
@@ -315,13 +348,13 @@ async function main() {
     "after-final": { type: "string" },
   } });
   assert(values.phase && Object.hasOwn(TUTORIAL_OPENING_PANELS, values.phase), "Expected --phase practice|ablation|pilot|final");
-  assert(values.profile && Object.hasOwn(profiles, values.profile), "Expected --profile visible-mines|marine-capture|mine-placement|combined (or control in practice)");
+  assert(values.profile && Object.hasOwn(profiles, values.profile), `Expected --profile ${Object.keys(profiles).join("|")}`);
   const phase = values.phase as TutorialPanelPhase;
   const profile = values.profile as Profile;
   assert(profile !== "control" || phase === "practice", "The identical-model control is for practice");
   const pairs = Number(values.pairs);
   const requestedParallel = Number(values.parallel);
-  assert(Number.isInteger(pairs) && pairs > 0 && pairs <= TUTORIAL_OPENING_PANELS[phase].capacity, "Invalid --pairs");
+  assert(Number.isInteger(pairs) && pairs > 0 && pairs <= openingPanels(profile)[phase].capacity, "Invalid --pairs");
   assert(Number.isInteger(requestedParallel) && requestedParallel > 0 && requestedParallel <= 12, "Invalid --parallel");
   const pilotSummary = values["pilot-summary"];
   assert((phase === "final") === (pilotSummary !== undefined), "--pilot-summary is required for final");
@@ -330,7 +363,7 @@ async function main() {
   const parallel = Math.min(pairs, requestedParallel);
   const inputDigest = sourceDigest();
   const pilot = pilotSummary === undefined ? null : readPilot(pilotSummary, profile, pairs, inputDigest);
-  const earlierFinal = earlierFinalPath === undefined ? null : readEarlierFinal(earlierFinalPath);
+  const earlierFinal = earlierFinalPath === undefined ? null : readEarlierFinal(earlierFinalPath, profile);
   const destination = outputPath(phase, values.out);
   mkdirSync(join(destination, "pairs"));
   const declaration = predeclare(phase, profile, pairs, parallel, inputDigest, pilot, earlierFinal);

@@ -29,12 +29,16 @@ export type MlPlanningProfile = Readonly<{
   visibleMines: true;
   marineCapture?: boolean;
   minePlacement?: boolean;
+  promotionShield?: boolean;
+  runnerMines?: boolean;
 }>;
 
 export const TUTORIAL_PLANNING_PROFILE: MlPlanningProfile = Object.freeze({
   visibleMines: true,
   marineCapture: true,
   minePlacement: true,
+  promotionShield: true,
+  runnerMines: true,
 });
 
 type Side = StarChessColor;
@@ -59,7 +63,7 @@ export function visibleMineParent(snapshot: ScFenSnapshot, side: Side): ScFenSna
   return { ...snapshot, mines };
 }
 
-function visibleBoard(snapshot: ScFenSnapshot, side: Side): Board {
+export function visibleBoard(snapshot: ScFenSnapshot, side: Side): Board {
   const board = placementToMap(snapshot.placement);
   const { litSquares, revealedPieces } = boardVision(snapshot, board, side);
   return new Map([...board].filter(([at, piece]) =>

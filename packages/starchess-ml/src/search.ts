@@ -15,14 +15,18 @@ import {
   endScTurn,
   getSideVision,
   mapToPlacement,
+  marineSingleTarget,
   placementToMap,
   scOutcome,
+  specialGasCost,
   UNIT_COST,
   type ScActionInput,
   type ScFenSnapshot,
+  type Square,
   type StarChessColor,
 } from "@chess-coach/starchess-core/engine";
 import type { MlPlanningContext } from "./context";
+import { MIN_RUNNER_CONFIDENCE, nominatePromotionDefense } from "./promotion-defense";
 import { plantedMineValue, tacticalNominee, visibleMineFallback, visibleMineParent, type MlPlanningProfile } from "./tactics";
 import { VALUE_LIMITS } from "./value";
 
@@ -46,7 +50,7 @@ export const LIMITS = {
   enemyPlans: 2,
   ccHypotheses: 2,
   assumedEnemyBank: 4,
-  minimumGhostConfidence: 0.5,
+  minimumGhostConfidence: MIN_RUNNER_CONFIDENCE,
 };
 const SIDES: readonly Side[] = ["w", "b"];
 const other = (side: Side): Side => side === "w" ? "b" : "w";
@@ -190,12 +194,46 @@ export function resolvePlans(parent: ScFenSnapshot, bank: Bank, plans: Record<Si
   return { settled, bank: nextBank };
 }
 
+function openResolved(snapshot: ScFenSnapshot): ScFenSnapshot {
+  return scOutcome(snapshot) ? snapshot : beginScTurn(snapshot).next;
+}
+
+function positionScore(snapshot: ScFenSnapshot, bank: Bank, side: Side, evaluate?: SearchEvaluator): number {
+  const heuristic = value(snapshot, bank, side);
+  return evaluate && !scOutcome(snapshot) ? evaluate(snapshot, bank, side, heuristic) : heuristic;
+}
+
+function runnerAdvance(snapshot: ScFenSnapshot, bank: Bank, side: Side, at: Square) {
+  const enemy = other(side);
+  const from = marineSingleTarget(at, side);
+  if (!from) return null;
+  const board = placementToMap(snapshot.placement);
+  const runner = board.get(from);
+  if (runner?.type !== "p" || runner.color !== enemy || board.has(at)) return null;
+
+  const next = marineSingleTarget(at, enemy);
+  const gas = snapshot.gas[enemy] >= specialGasCost("stimStep");
+  const path: ScActionInput[] = [];
+  if (gas) {
+    path.push({ timing: "B", kind: "stimStep", from, to: at, color: enemy, ...(next ? {} : { promotion: "q" }) });
+    if (next && !board.has(next)) {
+      path.push({ timing: "C", kind: "classical", from: at, to: next, color: enemy,
+        ...(marineSingleTarget(next, enemy) ? {} : { promotion: "q" }) });
+    }
+  } else {
+    path.push({ timing: "C", kind: "classical", from, to: at, color: enemy, ...(next ? {} : { promotion: "q" }) });
+  }
+  const advance = (plan: Plan) => resolvePlans(snapshot, bank, side === "w" ? { w: [], b: plan } : { w: plan, b: [] });
+  return advance(path) ?? (path.length === 2 ? advance(path.slice(0, 1)) : null);
+}
+
 export function scorePlan(
   plan: Plan,
   side: Side,
   scenarios: readonly ReplyScenario[],
   evaluate?: SearchEvaluator,
   profile?: MlPlanningProfile,
+  mineAt?: Square,
 ): number | null {
   let total = 0;
   for (const { parent, weight, bank, replies } of scenarios) {
@@ -204,10 +242,15 @@ export function scorePlan(
       const pair = side === "w" ? { w: plan, b: reply } : { w: reply, b: plan };
       const resolved = resolvePlans(parent, bank, pair);
       if (!resolved) return null;
-      const assessed = scOutcome(resolved.settled) ? resolved.settled : beginScTurn(resolved.settled).next;
-      const heuristic = value(assessed, resolved.bank, side);
+      const assessed = openResolved(resolved.settled);
       const terminal = scOutcome(assessed);
-      let score = evaluate && !terminal ? evaluate(assessed, resolved.bank, side, heuristic) : heuristic;
+      let score = positionScore(assessed, resolved.bank, side, evaluate);
+      if (mineAt && !terminal) {
+        const hold = resolvePlans(assessed, resolved.bank, { w: [], b: [] });
+        const advance = runnerAdvance(assessed, resolved.bank, side, mineAt);
+        if (hold) score = positionScore(openResolved(hold.settled), hold.bank, side, evaluate);
+        if (advance) score = Math.min(score, positionScore(openResolved(advance.settled), advance.bank, side, evaluate));
+      }
       if (profile?.minePlacement && !terminal) {
         const delayed = plantedMineValue(assessed, side, plan);
         if (delayed > 0) score = Math.min(VALUE_LIMITS.maxNonterminalValue, score + delayed);
@@ -224,8 +267,15 @@ export function select(snapshot: ScFenSnapshot, ctx: MlPlanningContext, hooks: S
   const parent = profile?.visibleMines ? visibleMineParent(snapshot, ctx.side) : snapshot;
   const strategic = (limit: number) => shortlist(parent, strategicOptions(ctx), limit);
   const incumbent = strategic(LIMITS.ownPlans);
+  const defense = nominatePromotionDefense(parent, ctx, incumbent, profile);
+  const defenseKey = defense && planKey(defense.plan);
+  const proposalPool = (limit: number) => {
+    const pool = strategic(limit);
+    if (!defense || pool.some((plan) => planKey(plan) === defenseKey)) return pool;
+    return [...pool.slice(0, limit - 1), defense.plan];
+  };
   const proposed = hooks.propose && incumbent.length > 0
-    ? hooks.propose(parent, ctx, incumbent, strategic)
+    ? hooks.propose(parent, ctx, incumbent, proposalPool)
     : incumbent;
   const baseline = incumbent[0] ?? [];
   if (hooks.propose && incumbent.length > 0) {
@@ -235,21 +285,24 @@ export function select(snapshot: ScFenSnapshot, ctx: MlPlanningContext, hooks: S
     }
   }
   const nominee = profile && tacticalNominee(parent, ctx.side, proposed, profile);
-  const candidates = nominee
+  const tactical = nominee
     ? [...(proposed.length ? proposed.slice(0, LIMITS.ownPlans - 1) : [baseline]), nominee]
     : proposed;
+  const candidates = defense ? [...new Map(
+    [baseline, defense.plan, ...(nominee ? [nominee] : []), ...proposed].map((plan) => [planKey(plan), plan]),
+  ).values()].slice(0, LIMITS.ownPlans) : tactical;
   let selected = baseline;
   let comparisons = 0;
   const fallback = () => profile?.visibleMines ? visibleMineFallback(parent, ctx.side, baseline) : baseline;
   if (candidates.length < 2) return { baseline, selected: fallback(), comparisons };
   const scenarios = replyScenarios(parent, ctx, profile);
   if (scenarios.length === 0) return { baseline, selected: fallback(), comparisons };
-  let bestScore = scorePlan(baseline, ctx.side, scenarios, hooks.evaluate, profile);
-  const hasTacticalAlternative = nominee !== undefined ||
+  let bestScore = scorePlan(baseline, ctx.side, scenarios, hooks.evaluate, profile, defense?.mineAt);
+  const hasTacticalAlternative = defense !== undefined || nominee !== undefined ||
     (profile?.visibleMines && parent.mines?.some((mine) => mine.color !== ctx.side));
   if (bestScore === null && !hasTacticalAlternative) return { baseline, selected, comparisons };
   for (const plan of candidates.slice(1)) {
-    const score = scorePlan(plan, ctx.side, scenarios, hooks.evaluate, profile);
+    const score = scorePlan(plan, ctx.side, scenarios, hooks.evaluate, profile, defense?.mineAt);
     if (score === null) continue;
     comparisons++;
     if (bestScore === null || score > bestScore + 1e-9) {

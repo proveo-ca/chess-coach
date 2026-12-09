@@ -253,21 +253,33 @@ export const TUTORIAL_OPENING_PANELS = {
   final: { firstSeed: 12000, lastSeed: 20000, capacity: 2000 },
 } as const;
 
+export const PROMOTION_OPENING_PANELS = {
+  practice: { firstSeed: 21000, lastSeed: 21199, capacity: 12 },
+  ablation: { firstSeed: 21200, lastSeed: 22199, capacity: 64 },
+  pilot: { firstSeed: 22200, lastSeed: 23199, capacity: 64 },
+  final: { firstSeed: 23200, lastSeed: 31200, capacity: 2000 },
+} as const;
+
 export type TutorialPanelPhase = keyof typeof TUTORIAL_OPENING_PANELS;
+type TutorialOpeningPanels = typeof TUTORIAL_OPENING_PANELS | typeof PROMOTION_OPENING_PANELS;
 
 export function tutorialOpenings(
   phase: TutorialPanelPhase,
   pairs: number,
   earlierFinal: readonly Pick<PanelOpening, "seedIndex" | "identity">[] = [],
+  panels: TutorialOpeningPanels = TUTORIAL_OPENING_PANELS,
 ) {
-  const base = TUTORIAL_OPENING_PANELS[phase];
+  const base = panels[phase];
   assert(Number.isSafeInteger(pairs) && pairs > 0 && pairs <= base.capacity, "Invalid tutorial opening count");
   const seen = seriesAndCurveIdentities();
   for (const { identity: key } of threeWayOpenings().openings) seen.add(key);
   for (const { firstSeed, lastSeed, pairedCount, warmupCount } of STOCKFISH_GATE_PANELS) {
     selectOpenings(firstSeed, lastSeed, warmupCount + pairedCount, seen);
   }
-  for (const earlier of Object.values(TUTORIAL_OPENING_PANELS)) {
+  const predecessors = panels === PROMOTION_OPENING_PANELS
+    ? [...Object.values(TUTORIAL_OPENING_PANELS).slice(0, -1), ...Object.values(panels)]
+    : Object.values(panels);
+  for (const earlier of predecessors) {
     if (earlier === base) break;
     selectOpenings(earlier.firstSeed, earlier.lastSeed, earlier.capacity, seen);
   }

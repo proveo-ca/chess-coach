@@ -3,6 +3,11 @@
 ' covers: tooling/ml/series/tutorial-ladder.ts
 ' covers: tooling/ml/series/tutorial-ladder.test.ts
 ' covers: tooling/ml/series/tutorial-curriculum.test.ts
+' covers: packages/starchess-ml/src/promotion-defense.ts
+' covers: packages/starchess-ml/tests/promotion-defense.test.ts
+' covers: packages/starchess-ml/src/tactics.ts
+' covers: apps/starchess/src/ml/opponent.worker.ts
+' covers: packages/starchess-arena/src/players/ml.ts
 ' see: _spec/apps/starchess/architecture/ml-adjutant.puml
 title StarChess · ML tutorial curriculum
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
@@ -30,6 +35,19 @@ partition "Frozen-weight ablation" {
   :Reserve at most one of four search slots for
   gas plus capture, diagonal clearance, or a lane mine;
   :Compare candidate coverage and settled outcomes;
+  if (Promotion defense trial?) then (yes)
+    :Read visible Marines and remembered runners;
+    if (Shield enabled?) then (yes)
+      :Offer an affordable deploy on the shot ray
+      from the projected promotion to the CC;
+    endif
+    if (Runner mines enabled?) then (yes)
+      :Offer a mine and hop from a Hoverbike
+      already on the runner's route;
+      :Compare the runner's following advance
+      across the candidate plans;
+    endif
+  endif
   if (A challenger passes the tactical tests?) then (eligible)
     :Freeze its planner profile with the artifact identity;
   else (failed)
@@ -48,17 +66,37 @@ partition "Normal-play qualification" {
     Start at unused seeds and exclude linked opening identities;
   endif
   :Predeclare fresh final openings and the shared clock;
-  :Play both colors for each opening against frozen ML
-  with 500 ms per decision;
+  if (Promotion defense trial?) then (yes)
+    :Test promotion-shield, runner-mines,
+    or promotion-defense against frozen-ml:combined;
+    :Use separate opening bands for
+    ablation, pilot, and final;
+  else (legacy)
+    :Use frozen ML with historical planning;
+  endif
+  :Play both colors on each opening with
+  the same frozen weights and 500 ms per seat;
   :Require both colors of every declared pair
   to finish within the clock and avoid fallback;
   :Resample whole opening pairs for the 95% interval;
   if (Every pair eligible, point estimate ≥ +25 Elo,\nand paired 95% lower bound > 0?) then (qualified)
     :Verify browser play before promoting the profile;
   else (unqualified)
-    :Use historical planning for release;
-    :Use fixture evidence to decide whether
-    to test a search repair or fine-tune a challenger;
+    if (Executor approves this promotion-defense release?) then (approved)
+      :Record the inconclusive final
+      on 215 complete paired openings;
+      :Record +17.0 Elo with a paired
+      95% interval of −1.6 to +35.6 Elo;
+      :Record explicit approval for human play;
+      :Enable promotionShield and runnerMines
+      in TUTORIAL_PLANNING_PROFILE;
+      :Use the same frozen weights
+      in the browser and Arena;
+    else (keep incumbent)
+      :Keep the trial's incumbent for release;
+      :Use fixture evidence to decide whether
+      to test a search repair or fine-tune a challenger;
+    endif
   endif
 }
 stop

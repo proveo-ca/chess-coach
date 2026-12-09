@@ -63,3 +63,18 @@ test("the ML worker uses gas to capture a threat to its 1-HP Command Center", as
     return saved?.scfen.split("|").slice(1, 4);
   }), { timeout: 10_000 }).toEqual(["7k/4p2p/8/4p3/8/8/8/K7", "2", "31"]);
 });
+
+test("the ML worker shields its Command Center from a Marine promotion", async ({ page }) => {
+  const scfen = "SCFEN|3nk3/3pppP1/8/2ppppb1/8/4P3/2PP1K2/8|6|33|P|G:01:11|B:5:2|Q:w:B=stimStep:g7:g8:q;b:";
+  await page.goto(`single?team=w&opponent=ml&scfen=${encodeURIComponent(scfen)}`);
+  const layout = page.getByTestId("starchess-play-layout");
+  await expect(layout).toHaveAttribute("data-opponent-ready", "true", { timeout: 8_000 });
+  await page.getByTestId("turn-end").click();
+  await expect(layout).toHaveAttribute("data-opponent-plan", "ml");
+  await expect.poll(() => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("starchess_match_session") ?? "null");
+    if (!saved) return null;
+    const [, placement, turn, lives] = saved.scfen.split("|");
+    return [placement.split("/")[0], turn, lives];
+  }), { timeout: 10_000 }).toEqual(["3nkpQ1", "7", "33"]);
+});
