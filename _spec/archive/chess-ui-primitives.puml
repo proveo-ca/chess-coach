@@ -1,7 +1,7 @@
 @startuml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/chess-ui-primitives.puml
+' SPEC: _spec/archive/chess-ui-primitives.puml
 ' status: web extraction implemented; Android and analytics remain proposed
 ' scope: shared web primitives now; native Android and analytics follow later
 ' covers: packages/ui/web/src/**

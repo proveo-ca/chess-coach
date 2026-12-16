@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/replay-import.puml, _spec/_plans/game-export-localstorage.puml, _spec/_plans/chess-analytics.puml, _spec/_plans/starchess-achievements.puml, _spec/packages/starchess-core/record-packing.puml
+// SPEC: _spec/apps/starchess/replay-import.puml, _spec/archive/chess-analytics.puml, _spec/archive/starchess-achievements.puml, _spec/packages/starchess-core/record-packing.puml
 /**
  * Finished StarChess matches — DualNav replay packages in localStorage.
  * Coach uses chess_coach_game_history; this key is StarChess-only.

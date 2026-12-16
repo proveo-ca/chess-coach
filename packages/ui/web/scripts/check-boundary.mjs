@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

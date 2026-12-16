@@ -1,13 +1,13 @@
 @startuml
 !include ../themes/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/turn-45-draw-stop.puml
+' SPEC: _spec/archive/turn-45-draw-stop.puml
 ' purpose: turn 45 is MAX_GAME_TURNS — HP compare, equal HP draws; not an incident
 ' status: OUTDATED — shipped cap; product = StarChess
 ' covers: packages/starchess-core/src/outcome.ts
 '         packages/starchess-core/src/rules/constants.ts
 ' live spec: _spec/packages/starchess-core/resolve.puml
-'   leave mapping that must stay distinct _spec/_plans/forfeit-as-loss.puml
+'   leave mapping that must stay distinct _spec/archive/forfeit-as-loss.puml
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.
 '
 ' The backlog treated "game stopped? Turn 45 draw failed?" as a hang.

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml
+// SPEC: _spec/archive/starchess-achievements.puml
 /**
  * Per-turn achievement tally. Call {@link foldTurn} once for each settled ply.
  * Game end only reads this state — it does not walk the match again.

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml
+// SPEC: _spec/archive/starchess-achievements.puml
 /**
  * Fold a match's new levels into the unlock map.
  * A higher level replaces the lower id for the same shortId.

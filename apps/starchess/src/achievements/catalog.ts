@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml
+// SPEC: _spec/archive/starchess-achievements.puml
 /**
  * Achievement roster. One family is one gallery card; five rows are its levels.
  * Every description names its level: a score family states the threshold, an

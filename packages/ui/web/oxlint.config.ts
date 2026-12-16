@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import { defineConfig } from "oxlint";
 
 export default defineConfig({

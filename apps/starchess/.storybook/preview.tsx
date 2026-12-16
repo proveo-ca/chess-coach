@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import { UiProvider } from "@chess-coach/ui-web/provider";
 import { A, MemoryRouter, Route, createMemoryHistory } from "@solidjs/router";
 import type { Preview } from "storybook-solidjs-vite";

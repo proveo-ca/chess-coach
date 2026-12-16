@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 /** Circular countdown / progress ring with centered label. */
 import type { JSX } from "solid-js";
 

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import { createMemo, createSignal, onMount, onCleanup, For } from "solid-js";
 
 import styles from "./MatrixOverlay.module.css";

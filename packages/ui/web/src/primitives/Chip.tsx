@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml, _spec/apps/starchess/navigation-chrome.md
+// SPEC: _spec/archive/chess-ui-primitives.puml, _spec/apps/starchess/navigation-chrome.md
 /** Presentational chip — turn / phase labels, queue badges, compact tags. */
 import { Show, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";

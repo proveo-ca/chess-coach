@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 export type PlayerColorPref = "w" | "b" | "random";
 export type CoachIconEmotion = "happy" | "shocked" | "thinking" | "shrug";
 export type SideColor = "w" | "b";

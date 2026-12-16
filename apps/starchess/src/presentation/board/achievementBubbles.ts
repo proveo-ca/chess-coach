@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/layers.puml
+// SPEC: _spec/archive/starchess-achievements.puml, _spec/apps/starchess/architecture/layers.puml
 import { createContext, useContext, type Accessor } from "solid-js";
 
 import type { AchievementBubble } from "~/types/achievements";

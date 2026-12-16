@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml, _spec/apps/ui/components.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml, _spec/apps/ui/components.puml
 import clsx from "clsx";
 import { For, type JSX } from "solid-js";
 

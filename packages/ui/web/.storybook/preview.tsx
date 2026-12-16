@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import type { Preview } from "storybook-solidjs-vite";
 import { UiProvider } from "../src/UiProvider";
 import "./preview.css";

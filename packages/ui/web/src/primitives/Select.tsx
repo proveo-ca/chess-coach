@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import clsx from "clsx";
 import { type JSX, splitProps } from "solid-js";
 

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml, _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/reactivity/components.md
+// SPEC: _spec/archive/chess-ui-primitives.puml, _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/reactivity/components.md
 import { UiProvider } from "@chess-coach/ui-web/provider";
 /**
  * StarChess router entry — menu `/`, live `/single`, replays `/review` + `/review/:id`,

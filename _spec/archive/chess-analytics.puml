@@ -1,15 +1,15 @@
 @startuml
 !include ../themes/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/chess-analytics.puml
+' SPEC: _spec/archive/chess-analytics.puml
 ' purpose: StarChess analytics reads StarChessGameRecord.result — it does not re-score
 ' status: proposed 2026-09-17, not implemented; product = StarChess
 ' covers: apps/starchess/src/store/matchHistoryStore.ts
 '         apps/starchess/src/types/review.ts
 '         apps/starchess/src/screens/ReviewScreen.tsx
 ' live spec: _spec/apps/starchess/replay-import.puml
-'   outcome mapping it must wait on ..... _spec/_plans/forfeit-as-loss.puml
-'   export as a fixture source .......... _spec/_plans/game-export-localstorage.puml
+'   outcome mapping it must wait on ..... _spec/archive/forfeit-as-loss.puml
+'   export as a fixture source .......... apps/starchess/src/app/historyExport.ts
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.
 '
 ' ── WHAT THE LINE ITEM SETTLES ─────────────────────────────────────────────

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 /** Positioned glyph marker — rises and fades in place over its life. */
 import type { Component } from "solid-js";
 

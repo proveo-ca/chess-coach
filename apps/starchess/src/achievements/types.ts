@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml
+// SPEC: _spec/archive/starchess-achievements.puml
 /**
  * Achievement identity. The id is `<level>-<type>-<shortId>`.
  * `difficulty` here is easy | hard | impossible — not Coach elo.

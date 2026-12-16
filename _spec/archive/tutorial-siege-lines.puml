@@ -1,7 +1,7 @@
 @startuml
 !include ../themes/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/tutorial-siege-lines.puml
+' SPEC: _spec/archive/tutorial-siege-lines.puml
 ' purpose: live-play-attack-4 — take sieged lines for strong
 '   positions; live-play-attack-5 next is openings 3x3
 ' status: ACTIVE — spec only, no source this turn

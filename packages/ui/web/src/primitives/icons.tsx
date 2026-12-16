@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml, _spec/apps/starchess/architecture/board-entities.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml, _spec/apps/starchess/architecture/board-entities.puml
 import { Show } from "solid-js";
 import type { Component } from "solid-js";
 

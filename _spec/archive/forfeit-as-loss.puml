@@ -1,7 +1,7 @@
 @startuml
 !include ../themes/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/forfeit-as-loss.puml
+' SPEC: _spec/archive/forfeit-as-loss.puml
 ' purpose: StarChess Leave Match writes a loss — not a void, not a draw
 ' status: proposed 2026-09-17, not implemented; product = StarChess
 ' covers: apps/starchess/src/components/features/ExitGameConfirm.tsx
@@ -9,9 +9,9 @@ skinparam noteTextAlignment left
 '         apps/starchess/src/store/matchHistoryStore.ts
 '         apps/starchess/src/store/matchSessionStore.ts
 ' live spec: _spec/apps/starchess/menu-flow.puml
-'   draw cap that must stay distinct .... _spec/_plans/turn-45-draw-stop.puml
-'   analytics that will ingest the result _spec/_plans/chess-analytics.puml
-'   export that must copy the same enum . _spec/_plans/game-export-localstorage.puml
+'   draw cap that must stay distinct .... _spec/archive/turn-45-draw-stop.puml
+'   analytics that will ingest the result _spec/archive/chess-analytics.puml
+'   export that must copy the same enum . apps/starchess/src/app/historyExport.ts
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.
 '
 ' ── WHAT THE LINE ITEM SETTLES ─────────────────────────────────────────────
