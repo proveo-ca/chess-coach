@@ -38,4 +38,4 @@ pnpm e2e:primitives
 
 The E2E command starts the catalog and both Vite apps. Install Playwright Chromium through the existing E2E setup, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an available Chromium executable. Root CI includes this package's static checks and unit tests. Run E2E separately.
 
-Architecture and follow-on goals: `_spec/_plans/chess-ui-primitives.puml`.
+Architecture and follow-on goals: `_spec/archive/chess-ui-primitives.puml`.

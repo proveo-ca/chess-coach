@@ -1,7 +1,7 @@
 @startuml
 !include ../themes/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/starchess-achievements.puml
+' SPEC: _spec/archive/starchess-achievements.puml
 ' purpose: StarChess trophy gallery + a new-unlock gate before rematch
 ' status: type + catalog defined 2026-09-22; evaluators and UI not built
 ' covers: apps/starchess/src/screens/ReviewScreen.tsx
@@ -15,7 +15,7 @@ skinparam noteTextAlignment left
 '         _spec/apps/starchess/menu-flow.puml
 '         (today: gameOver opens MatchResultModal directly)
 ' difficulty plan this branch also honors, and does not reopen:
-'         _spec/_plans/chess-save-difficulty.puml
+'         _spec/archive/chess-save-difficulty.puml
 '         OUTDATED — Coach elo already restores. Achievements key off
 '         StarChessGameRecord.opponent (naive|strategic), never a second
 '         difficulty enum and never chess_coach_settings_state.

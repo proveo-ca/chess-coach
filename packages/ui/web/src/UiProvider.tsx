@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import { createContext, useContext, type Component, type JSX, type ParentProps } from "solid-js";
 import { Dynamic } from "solid-js/web";
 

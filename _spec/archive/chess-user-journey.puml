@@ -1,14 +1,14 @@
 @startuml
 !include ../themes/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/chess-user-journey.puml
+' SPEC: _spec/archive/chess-user-journey.puml
 ' purpose: enter → play → result is already specified per product
 ' status: OUTDATED — shipped paths; do not mix Coach and StarChess
 ' covers: apps/starchess/src/screens/MenuRoute.tsx
 '         apps/starchess/src/screens/SingleScreen.tsx
 ' live spec: _spec/apps/starchess/menu-flow.puml
 '            _spec/apps/chess/state-machine.puml
-' remaining verb on this path .......... _spec/_plans/forfeit-as-loss.puml
+' remaining verb on this path .......... _spec/archive/forfeit-as-loss.puml
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.
 title OUTDATED — StarChess path is menu-flow.puml;\norphan-screen work is not a new app
 

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
+// SPEC: _spec/archive/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
 /**
  * Live achievement layer. Places each bubble on its origin square and
  * dismisses it from the live tally when the atom's lifetime ends.

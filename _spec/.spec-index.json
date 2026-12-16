@@ -257,7 +257,7 @@
       "fingerprint": null
     },
     {
-      "spec": "_spec/_plans/chess-ui-primitives.puml",
+      "spec": "_spec/archive/chess-ui-primitives.puml",
       "covers": [
         "packages/ui/web/src/**",
         "packages/ui/web/.storybook/**",

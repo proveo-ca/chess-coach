@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
+// SPEC: _spec/archive/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
 /**
  * One gallery card: a family shown at the level the player holds. Pure view —
  * the gallery decides the level and whether the card opens a witness game.

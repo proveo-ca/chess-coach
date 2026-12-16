@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml, _spec/apps/ui/components.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml, _spec/apps/ui/components.puml
 import { For, Show } from "solid-js";
 import type { Component } from "solid-js";
 

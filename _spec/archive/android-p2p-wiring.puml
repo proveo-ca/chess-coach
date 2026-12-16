@@ -1,11 +1,11 @@
 @startuml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/android-p2p-wiring.puml
+' SPEC: _spec/archive/android-p2p-wiring.puml
 ' purpose: native Android UI consumes shared domain and P2P contracts
 ' status: proposed — native UI target supersedes browser-screen wiring
 ' covers: none — target layout and native wiring are not implemented
-' related: _spec/_plans/chess-ui-primitives.puml
+' related: _spec/archive/chess-ui-primitives.puml
 ' reference: _spec/apps/android/distribution.puml
 ' reference: _spec/apps/android/webrtc-p2p.puml
  title PLANNED — native Android screens; shared domain and P2P contracts

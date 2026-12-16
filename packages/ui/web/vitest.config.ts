@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import solid from "vite-plugin-solid";
 import { defineConfig } from "vitest/config";
 

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml, _spec/apps/starchess/navigation-chrome.md
+// SPEC: _spec/archive/chess-ui-primitives.puml, _spec/apps/starchess/navigation-chrome.md
 import type { Component, JSX } from "solid-js";
 
 import styles from "./StarChessMobileSubBanner.module.css";

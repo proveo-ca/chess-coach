@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 /** Polymorphic card shell — tinted panel, optionally clickable, optionally muted. */
 import type { Component, JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";

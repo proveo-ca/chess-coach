@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
+// SPEC: _spec/archive/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
 /**
  * Obtained achievement ids. The gallery reads this file plus career levels.
  */

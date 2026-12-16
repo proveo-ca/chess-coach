@@ -2,7 +2,7 @@ import {
   ChessMobileBanner,
   type ChessMobileBannerProps,
 } from "@chess-coach/ui-web/atoms/ChessMobileBanner";
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import { useNavigate } from "@solidjs/router";
 
 import { screenBackTarget } from "~/utils/navHistory";

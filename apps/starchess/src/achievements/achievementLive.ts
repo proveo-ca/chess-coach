@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml
+// SPEC: _spec/archive/starchess-achievements.puml
 /**
  * Live tally for the match on screen. Folds one settled ply at a time.
  * Bubbles are pushed here; the board only paints them.

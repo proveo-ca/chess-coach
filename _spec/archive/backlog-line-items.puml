@@ -1,7 +1,7 @@
 @startuml
 !include ../themes/proveo.puml
 skinparam noteTextAlignment left
-' SPEC: _spec/_plans/backlog-line-items.puml
+' SPEC: _spec/archive/backlog-line-items.puml
 ' purpose: 2026-09-17 backlog retargeted onto this tree — remaining vs shipped
 ' status: map; remaining children are SPEC-referenced from the files they cover.
 '   OUTDATED files point at the live spec that already owns the behavior.
@@ -17,7 +17,7 @@ title PLANNED — remaining work vs this tree;\nlive map is starchess/index.puml
 
 package "remaining — StarChess" as SC <<app>> {
   component "leave writes a loss\nforfeit-as-loss.puml" as FORF <<app>>
-  component "file copy of history\ngame-export-localstorage.puml" as EX <<app>>
+  component "file copy of history\nhistoryExport.ts" as EX <<app>>
   component "read-model tallies\nchess-analytics.puml" as AN <<app>>
   component "trophy gallery\nstarchess-achievements.puml" as ACH <<app>>
 }

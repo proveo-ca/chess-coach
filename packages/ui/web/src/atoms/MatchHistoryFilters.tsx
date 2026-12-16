@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import { Show } from "solid-js";
 import type { Component } from "solid-js";
 import type { SideColor as StarChessColor } from "../types/visual";

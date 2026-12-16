@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
+// SPEC: _spec/archive/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/components.md
 import { For, type Component } from "solid-js";
 
 import { achievementsFor } from "~/achievements/catalog";

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/game-export-localstorage.puml, _spec/apps/starchess/replay-import.puml, _spec/packages/starchess-core/record-packing.puml
+// SPEC: _spec/apps/starchess/replay-import.puml, _spec/packages/starchess-core/record-packing.puml
 // WHAT: history export envelope — copy stored records to one JSON file.
 import { unpackRecord } from "@chess-coach/starchess-core";
 

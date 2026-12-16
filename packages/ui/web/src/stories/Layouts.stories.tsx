@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import {
   ChessMobileBanner,

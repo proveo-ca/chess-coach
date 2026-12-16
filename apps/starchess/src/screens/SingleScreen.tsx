@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/_plans/forfeit-as-loss.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md
+// SPEC: _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/archive/forfeit-as-loss.puml, _spec/archive/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md
 /**
  * Single-player match — `/starchess/single?map=&team=` (+ optional `scfen=`).
  * Adjutant script always plays the opposite of `team` (White or Black).
@@ -362,7 +362,7 @@ export const SingleScreen: Component = () => {
   ) => {
     setFinishedId(id);
     setResult(matchResult);
-    // SPEC: _spec/_plans/starchess-achievements.puml
+    // SPEC: _spec/archive/starchess-achievements.puml
     const NO_CAREER = { beat: 0, beat50: 0 };
     setNewShortIds(
       new Set(

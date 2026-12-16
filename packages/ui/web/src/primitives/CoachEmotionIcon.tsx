@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 import type { Component } from "solid-js";
 
 import type { CoachIconEmotion } from "../types/visual";

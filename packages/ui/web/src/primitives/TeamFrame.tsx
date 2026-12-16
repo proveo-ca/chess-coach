@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/chess-ui-primitives.puml
+// SPEC: _spec/archive/chess-ui-primitives.puml
 /** Transparent panel shell with a team-colored border (`--team`). */
 import clsx from "clsx";
 import type { JSX } from "solid-js";

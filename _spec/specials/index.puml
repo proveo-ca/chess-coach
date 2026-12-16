@@ -43,7 +43,7 @@ note bottom
   ""sc-moves.puml"" / ""resolve.puml"" / ""submit-turn-activity.puml"" /
   ""mine-contact.puml"" / ""deploy-reach.puml"", ""turn/command-queue.puml"",
   timeline ""overview/cue-projection.puml"", ""vfx-guarantees.md"",
-  and ""_plans/PLAN-specials-consolidation.md"".
+  and ""archive/PLAN-specials-consolidation.md"".
   This folder is the owner going forward; per-special details live
   in sibling diagrams (starting with ""mecha-charon.puml"").
   ----
