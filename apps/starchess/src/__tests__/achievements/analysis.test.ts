@@ -6,6 +6,7 @@ import {
   bubbleMotion,
   careerLevel,
   finalizeAnalysis,
+  foldGame,
   foldPlyFromResolve,
   foldTurn,
   originOf,
@@ -96,6 +97,52 @@ describe("foldTurn on one settled ply", () => {
     expect(levelOf(state, "stonks")).toBe(2);
     // The Marine born on c4 now stands on d5 — that is where it rises.
     expect(bubbles.find((bubble) => bubble.shortId === "stonks")?.origin).toBe("d5");
+  });
+
+  it.each([
+    { victim: "r", gain: 0, level: 0 },
+    { victim: "q", gain: 4, level: 1 },
+  ])("keeps a Tank's $gain gain separate from a later Tank deploy", ({ victim, gain, level }) => {
+    const scfen =
+      `SCFEN|4k3/8/8/3${victim}4/3R4/8/3r4/4K3|1|33|P|G:01:11|B:5:3|Q:w:C=d4d5,F=deploy:e1:d2:r;b:`;
+    const opening = parseScFen(scfen);
+    const state = seedAnalysis(opening, "w");
+    const { result, bubbles } = play(state, scfen);
+    expect(state.material.get("1-r-d4")).toBe(gain);
+    expect(state.material.get(state.at.get("d2")!)).toBe(0);
+    expect(levelOf(state, "stonks")).toBe(level);
+    const review = foldGame(opening, [foldPlyFromResolve(result, opening.placement)]);
+    for (const ply of [bubbles, review.perPly[0]!]) {
+      const badge = ply.find((bubble) => bubble.shortId === "stonks");
+      expect(badge?.origin).toBe(level ? "d5" : undefined);
+    }
+  });
+
+  it("keeps a Tank separate from a deploy on its vacated opening square", () => {
+    const scfen = "SCFEN|4k3/8/8/3q4/8/8/3R4/4K3|1|33|P|G:01:11|B:5:3|Q:w:C=d2d5,F=deploy:e1:d2:r;b:";
+    const state = seedAnalysis(parseScFen(scfen), "w");
+    const { bubbles } = play(state, scfen);
+    expect(state.at.get("d5")).toBe("1-r-d2");
+    expect(state.at.get("d2")).toBe("2-r-d2");
+    expect(state.material.has(state.at.get("d2")!)).toBe(false);
+    expect(bubbles.find((badge) => badge.shortId === "stonks")?.origin).toBe("d5");
+  });
+
+  it("starts a fresh tally when a deploy replaces a Tank on its birth square", () => {
+    const first =
+      "SCFEN|4k3/8/8/8/8/3r4/3q4/4K3|1|33|P|G:01:11|B:10:3|Q:w:B=deploy:e1:d2:r;b:";
+    const opening = parseScFen(first);
+    const state = seedAnalysis(opening, "w");
+    const { result } = play(state, first);
+    const original = state.at.get("d2")!;
+    expect(state.material.get(original)).toBe(4);
+    const second =
+      `SCFEN|${result.next.placement}|2|33|P|G:01:11|B:5:3|Q:w:B=deploy:e1:d2:r,C=d2d3;b:`;
+    play(state, second);
+    const replacement = state.at.get("d3")!;
+    expect(originOf(replacement)).toBe("d2");
+    expect(state.material.get(replacement)).toBe(0);
+    expect(state.material.get(original)).toBe(4);
   });
 
   it("promotes two marines to GO GO GO level 2", () => {
