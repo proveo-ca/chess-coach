@@ -357,6 +357,7 @@ export const foldTurn = (state: AnalysisState, ply: FoldPly): AchievementBubble[
   const player = state.player;
   // Where each badge's bubble rises: the achieving unit (by id, resolved to
   // its square once the ply has settled) or, failing that, the event square.
+  let bestMaterial = 0;
   let stonksOrigin: Spot | undefined;
   let medalOrigin: Spot | undefined;
   let promoOrigin: Spot | undefined;
@@ -378,7 +379,12 @@ export const foldTurn = (state: AnalysisState, ply: FoldPly): AchievementBubble[
       : -valueOf(piece.split("-")[1]);
     const total = opened + valueOf(victimType);
     state.material.set(piece, total);
-    stonksOrigin = { id: piece, at: to };
+    // Only a unit credited this ply can unlock a new tier. Keep its score
+    // and identity together even when another unit captures later.
+    if (total > bestMaterial) {
+      bestMaterial = total;
+      stonksOrigin = { id: piece, at: to };
+    }
     if (to && commandCenter && within(commandCenter, to, LIGHT_RADIUS)) {
       lightCaptures += 1;
       lightOrigin = { id: piece, at: to };
@@ -497,11 +503,6 @@ export const foldTurn = (state: AnalysisState, ply: FoldPly): AchievementBubble[
   if (lives != null && lives < state.startLives) state.damaged = true;
   state.turn = ply.turn;
   state.lastPlacement = ply.placement;
-
-  let bestMaterial = 0;
-  for (const value of state.material.values()) {
-    if (value > bestMaterial) bestMaterial = value;
-  }
 
   const here = (spot: Spot | undefined) => spotSquare(state, spot);
   announce(state, "stonks", bestMaterial, here(stonksOrigin), bubbles);
