@@ -732,7 +732,13 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
     }
   }
   cues.push(...fDeploys, ...fCrushes, ...fBlasts);
+  // Promotions record arrivals. Combat or a later drop can remove the unit
+  // before its walk-off and deploy play, even replacing it with the same type.
+  const settled = result.resolved.promotions.length ? placementToMap(result.next.placement) : null;
   for (const p of result.resolved.promotions) {
+    const survivor = settled?.get(p.at);
+    if (survivor?.color !== p.color || survivor.type !== p.unit) continue;
+    if (specialAfterSpawns.has(`${p.color}:${p.at}`)) continue;
     cues.push({
       kind: "move",
       id: `pw${n++}`,
