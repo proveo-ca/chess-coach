@@ -306,6 +306,51 @@ describe("timelinePlayer", () => {
     expect(deployIdx).toBeGreaterThan(walkIdx);
   });
 
+  it("cancels only the promotion killed between the gas step and walk-off", () => {
+    let snap = parseScFen(
+      "SCFEN|k6r/4P3/8/8/8/8/2p5/4K3|11|33|P|G:22:22|Q:w:;b:",
+    );
+    for (const action of [
+      { timing: "B", kind: "stimStep", color: "w", from: "e7", to: "e8", promotion: "q" },
+      { timing: "B", kind: "stimStep", color: "b", from: "c2", to: "c1", promotion: "q" },
+      { timing: "C", kind: "classical", color: "b", from: "h8", to: "e8" },
+    ] as const) {
+      snap = addScAction({ snapshot: snap, action }).snapshot;
+    }
+    const result = endScTurn(snap);
+    expect(result.resolved.promotions).toHaveLength(2);
+    const cues = projectResolveTimeline(result);
+    const arrival = cues.findIndex((c) => c.kind === "move" && c.to === "e8" && c.stim);
+    const death = cues.findIndex((c) => c.kind === "death" && c.at === "e8" && c.color === "w");
+    expect(arrival).toBeGreaterThanOrEqual(0);
+    expect(death).toBeGreaterThan(arrival);
+    expect(cues.filter((c) => c.id.startsWith("pw") || c.kind === "deploy")).toMatchObject([
+      { kind: "move", from: "c1", color: "b" },
+      { kind: "deploy", at: "c1", color: "b", piece: "q" },
+    ]);
+  });
+
+  it("keeps a late replacement deploy without replaying the crushed promotion", () => {
+    let snap = parseScFen(
+      "SCFEN|3K4/4P3/8/8/8/8/8/k7|21|33|P|G:33:33|Q:w:;b:",
+    );
+    for (const action of [
+      { timing: "C", kind: "classical", color: "w", from: "e7", to: "e8", promotion: "r" },
+      { timing: "F", kind: "deploy", color: "w", from: "d8", to: "e8", unit: "r" },
+    ] as const) {
+      snap = addScAction({ snapshot: snap, action }).snapshot;
+    }
+    const result = endScTurn(snap);
+    expect(result.resolved.promotions).toHaveLength(1);
+    expect(placementToMap(result.next.placement).get("e8")).toEqual({ type: "r", color: "w" });
+    const cues = projectResolveTimeline(result);
+    expect(cues.filter((c) => c.kind === "deploy")).toMatchObject([
+      { lane: "deploy", at: "e8", piece: "r" },
+    ]);
+    expect(cues.some((c) => c.lane === "crush")).toBe(true);
+    expect(cues.some((c) => c.lane === "promoWalk")).toBe(false);
+  });
+
   it("places the promoted unit when deploy starts (no late auto-deploy surprise)", () => {
     let snap = parseScFen(
       "SCFEN|k7/4P3/8/8/8/8/8/4K3|1|33|P|G:11:11|Q:w:;b:",
