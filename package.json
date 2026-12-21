@@ -29,6 +29,8 @@
     "ml:typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
     "ml:freeze": "bun --no-env-file --no-install tooling/ml/series/freeze-browser-model.ts",
     "ml:train": "bun --no-env-file --no-install tooling/ml/series/train-history.ts",
+    "ml:proxy:train": "bun --no-env-file --no-install tooling/ml/series/train-human-proxy.ts",
+    "ml:proxy:arena": "bun --no-env-file --no-install tooling/ml/series/proxy-arena.ts",
     "ladder:gate": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts gate",
     "ladder:coverage": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts coverage",
     "ladder:three-way": "bun --no-env-file --no-install tooling/ml/series/three-way-ladder.ts",

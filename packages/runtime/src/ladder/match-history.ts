@@ -1,4 +1,4 @@
-// SPEC: _spec/ladder-gate.puml, _spec/ml-architecture-series.puml
+// SPEC: _spec/ladder-gate.puml, _spec/ml-architecture-series.puml, _spec/ml-human-proxy.puml
 import { formatScFen, normalizeSnapGas, parseScFen } from "@chess-coach/starchess-core";
 import { AddScActionError, type StarChessColor } from "@chess-coach/starchess-core/engine";
 import { GameAdmissionError, openGame, seedGame, settleGame, type GamePlans, type GameSession } from "../../../contracts/src/game-session";
@@ -69,6 +69,7 @@ class InvalidHistoryOpening extends Error {}
 export function replayMatchHistoryGame(
   game: MatchHistoryGame,
   onDecision: (session: GameSession, plans: GamePlans, ply: number) => void,
+  legacy?: { onSpecialsUsedDifference: () => void },
 ): { truncatedAt: number | null; automatic: number; session: GameSession } {
   if (!isMatchHistoryGame(game)) throw new Error("Match history: GAME");
   let session: GameSession;
@@ -82,7 +83,17 @@ export function replayMatchHistoryGame(
   let automatic = 0;
   let ply = 0;
   const divergence = () => ({ truncatedAt: ply, automatic, session });
-  const matches = () => formatScFen(normalizeSnapGas(session.snapshot)) === game.scfens[ply];
+  const matches = (settled = false) => {
+    const actual = formatScFen(normalizeSnapGas(session.snapshot));
+    const recorded = game.scfens[ply]!;
+    if (actual === recorded) return true;
+    if (!settled || !legacy) return false;
+    const expected = parseScFen(recorded);
+    if (formatScFen(expected) !== recorded ||
+        formatScFen({ ...expected, specialsUsed: session.snapshot.specialsUsed }) !== actual) return false;
+    legacy.onSpecialsUsedDifference();
+    return true;
+  };
   while (ply < game.resolves.length) {
     if (session.phase === "terminal") return divergence();
     const opened = openGame(session);
@@ -110,9 +121,10 @@ export function replayMatchHistoryGame(
       if (error instanceof GameAdmissionError || error instanceof AddScActionError) return divergence();
       throw error;
     }
-    onDecision(parent, plans, ply);
+    if (!legacy) onDecision(parent, plans, ply);
     ply++;
-    if (!matches()) return divergence();
+    if (!matches(true)) return divergence();
+    if (legacy) onDecision(parent, plans, ply - 1);
   }
   return { truncatedAt: null, automatic, session };
 }

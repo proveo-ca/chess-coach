@@ -74,6 +74,40 @@ uses the qualified model. To reuse the experimental checkpoint in Bun, call
 The Arena records its settings in `arena-manifest.json` and games in `arena-games.jsonl`.
 [Training architecture](_spec/ml-architecture-series.puml)
 
+## Train and play Human Proxy in the Arena
+
+Human Proxy imitates the player's recorded plans across wins, draws and losses. It plays a
+separate Arena seat. Single Player keeps the bundled ML weights. Use a Review export of human
+games and the experimental `candidate.json` from `pnpm ml:train`.
+
+```sh
+pnpm ml:proxy:train --match-history /path/to/history.json
+pnpm ml:proxy:arena --match-history /path/to/history.json \
+  --proxy .cache/ml/human-proxy-XXXXXX/proxy.json \
+  --candidate .cache/ml/training-XXXXXX/candidate.json --pairs 10
+```
+
+Use the directories printed by the two trainers. The Arena checks the proxy's source digest
+against the exact export. Keep these private files under `.cache/ml/`.
+
+Strict training stops at replay drift. For older exports, add `--legacy-history` to
+`ml:proxy:train` to accept differences in the spent-special marker that clears at turn open.
+For other replay differences the trainer keeps only verified decisions before the first mismatch.
+Check `partialGames`, `skippedResolutions` and `markerDifferences` in `health.json`.
+
+The trainer holds out the latest fifth of games. It reserves earlier repeats of those verified
+trajectories for the final fit. The proxy and frozen rankers score the same recipient-only
+proposals on the held-out games. Compare `top1`, `top5`, promotion destinations and Marine
+gas use. Missing plans count as misses. `coveredValidationLoss` measures only decisions whose
+recorded plan was available. The trainer can add a missing plan for supervision during fitting.
+The final checkpoint uses all eligible decisions. The trainer caps encoded proposals at 850,000.
+
+Ten pairs produce 80 simulated games across four opponents with both colors and 500 ms per
+decision. Read `summary.json` from Human Proxy's perspective alongside the manifest and game
+records. A fallback or abort invalidates the comparison. Treat the results as a simulation.
+Only real human games measure performance against Human.
+[Human Proxy architecture](_spec/ml-human-proxy.puml) · [Evaluation plan](_spec/_plans/PLAN-ml-adjutant.md)
+
 ## Compare strength and inspect games
 
 ```sh

@@ -1,0 +1,47 @@
+@startuml ml-human-proxy
+' purpose: Train an Arena opponent from recorded player decisions and measure its imitation separately from playing strength.
+' covers: package.json
+' covers: packages/runtime/src/ladder/match-history.ts
+' covers: tooling/ml/series/human-proxy.ts
+' covers: tooling/ml/series/human-proxy.test.ts
+' covers: tooling/ml/series/train-human-proxy.ts
+' covers: tooling/ml/series/train-human-proxy.test.ts
+' covers: tooling/ml/series/proxy-arena.ts
+' covers: tooling/ml/series/proxy-arena.test.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Human Proxy training and Arena evaluation
+
+database "Review export\nHuman wins, losses and draws" as HISTORY <<db>>
+component "train-human-proxy.ts\nBound input and verify replay\nSelect the player's side" as TRAIN <<app>>
+component "Strict replay failure\nReject divergent history" as REJECT <<error>>
+component "Optional legacy replay\nReport partial games separately" as LEGACY <<app>>
+component "Chronological split\nKeep repeated trajectories together" as SPLIT <<app>>
+component "human-proxy.ts\nRecipient-only plan generation\nDirect neural ranking" as POLICY <<app>>
+component "Held-out imitation\nNatural coverage and agreement" as VALIDATE <<app>>
+database "Human Proxy checkpoint\nSeparate model identity" as MODEL <<db>>
+component "proxy-arena.ts\nMatched openings and swapped colors" as ARENA <<app>>
+component "Naive · Strategic\nCurrent Frozen · New Training Weights" as BOTS <<app>>
+database "Simulated results\nPer opponent and color" as RESULTS <<db>>
+component "Invalid comparison\nAbort or fallback" as INVALID <<error>>
+
+HISTORY ARROW_MAIN TRAIN : player queues and positions
+TRAIN ARROW_MAIN SPLIT : verified games
+TRAIN ARROW_ERROR REJECT : default on mismatch
+TRAIN ARROW_OPTIONAL LEGACY : --legacy-history
+LEGACY ARROW_MAIN SPLIT : verified prefixes before drift
+SPLIT ARROW_MAIN POLICY : training games
+SPLIT ARROW_MAIN VALIDATE : held-out games
+POLICY ARROW_MAIN VALIDATE : predictions without labels
+VALIDATE ARROW_MAIN MODEL : refit on eligible games
+MODEL ARROW_MAIN ARENA : load and verify
+ARENA ARROW_MAIN POLICY : recipient observation
+POLICY ARROW_MAIN ARENA : selected plan
+BOTS ARROW_MAIN ARENA : independent commitments
+ARENA ARROW_MAIN RESULTS : complete pairs
+ARENA ARROW_ERROR INVALID : disrupted game
+
+note right of LEGACY
+  Only the post-resolution specialsUsed
+  marker (U) may differ.
+end note
+@enduml

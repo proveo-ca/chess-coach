@@ -83,6 +83,20 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/ml-human-proxy.puml",
+      "covers": [
+        "package.json",
+        "packages/runtime/src/ladder/match-history.ts",
+        "tooling/ml/series/human-proxy.ts",
+        "tooling/ml/series/human-proxy.test.ts",
+        "tooling/ml/series/train-human-proxy.ts",
+        "tooling/ml/series/train-human-proxy.test.ts",
+        "tooling/ml/series/proxy-arena.ts",
+        "tooling/ml/series/proxy-arena.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-architecture-series.puml",
       "covers": [
         "package.json",
