@@ -5,6 +5,7 @@ import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { FEATURE_VERSION } from "../../../packages/policy/src";
 import { select } from "../../../packages/starchess-ml/src/search";
+import { policyBytes } from "../ranker";
 import { FROZEN_PLAN_CORPUS, recordedPlanCorpus } from "./browser-model-fixtures";
 import { prepareDistilled, QUALIFIED_MODEL } from "./search-distillation";
 
@@ -16,17 +17,7 @@ const learned = await prepareDistilled();
 const parity = recordedPlanCorpus((snapshot, context) => select(snapshot, context, learned).selected);
 assert.deepEqual(parity, FROZEN_PLAN_CORPUS, "Frozen model decisions changed");
 
-const { stateWeights, actionWeights, output, bias } = learned.policyWeights;
-const vectors = [stateWeights, actionWeights, output, bias];
-const bytes = new Uint8Array(vectors.reduce((length, vector) => length + vector.length * 8, 0));
-const view = new DataView(bytes.buffer);
-let offset = 0;
-for (const vector of vectors) {
-  for (const weight of vector) {
-    view.setFloat64(offset, weight, true);
-    offset += 8;
-  }
-}
+const bytes = policyBytes(learned.policyWeights);
 const artifact = {
   version: "starchess.frozen-adjutant.v1",
   featureVersion: FEATURE_VERSION,

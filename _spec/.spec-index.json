@@ -85,6 +85,18 @@
     {
       "spec": "_spec/ml-architecture-series.puml",
       "covers": [
+        "package.json",
+        "packages/runtime/src/ladder/match-history.ts",
+        "packages/runtime/tests/ladder-match-history.test.ts",
+        "packages/starchess-ml/src/model.ts",
+        "packages/starchess-ml/src/proposals.ts",
+        "packages/starchess-ml/tests/proposals.test.ts",
+        "tooling/ml/series/train-history.ts",
+        "tooling/ml/series/train-history.test.ts",
+        "tooling/ml/series/training-arena.ts",
+        "tooling/ml/series/training-arena.test.ts",
+        "tooling/ml/series/training-health.ts",
+        "tooling/ml/series/training-report.ts",
         "tooling/ml/ranker.ts",
         "tooling/ml/series/panel.ts",
         "tooling/ml/series/staged-plans.ts",

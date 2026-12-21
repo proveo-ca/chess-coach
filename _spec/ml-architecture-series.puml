@@ -1,5 +1,17 @@
 @startuml ml-architecture-series
-' purpose: reproduce the qualified StarChess policy and value weights.
+' purpose: reproduce the qualified StarChess model and measure local training from Review histories.
+' covers: package.json
+' covers: packages/runtime/src/ladder/match-history.ts
+' covers: packages/runtime/tests/ladder-match-history.test.ts
+' covers: packages/starchess-ml/src/model.ts
+' covers: packages/starchess-ml/src/proposals.ts
+' covers: packages/starchess-ml/tests/proposals.test.ts
+' covers: tooling/ml/series/train-history.ts
+' covers: tooling/ml/series/train-history.test.ts
+' covers: tooling/ml/series/training-arena.ts
+' covers: tooling/ml/series/training-arena.test.ts
+' covers: tooling/ml/series/training-health.ts
+' covers: tooling/ml/series/training-report.ts
 ' covers: tooling/ml/ranker.ts
 ' covers: tooling/ml/series/panel.ts
 ' covers: tooling/ml/series/staged-plans.ts
@@ -15,7 +27,8 @@
 ' covers: packages/starchess-ml/src/frozen-model.json
 ' covers: packages/starchess-ml/tests/frozen-model.test.ts
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
-title StarChess · Training and frozen model
+' see: _spec/ladder-gate.puml
+title StarChess · Training, evaluation and frozen model
 
 component "Seeded engine openings\nDistinct snapshot and bank identities" as PANEL <<app>>
 component "Search teacher\nScores a wider Strategic shortlist" as TEACHER <<app>>
@@ -36,6 +49,61 @@ FIXTURE ARROW_MAIN FREEZE : check the plan selection digest
 FREEZE ARROW_MAIN MODEL : serialize and verify bytes
 PLAYER ARROW_MAIN MODEL : plan from fixed weights
 PANEL ARROW_OPTIONAL STAGED : common evaluation openings
+
+package "pnpm ml:train · Local experiment" {
+  component "Review history replay\nEngine-verified winner decisions" as REPLAY <<app>>
+  component "Expanded policy proposals\nStrategic shortlist + recipient alternatives" as POOL <<app>>
+  component "Winner imitation\nChronological split and final fit" as FIT <<app>>
+  component "Held-out search\nGenerated, scored and selected plans" as CHECK <<app>>
+  database "candidate.json\nNew policy and frozen value" as TRIAL <<db>>
+  component "Paired Arena\n500 ms per seat and decision" as ARENA <<app>>
+  database "Training health\nhealth.html and health.json" as HEALTH <<db>>
+}
+
+REPLAY ARROW_MAIN POOL : observation and planning parent
+POOL ARROW_MAIN FIT : rankable plans
+REPLAY ARROW_MAIN FIT : winner labels
+MODEL ARROW_MAIN FIT : initial policy
+FIT ARROW_MAIN CHECK : validation policy
+MODEL ARROW_MAIN CHECK : compare both pools with frozen weights
+FIT ARROW_MAIN TRIAL : refit after held-out evaluation
+TRIAL ARROW_OPTIONAL ARENA : swap seats on distinct openings
+MODEL ARROW_MAIN ARENA : baseline
+POOL ARROW_MAIN HEALTH : original and expanded coverage
+FIT ARROW_MAIN HEALTH : epoch losses and ranking accuracy
+CHECK ARROW_MAIN HEALTH : unassisted agreement
+ARENA ARROW_MAIN HEALTH : Elo, uncertainty and planning time
+
+note left of REPLAY
+  Automatic events advance replay without
+  adding decisions. A divergent replay stops
+  the session before training begins.
+end note
+
+note right of POOL
+  Record natural coverage before inserting
+  the winner's plan for supervision.
+  Normal play uses generated plans alone.
+end note
+
+note left of CHECK
+  The expanded pool retains Strategic plans
+  and admits legal alternatives from the
+  recipient's observation. Search compares
+  at most four proposals after tactical changes.
+end note
+
+note left of FIT
+  Evaluate the latest fifth of decisive games
+  separately. Restart from the original policy
+  for training on all eligible decisions.
+end note
+
+note right of ARENA
+  Any aborted game or fallback invalidates
+  the rating. The paired confidence interval
+  determines the verdict after twenty pairs.
+end note
 
 note bottom of VALUE
   Fit the residual over the heuristic leaf value.

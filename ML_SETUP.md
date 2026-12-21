@@ -43,6 +43,37 @@ pnpm ml:typecheck
 the model and training identities, the digest of 64 selected plans, and the shipped JSON bytes.
 `pnpm ml:freeze` writes the verified model. [Training and freeze architecture](_spec/ml-architecture-series.puml)
 
+## Train from Review and watch session health
+
+Export your games from Review. Run from the repository root with at least two distinct decisive games.
+
+```sh
+pnpm ml:train --match-history /path/to/starchess-match-history.json --pairs 40
+```
+
+Open the printed `health.html` path in a browser. The page refreshes every five seconds during the run.
+Each session gets a private directory under `.cache/ml/training-*`. The terminal prints progress and
+`health.json` holds the aggregate counts, epoch measurements, model identities, and Arena result.
+Use `--pairs 0` to run just the replay, training, and held-out checks.
+
+The trainer verifies each decision and automatic turn-opening event against the engine. A replay
+mismatch stops the run. It skips draws and duplicate trajectories. The winner supplies the plan
+for each decision. The latest fifth of games forms the validation set. The final fit restarts
+from the frozen policy and uses all eligible games with the original value coefficients.
+
+| Report section | What to check |
+| --- | --- |
+| Winner plans generated | Compare the original 12 proposals with up to 256. The expanded pool includes gas advances, mines, and same-turn moves with deployments. Coverage counts exact plans available before supervision. |
+| Learning curve | Compare training and validation loss. The two ranking rates distinguish naturally available plans from answers added for supervision. |
+| Held-out play | Follow the recorded plan through generation, scoring in the four search slots, and final selection. This check uses the normal planner without supplied answers. |
+| Arena | Each opening runs twice with colors swapped and a 500 ms planning budget. Passing requires at least 20 complete pairs and a 95% Elo interval entirely above zero. Any abort or fallback invalidates the rating. |
+
+The experimental policy uses the expanded pool in held-out play and the Arena. The playable Adjutant
+uses the qualified model. To reuse the experimental checkpoint in Bun, call
+`await loadTrainingCandidate(pathToCandidateJson)` from `tooling/ml/series/train-history.ts`.
+The Arena records its settings in `arena-manifest.json` and games in `arena-games.jsonl`.
+[Training architecture](_spec/ml-architecture-series.puml)
+
 ## Compare strength and inspect games
 
 ```sh

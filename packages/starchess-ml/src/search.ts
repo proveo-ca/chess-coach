@@ -43,7 +43,11 @@ export type SearchProposer = (
   strategic: (limit: number) => Plan[],
 ) => readonly Plan[];
 export type SearchEvaluator = (snapshot: ScFenSnapshot, bank: Bank, side: Side, heuristic: number) => number;
-export type SearchHooks = { propose?: SearchProposer; evaluate?: SearchEvaluator };
+export type SearchHooks = {
+  propose?: SearchProposer;
+  evaluate?: SearchEvaluator;
+  onScored?: (plan: Plan) => void;
+};
 
 export const LIMITS = {
   ownPlans: 4,
@@ -298,12 +302,14 @@ export function select(snapshot: ScFenSnapshot, ctx: MlPlanningContext, hooks: S
   const scenarios = replyScenarios(parent, ctx, profile);
   if (scenarios.length === 0) return { baseline, selected: fallback(), comparisons };
   let bestScore = scorePlan(baseline, ctx.side, scenarios, hooks.evaluate, profile, defense?.mineAt);
+  if (bestScore !== null) hooks.onScored?.(baseline);
   const hasTacticalAlternative = defense !== undefined || nominee !== undefined ||
     (profile?.visibleMines && parent.mines?.some((mine) => mine.color !== ctx.side));
   if (bestScore === null && !hasTacticalAlternative) return { baseline, selected, comparisons };
   for (const plan of candidates.slice(1)) {
     const score = scorePlan(plan, ctx.side, scenarios, hooks.evaluate, profile, defense?.mineAt);
     if (score === null) continue;
+    hooks.onScored?.(plan);
     comparisons++;
     if (bestScore === null || score > bestScore + 1e-9) {
       bestScore = score;

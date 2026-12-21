@@ -293,10 +293,15 @@ export function tutorialOpenings(
   return { settings, priorIdentityCount, skipped, openings: selected };
 }
 
-export function tutorialOpeningForSeed(seedIndex: number): PanelOpening {
+export function tryTutorialOpeningForSeed(seedIndex: number): PanelOpening | null {
   const opening = diversifiedOpening(seedIndex);
+  return opening && { seedIndex, identity: identity(opening), opening };
+}
+
+export function tutorialOpeningForSeed(seedIndex: number): PanelOpening {
+  const opening = tryTutorialOpeningForSeed(seedIndex);
   assert(opening, `Cannot reconstruct tutorial opening ${seedIndex}`);
-  return { seedIndex, identity: identity(opening), opening };
+  return opening;
 }
 
 export function openingManifest() {

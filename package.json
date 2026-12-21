@@ -28,6 +28,7 @@
     "ml:test": "CHESS_COACH_REFERENCE_ROOT=\"${CHESS_COACH_REFERENCE_ROOT:-$PWD/.cache/ml/reference-b4b24148}\" bun --no-env-file --no-install test packages/starchess-core/tests/native packages/contracts/tests packages/policy/tests packages/runtime/tests tooling/tests",
     "ml:typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
     "ml:freeze": "bun --no-env-file --no-install tooling/ml/series/freeze-browser-model.ts",
+    "ml:train": "bun --no-env-file --no-install tooling/ml/series/train-history.ts",
     "ladder:gate": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts gate",
     "ladder:coverage": "bun --no-env-file --no-install packages/runtime/src/ladder/cli.ts coverage",
     "ladder:three-way": "bun --no-env-file --no-install tooling/ml/series/three-way-ladder.ts",

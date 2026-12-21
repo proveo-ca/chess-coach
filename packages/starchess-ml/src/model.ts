@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-architecture-series.puml
 import { FEATURE_VERSION, FEATURES, STATE_FEATURES } from "@chess-coach/policy";
 import { inflateSync } from "fflate";
 import artifact from "./frozen-model.json";
@@ -29,8 +29,10 @@ export function decodeFrozenWeights(input: typeof artifact): RankerWeights {
   if (input.valueCoefficients.length !== VALUE_FEATURES.length || !input.valueCoefficients.every(Number.isFinite)) {
     throw new Error("Invalid frozen ML value coefficients");
   }
-  const encoded = Uint8Array.from(atob(input.policyF64leDeflate), byte => byte.charCodeAt(0));
-  const bytes = inflateSync(encoded);
+  return decodePolicyBytes(inflateSync(Uint8Array.from(atob(input.policyF64leDeflate), byte => byte.charCodeAt(0))));
+}
+
+export function decodePolicyBytes(bytes: Uint8Array): RankerWeights {
   if (bytes.byteLength !== byteLength) throw new Error("Invalid frozen ML policy size");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;

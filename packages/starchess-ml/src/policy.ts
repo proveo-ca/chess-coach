@@ -1,6 +1,7 @@
 // SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 import { injectedCandidateRow, planKey } from "@chess-coach/contracts/plan";
 import type { StarChessColor } from "@chess-coach/starchess-core/engine";
+import { expandedPlans } from "./proposals";
 import { encodeRankingInput, rankerForward, type RankerWeights } from "./ranker";
 import type { Plan, SearchProposer } from "./search";
 
@@ -17,16 +18,29 @@ export function encodePolicyPlans(plans: readonly Plan[], side: StarChessColor) 
 export function createPolicyProposer(
   weights: RankerWeights,
   onRanked?: (unscorableRows: number, changedOrder: boolean) => void,
+  options?: {
+    expanded?: boolean;
+    onPool?: (rows: ReturnType<typeof encodePolicyPlans>, strategicCount: number) => void;
+  },
 ): SearchProposer {
-  return (_snapshot, context, incumbent, strategic) => {
+  return (snapshot, context, incumbent, strategic) => {
     const observation = context.observationJson;
     if (!observation) throw new Error("ML proposal requires a recipient observation");
     const first = incumbent[0];
     if (!first) return incumbent;
-    const pool = strategic(PROPOSAL_COUNT);
-    const rows = encodePolicyPlans(pool, context.side);
+    const shortlist = strategic(PROPOSAL_COUNT);
+    const rows = encodePolicyPlans(shortlist, context.side);
+    const strategicCount = rows.length;
+    if (options?.expanded) {
+      const additions = expandedPlans(snapshot, context, observation, shortlist);
+      for (const row of encodePolicyPlans(additions, context.side)) {
+        rows.push({ ...row, index: shortlist.length + row.index });
+      }
+    }
+    options?.onPool?.(rows, strategicCount);
+    const unscorable = shortlist.length - strategicCount;
     if (rows.length === 0) {
-      onRanked?.(pool.length, false);
+      onRanked?.(unscorable, false);
       return incumbent;
     }
     const { logits } = rankerForward(weights, encodeRankingInput(observation, rows.map(row => row.row)));
@@ -42,7 +56,7 @@ export function createPolicyProposer(
       chosen.add(key);
       if (candidates.length === SEARCH_SLOTS) break;
     }
-    onRanked?.(pool.length - rows.length, candidates.map(planKey).join("\n") !== incumbent.map(planKey).join("\n"));
+    onRanked?.(unscorable, candidates.map(planKey).join("\n") !== incumbent.map(planKey).join("\n"));
     return candidates;
   };
 }

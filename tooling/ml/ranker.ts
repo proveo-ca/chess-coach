@@ -1,6 +1,20 @@
 // SPEC: _spec/ml-architecture-series.puml
 import { FEATURES, STATE_FEATURES } from "../../packages/policy/src";
-import { HIDDEN, rankerForward, type RankingInput } from "../../packages/starchess-ml/src/ranker";
+import { HIDDEN, rankerForward, type RankerWeights, type RankingInput } from "../../packages/starchess-ml/src/ranker";
+
+export function policyBytes({ stateWeights, actionWeights, output, bias }: RankerWeights) {
+  const vectors = [stateWeights, actionWeights, output, bias];
+  const bytes = new Uint8Array(vectors.reduce((length, vector) => length + vector.byteLength, 0));
+  const view = new DataView(bytes.buffer);
+  let offset = 0;
+  for (const vector of vectors) {
+    for (const weight of vector) {
+      view.setFloat64(offset, weight, true);
+      offset += Float64Array.BYTES_PER_ELEMENT;
+    }
+  }
+  return bytes;
+}
 
 export const rankerTrainingSettings = Object.freeze({
   epochs: 8,

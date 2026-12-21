@@ -1,14 +1,77 @@
-// SPEC: _spec/ladder-gate.puml
+// SPEC: _spec/ladder-gate.puml, _spec/ml-architecture-series.puml
 import { expect, test } from "bun:test";
 import { truncateSync, writeFileSync } from "node:fs";
 import { enumerateCandidates } from "@chess-coach/policy";
 import { readBoundedCorpusFile } from "../src/corpus";
 import { injectedCandidateRow } from "../src/ladder/candidate-row";
 import { ladderCli } from "../src/ladder/cli";
-import { MATCH_HISTORY_SEED_BASE, MAX_CORPUS_FILE_BYTES, MAX_CORPUS_PLIES, harvestMatchHistoryWinners } from "../src/ladder/match-history";
+import {
+  MATCH_HISTORY_SEED_BASE,
+  MAX_CORPUS_FILE_BYTES,
+  MAX_CORPUS_PLIES,
+  harvestMatchHistoryWinners,
+  isMatchHistoryGame,
+  replayMatchHistoryGame,
+  type MatchHistoryGame,
+} from "../src/ladder/match-history";
 import { planKey } from "../src/ladder/plan-key";
 import { matchHistoryFixture } from "./ladder-fixture";
 import { repositoryScratch } from "./repository-scratch";
+
+const chipGame: MatchHistoryGame = {
+  result: "win",
+  playerColor: "w",
+  scfens: [
+    "SCFEN|8/8/8/8/8/8/8/Kk6|21|32|P|G:33:33|B:5:5|Q:w:;b:",
+    "SCFEN|8/8/8/8/8/8/8/Kk6|21|21|P|G:33:33|B:5:5|Q:w:;b:",
+    "SCFEN|8/8/8/8/8/8/8/Kk6|22|21|P|G:00:33|B:8:8|Q:w:;b:",
+    "SCFEN|8/8/8/8/8/8/8/Kk6|23|10|O|G:33:33|B:8:8|Q:w:;b:",
+  ],
+  resolves: [{ queue: [] }, { queue: [] }, { queue: [] }],
+};
+
+test("opening damage and the terminal hit consume replay entries while a genuine pass yields a label", () => {
+  const plies: number[] = [];
+  const replay = replayMatchHistoryGame(chipGame, (parent, plans, ply) => {
+    plies.push(ply);
+    expect(parent.phase).toBe("opened");
+    expect(parent.snapshot.ccLives).toEqual({ w: 2, b: 1 });
+    expect(parent.recipients.w.observation.own.ccLives).toBe(2);
+    expect(plans).toEqual({ w: [], b: [] });
+  });
+  expect(plies).toEqual([1]);
+  expect(replay).toMatchObject({ truncatedAt: null, automatic: 2, session: { phase: "terminal" } });
+  const { report, windows } = harvestMatchHistoryWinners([chipGame]);
+  expect(report).toMatchObject({ truncatedGames: 0, windows: 1 });
+  expect(windows[0]).toMatchObject({ window: 1, teacherActions: [] });
+});
+
+test("replay checks each opening event and rejects actions or extra records after a terminal hit", () => {
+  const { scfens, resolves } = chipGame;
+  const corrupted = [
+    { ...chipGame, resolves: [{ queue: [{ color: "w" }] }, ...resolves.slice(1)] },
+    { ...chipGame, scfens: [scfens[0]!, scfens[0]!, ...scfens.slice(2)] },
+    { ...chipGame, resolves: [...resolves, { queue: [] }], scfens: [...scfens, scfens[3]!] },
+    { ...chipGame, scfens: [...scfens.slice(0, 3), scfens[2]!] },
+  ];
+  const { report } = harvestMatchHistoryWinners(corrupted);
+  expect(report.perGame.map(game => [game.truncatedAt, game.windows])).toEqual([[0, 0], [1, 0], [3, 1], [3, 1]]);
+});
+
+test("malformed actions and invalid openings are isolated from later games", () => {
+  const game = matchHistoryFixture();
+  const malformed = { ...game, resolves: [{ queue: [null] }, { queue: [] }] };
+  expect(isMatchHistoryGame(malformed)).toBe(false);
+  const { report } = harvestMatchHistoryWinners([
+    { ...game, scfens: ["bad opening", ...game.scfens.slice(1)] },
+    { ...game, resolves: [{ queue: [{ color: "x" }] }, { queue: [] }] },
+    { ...game, resolves: [{ queue: [{ color: "b", kind: "unknown" }] }, { queue: [] }] },
+    game,
+  ]);
+  expect(report.perGame.map(entry => entry.truncatedAt)).toEqual([0, 0, 0, null]);
+  expect(report.windows).toBe(2);
+  expect(() => replayMatchHistoryGame(game, () => { throw new Error("training failure"); })).toThrow("training failure");
+});
 
 test("winner windows are deterministic and label both player and opponent wins", () => {
   const games = [matchHistoryFixture(), matchHistoryFixture("loss"), matchHistoryFixture("draw")];
