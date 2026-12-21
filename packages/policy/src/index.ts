@@ -5,7 +5,7 @@ import type { Square, StarChessColor } from "@chess-coach/starchess-core/engine"
 import { UNIT_COST } from "@chess-coach/starchess-core/engine/constants";
 import layout from "../../../schemas/feature-layout.json";
 
-export { ENUMERATION_VERSION, MAX_CANDIDATES, MAX_CANDIDATE_ACTIONS, MAX_CANDIDATE_EXTENSIONS, enumerateCandidates } from "./candidates";
+export { ENUMERATION_VERSION, MAX_CANDIDATES, MAX_CANDIDATE_ACTIONS, MAX_CANDIDATE_EXTENSIONS, createPlanGrammar, enumerateCandidates } from "./candidates";
 export type { CandidateBatch } from "./candidates";
 
 for (const value of Object.values(layout)) if (Array.isArray(value)) Object.freeze(value);

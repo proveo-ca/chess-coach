@@ -1,4 +1,4 @@
-// SPEC: _spec/candidate-generation.puml
+// SPEC: _spec/candidate-generation.puml, _spec/ml-challenger.puml
 import { decodeCandidate, decodeObservation } from "@chess-coach/contracts";
 import type { Candidate, Observation } from "@chess-coach/contracts";
 import { MAX_GAME_TURNS, MAX_MINES_PER_SIDE, UNIT_COST, appendTimeSpecialAnchor, charonDiagonalSquaresFromSquare,
@@ -134,14 +134,52 @@ export type CandidateBatch = {
   readonly stopReason: "capacity" | "attempts" | "exhausted" | "terminal";
 };
 
-export function enumerateCandidates(observationJson: string): CandidateBatch {
-  const observation = decodeObservation(observationJson);
-  const knowledge: PlanningKnowledge = {
+function planningKnowledge(observation: Observation): PlanningKnowledge {
+  return {
     side: observation.side,
     knownPieces: new Map(observation.cells.flatMap(cell => cell.visibility !== "unknown" && cell.piece ? [[cell.square, cell.piece] as const] : [])),
     unknownSquares: new Set(observation.cells.filter(cell => cell.visibility === "unknown").map(cell => cell.square)),
     ownMines: new Set(observation.own.mines), ownSiegedTanks: new Set(observation.own.siegedTanks),
   };
+}
+
+export function createPlanGrammar(observationJson: string) {
+  const observation = decodeObservation(observationJson);
+  const knowledge = planningKnowledge(observation);
+  const terminal = observation.own.ccLives === 0 || observation.turn >= MAX_GAME_TURNS;
+  const lastRank = observation.side === "w" ? "8" : "1";
+
+  function accepts(prefix: readonly Action[], action: Action): boolean {
+    if (action.timing < (prefix.at(-1)?.timing ?? "B")) return false;
+    if ((action.kind === "deploy" || action.kind === "tacticalJump") && knowledge.unknownSquares.has(action.to)) return false;
+    if (action.kind === "classical") {
+      const actor = classicalActorAt(knowledge.knownPieces, prefix, observation.side, action.from);
+      const promotes = actor?.type === "p" && (action.to[1] === lastRank || classicalRewriteCoordinatesAfterB(prefix, action)?.to[1] === lastRank);
+      if (promotes !== (action.promotion !== undefined)) return false;
+    }
+    return permitted(observation, knowledge, prefix, action);
+  }
+
+  return {
+    next(prefix: readonly Action[]): Action[] {
+      const { actions } = decodeCandidate(JSON.stringify({ version: "chess-coach.candidate.v1", actions: prefix }), observation.side);
+      if (terminal) return [];
+      for (const [index, action] of actions.entries()) {
+        if (!accepts(actions.slice(0, index), action)) throw new Error("Illegal plan prefix");
+      }
+      if (actions.length === MAX_CANDIDATE_ACTIONS) return [];
+      const result: Action[] = [];
+      for (const action of extensions(knowledge, actions)) {
+        if (accepts(actions, action)) result.push(action);
+      }
+      return result;
+    },
+  };
+}
+
+export function enumerateCandidates(observationJson: string): CandidateBatch {
+  const observation = decodeObservation(observationJson);
+  const knowledge = planningKnowledge(observation);
   const pass = decodeCandidate(JSON.stringify({ version: "chess-coach.candidate.v1", actions: [] }), observation.side);
   if (observation.own.ccLives === 0 || observation.turn >= MAX_GAME_TURNS) return Object.freeze({
     version: ENUMERATION_VERSION, candidates: Object.freeze([pass]), attemptedExtensions: 0,

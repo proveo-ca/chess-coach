@@ -48,7 +48,10 @@ import { createMatchStateFromScfen } from "~/app/matchReducer";
 import { BaseScreen } from "~/app/BaseScreen.tsx";
 import { MatchResultModal } from "~/components/features/MatchResultModal";
 import { NewAchievementsModal } from "~/components/features/NewAchievementsModal";
+// SPEC: _spec/ml-blind-trial.puml
+import { FROZEN_MODEL_ID } from "@chess-coach/starchess-ml";
 import { createMlOpponent } from "~/ml/opponent";
+import { beginTrial, canResumeTrial } from "~/ml/trial";
 import { restoreMlSessionHistory } from "~/ml/sessionHistory";
 import { noteAchievementUnlocks, unlockedLevel } from "~/store/achievementStore";
 import { LiveMatchShell } from "~/screens/LiveMatchShell";
@@ -261,6 +264,7 @@ const MatchInner: Component<{
     historySaved = true;
     const earned = finalizeAchievementLive(result, achievementOpponent(record));
     addMatchRecord(record);
+    props.mlOpponent?.finishTrial?.(result);
     clearMatchSession();
     props.onMatchFinished(props.matchId, result, earned);
   });
@@ -328,7 +332,16 @@ const LiveMatchSession: Component<{
     ...seeded.liveSnapshot,
     stored: { w: economies.w.stored, b: economies.b.stored },
   };
+  const assignment = () => {
+    const trialId = import.meta.env.VITE_STARC_TRIAL_ID;
+    const diagnostic = import.meta.env.MODE === "trial-qa";
+    if (!trialId || (!diagnostic && (import.meta.env.MODE !== "trial" || navigator.webdriver)) ||
+        readScfenQuery(browserLocation.search())) return;
+    if (boot.scfen !== STAR_STARTING_SCFEN && !canResumeTrial(boot.matchId, FROZEN_MODEL_ID, trialId, diagnostic)) return;
+    return beginTrial(boot.matchId, FROZEN_MODEL_ID, trialId, diagnostic);
+  };
   const mlOpponent = props.opponent === "ml" ? createMlOpponent({
+    trial: import.meta.env.DEV ? assignment() : undefined,
     matchId: boot.matchId,
     side: props.team === "w" ? "b" : "w",
   }) : undefined;

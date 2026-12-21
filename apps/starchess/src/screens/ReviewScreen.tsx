@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/replay-import.puml, _spec/_plans/game-export-localstorage.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/replay-import.puml, _spec/_plans/game-export-localstorage.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-live-evaluation.puml
 /**
  * Match history list + DualNav replay — `/review` and `/review/:id`.
  * List chrome mirrors Coach Review: Playing as + date (no First move, no title).
@@ -8,6 +8,8 @@
  */
 import { A, useNavigate, useParams } from "@solidjs/router";
 import { parseScFen } from "@chess-coach/starchess-core";
+import { FROZEN_MODEL_ID } from "@chess-coach/starchess-ml";
+import { trialReport } from "~/ml/trial";
 import {
   For,
   Show,
@@ -107,6 +109,7 @@ const savedTurnCountLabel = (game: StarChessGameRecord): string | undefined => {
 const MatchList: Component<{
   games: StarChessGameRecord[];
   activeId?: string;
+  trialOpponents?: ReadonlyMap<string, string>;
 }> = (props) => (
   <div
     class={styles.list}
@@ -156,6 +159,9 @@ const MatchList: Component<{
             </div>
             <Show when={g.playerName}>
               <div class={styles.name}>{clampPlayerName(g.playerName)}</div>
+            </Show>
+            <Show when={g.opponent === "ml" && !g.arenaPlayers && props.trialOpponents?.get(g.id)}>
+              {(label) => <div class={styles.meta}>{label()}</div>}
             </Show>
             <Show when={strategicFallbackLabel(g)}>
               {(label) => <div class={styles.meta}>{label()}</div>}
@@ -480,8 +486,39 @@ const ArenaLibrary: Component = () => {
   );
 };
 
+// SPEC: _spec/ml-blind-trial.puml
+const TrialResults: Component<{ report: ReturnType<typeof trialReport> }> = (props) => {
+  const report = props.report;
+  if (!report) return <p role="alert">Trial record unavailable. Check this browser’s storage.</p>;
+  const title = report.diagnostic ? "A/B test fixtures" : "Blind CPU trial";
+  if (report.blinded) return <p>{title} · {report.completed} of {report.target} completed</p>;
+  const percent = (x: number) => (x * 100).toFixed(1);
+  const player = report.diagnostic ? "Player" : "Human";
+  return (
+    <section class={styles.tile} aria-label="CPU trial results">
+      <strong>{title} · {report.diagnostic ? "simulated" : "human"} results</strong>
+      <For each={[report.frozen, report.challenger]}>{(arm, index) =>
+        <p>{player} vs {index() ? "Challenger" : "Current Frozen"} ({arm.modelId.slice(0, 8)}) · {arm.wins} wins,
+          {" "}{arm.draws} draws, {arm.losses} losses · {percent(arm.humanScore)}% score
+          {" "}· {arm.fallbackTurns} fallback turns</p>
+      }</For>
+      <p>{player} score change against Challenger · {percent(report.humanScoreDelta)} percentage points
+        {" "}(95% interval {percent(report.delta95[0])} to {percent(report.delta95[1])}, assuming independent games)</p>
+    </section>
+  );
+};
+
 const ReviewListShell: Component<{ activeId?: string }> = (props) => {
   const filters = useMatchHistoryFilters();
+  const diagnostic = import.meta.env.MODE === "trial-qa";
+  const trialId = import.meta.env.DEV && (diagnostic || import.meta.env.MODE === "trial") && import.meta.env.VITE_STARC_TRIAL_ID;
+  const report = trialId ? trialReport(FROZEN_MODEL_ID, trialId, diagnostic) : undefined;
+  const trialOpponents = report && !report.blinded
+    ? new Map(report.assignments.map(game => [
+        game.matchId,
+        `Trial opponent · ${game.modelId === report.frozen.modelId ? "Current Frozen" : "Challenger"}`,
+      ]))
+    : undefined;
   const historyFilters = (compact?: boolean) => (
     <MatchHistoryFilters
       colorFilter={filters.colorFilter()}
@@ -509,9 +546,11 @@ const ReviewListShell: Component<{ activeId?: string }> = (props) => {
         </Screen.SidebarInset>
         <Screen.BoardArea>
           <div class={`${styles.listPane} neon-scroll`}>
+            {trialId && <TrialResults report={report} />}
             <MatchList
               games={filters.visibleGames()}
               activeId={props.activeId}
+              trialOpponents={trialOpponents}
             />
           </div>
         </Screen.BoardArea>
@@ -583,6 +622,7 @@ const ReviewDetail: Component<{ record: StarChessGameRecord }> = (props) => {
       <ReviewDemoScreen
         history={history}
         dynamicTurnDock
+        showEvaluation
         matchTitle={matchTitle}
         reviewLabel={
           isArena

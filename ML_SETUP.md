@@ -108,6 +108,163 @@ records. A fallback or abort invalidates the comparison. Treat the results as a 
 Only real human games measure performance against Human.
 [Human Proxy architecture](_spec/ml-human-proxy.puml) · [Evaluation plan](_spec/_plans/PLAN-ml-adjutant.md)
 
+## Evaluate plans and train a sequence proxy
+
+Review shows the full-board graph after play. Each 100 points represents one banked mineral.
+The graph uses seven fixed components and marks reconstructed balances as estimates.
+Single Player shows no position score. Internal forecasts share the same weighted replies
+across candidate plans. Compare a forecast with the actual result only after settlement.
+
+Run these commands at the repository root. Set `HISTORY` to a private Review export,
+`CANDIDATE` to the training checkpoint and `LEAGUE` to the original four-seat Arena directory
+with its manifest and numbered record files. Each command prints its output directory.
+Set `CORPUS` to the verified league directory and `TRIAL` to the sequence run's `trial.json`.
+
+```sh
+mkdir -p .cache/ml
+bun tooling/ml/series/arena-corpus.ts "$LEAGUE" "$CANDIDATE"
+bun tooling/ml/series/plan-audit.ts "$CORPUS" "$CANDIDATE"
+bun tooling/ml/series/train-sequence.ts "$HISTORY"
+bun tooling/ml/series/refine-proxy.ts "$HISTORY" "$TRIAL" "$CANDIDATE"
+```
+
+The corpus builder replays both colors. It requires the original model identities,
+outcome, history digest and window count for every game. The audit emits a per-turn trace.
+Keep these files private. A verified history digest establishes agreement at the final
+record. The earlier receipts do not contain individual position digests.
+
+The sequence experiments enable legacy marker handling and report partial games.
+The trial uses the oldest training games. Its validation loss covers only representable
+prefixes. Imitation rates include all held-out decisions. The proxy ranks up to 48 completed
+plans from the beam, then adds unique older proposals to measure coverage up to 256.
+The first choice comes from the beam. A full-data refit produces `proxy.json` for the
+80-game diagnostic Arena. Keep the trial checkpoint separate for out-of-sample predictions.
+Inspect `health.json` for exclusions, loss, coverage and latency, then read `summary.json`
+for interactive results. Neither result establishes strength against a human.
+
+[Position evaluation](_spec/ml-live-evaluation.puml) · [Challenger experiments](_spec/ml-challenger.puml)
+
+## Check forecast errors and fork defenses
+
+```sh
+bun tooling/ml/series/predict-replies.ts "$HISTORY" "$TRIAL"
+bun tooling/ml/series/forks.ts "$HISTORY" "$TRIAL"
+```
+
+Both commands use December 2026 games and require the training-only checkpoint
+from the same export. The predictor compares two Strategic replies with a mix of
+one Strategic reply and one learned reply per hidden-position hypothesis.
+It preserves the other Strategic option when the learned reply duplicates the first
+or fails admission. Read the held-out promotion counts separately for visible,
+remembered and unseen runners. Timing covers the reply generator alone.
+
+The branch runner selects verified positions using visible or remembered threats.
+Each time a new defense type becomes available in a game, it compares available
+alternatives with the recorded defense. The attacker keeps the same initial queue.
+From the next turn a proxy and the experimental defender choose new plans.
+The original defense also gets this adaptive continuation. The scores describe
+simulated outcomes. Several forks can belong to one game.
+Use only `training.jsonl` for learning. Group validation rows by trajectory and ply.
+
+## Calibrate value and train against a population
+
+Set `FORKS` to the completed branch directory and `VALUE` to the calibration run's
+`value.json`. Keep each directory unchanged. The trainer checks the branch checksums.
+
+```sh
+bun tooling/ml/series/fit-value.ts "$CORPUS" "$FORKS"
+bun tooling/ml/series/population.ts "$CORPUS" "$FORKS" "$TRIAL" "$VALUE"
+```
+
+The first fit reserves every fifth sorted opening seed. A lower multiclass Brier score
+or log loss means better predictions on those games. The ordering check skips tied
+outcomes and branches that terminate on the first commitment. It counts correct
+preferences among the remaining alternatives.
+
+The population run mixes 112 new games with the training positions and adaptive branches.
+It writes a new `value.json`. Its `id` identifies the value weights and `challenger`
+identifies the combined model and planning profile. Keep the stage 1 graph unchanged
+when comparing calibrations. Use new Arena seeds to measure playing strength.
+
+## Qualify a challenger
+
+Set `PROXY` to the refined full-fit `proxy.json` and `POPULATION` to the population directory.
+The following comparison uses the calibration checkpoint before the population refit.
+
+```sh
+bun tooling/ml/series/qualify.ts "$HISTORY" "$TRIAL" "$PROXY" "$VALUE" "$POPULATION"
+```
+
+The manifest pins 200 new opening positions, 900 paired units, model IDs, a 500 ms
+planning limit and acceptance margins before any game starts. The challenger plays
+400 games each against Current Frozen and the full-fit proxy, 200 against Strategic
+and 100 against Naive. Current Frozen repeats the 700 shared-opponent games.
+Use `summary.json` only after both halves of every pair finish without fallback.
+
+Read `direct` as challenger Elo relative to Current Frozen. The other comparisons
+measure the difference in game score on identical starts. A draw earns 0.5.
+Each bootstrap sample keeps both colors and the matching controls together.
+The lower 95% bound must exceed zero for direct Elo and the proxy comparison.
+The lower bounds against Strategic and Naive must each exceed −0.05.
+The script never replaces shipped weights. Check human transfer separately.
+
+## Verify browser prerequisites
+
+```sh
+E2E_TARGET=starchess pnpm --filter chess-coach-e2e exec playwright test --project=chromium \
+  starchess-webllm.spec.ts
+```
+
+The probe asks the installed WebLLM engine for a compatible GPU and checks for a
+StarChess MLC model library. Set `STARCHESS_MLC_WASM` to its path if it lives outside
+`apps/starchess/public/models/starchess-mlc.wasm`. A skipped probe leaves qualification open.
+The test browser reported no compatible GPU. This repository has no compiled StarChess MLC library.
+Even with both prerequisites, qualification requires a WebLLM runner that loads the trained
+parameters and reproduces Arena plans within budget. The following CPU checks cover a separate path.
+
+## Run the local blinded CPU comparison
+
+Set `QUALIFICATION` to the directory containing the completed Arena manifest.
+Use the same training-only sequence checkpoint and value network that generated the challenger.
+
+```sh
+bun tooling/ml/series/browser-trial.ts "$TRIAL" "$VALUE" "$QUALIFICATION/manifest.json"
+export STARC_TRIAL_ID="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).ids.challenger)' "$QUALIFICATION/manifest.json")"
+pnpm --dir apps/starchess exec vite --mode trial
+```
+
+The first command checks both model identities and generates eight paired fixtures under
+`.cache/ml/browser-<id>/`. The local server uses port 5174. Open
+[StarChess on the trial server](http://127.0.0.1:5174/starchess/) and choose **Single Player → ML**.
+Keep one tab, browser profile, hostname and port throughout the comparison.
+Use a dedicated local origin. The UI hides assignments, but developer tools can read the
+schedule in local storage. Clearing site data removes the trial record.
+
+The trial shuffles 50 games per model. A refresh resumes the same assignment.
+Abandoning a game leaves its slot available. Custom positions and imported games do
+not count. The worker records the actual model or Strategic fallback on each committed turn.
+Normal play on port 5173 and production builds continue to use Current Frozen.
+
+Single Player shows no trial status or evaluation. [Review](http://127.0.0.1:5174/starchess/review)
+shows the count of completed games. Open a replay to inspect its full-board score and
+seven components. After 100 completions, Review labels each participating replay and
+compares human wins, draws, losses, score and fallback turns by model. A negative difference
+in human score favors the challenger. The 95% interval assumes independent games.
+Repeated play by one person can violate that assumption. Keep CPU results separate
+from WebLLM qualification and simulated Arena results.
+
+For automated checks, use the dedicated QA mode on the Playwright target's port.
+Start the first command in a terminal and run the second from another terminal with
+the same `STARC_TRIAL_ID`. The fixtures use a separate diagnostic storage key.
+
+```sh
+pnpm --dir apps/starchess exec vite --mode trial-qa --port 5175
+E2E_TARGET=starchess pnpm --filter chess-coach-e2e exec playwright test --project=chromium \
+  starchess-trial.spec.ts
+```
+
+[Trial architecture](_spec/ml-blind-trial.puml) · [Qualification results](_spec/_plans/PLAN-ml-adjutant.md#paired-qualification-on-200-opening-positions)
+
 ## Compare strength and inspect games
 
 ```sh
@@ -201,7 +358,7 @@ pnpm --filter @chess-coach/starchess-arena test
 pnpm build:starchess
 pnpm --filter @chess-coach/starchess check:bundle
 E2E_TARGET=starchess pnpm --filter chess-coach-e2e exec playwright test --project=chromium \
-  starchess-ml-opponent.spec.ts starchess-review-turns.spec.ts
+  starchess-ml-opponent.spec.ts starchess-review-turns.spec.ts starchess-evaluation.spec.ts
 ```
 
 The focused browser tests exercise a worker turn, resume, and Review using isolated game data.

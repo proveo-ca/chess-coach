@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-human-proxy.puml
+// SPEC: _spec/ml-human-proxy.puml, _spec/ml-challenger.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -106,12 +106,12 @@ function opponent(id: Opponent, models: Record<typeof frozen | typeof contender,
 }
 
 export async function runProxyArena(
-  model: Awaited<ReturnType<typeof loadHumanProxy>>,
+  model: Awaited<ReturnType<typeof loadHumanProxy>> | { modelId: string; sourceSha256: string; driver: LadderSideDriver },
   candidate: FrozenMlModel,
   panel: readonly PanelOpening[],
   directory: string,
 ) {
-  const driver = proxyDriver(model.weights);
+  const driver = "driver" in model ? model.driver : proxyDriver(model.weights);
   assert(driver.scriptId === proxy && driver.kind === "recipient");
   const models = { [frozen]: loadFrozenModel(), [contender]: candidate };
   const units = proxySchedule(panel);

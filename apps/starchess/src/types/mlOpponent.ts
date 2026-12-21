@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml
 import type { PackedResolves, ScAction, ScActionInput, ScFenSnapshot } from "@chess-coach/starchess-core";
 import type { MlPlanningContext } from "@chess-coach/starchess-ml";
 
@@ -30,4 +30,4 @@ export type MlWorkerReply =
   | { kind: "ready" }
   | { kind: "unavailable" }
   | { kind: "rejected"; requestId: number }
-  | { kind: "plan"; requestId: number; actions: readonly ScActionInput[] };
+  | { kind: "plan"; requestId: number; actions: readonly ScActionInput[]; modelId?: string };

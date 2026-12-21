@@ -3,7 +3,9 @@
 ' purpose: resolveTurn control flow — how one classical plan is classified into a
 ' bucket, and what each phase then does with those buckets.
 ' covers: packages/starchess-core/src/resolve/resolve-turn.ts
+' covers: packages/starchess-core/tests/native/turn-resolution.e2e.test.ts
 ' covers: packages/starchess-core/src/__tests__/rook/**
+' covers: packages/starchess-core/src/__tests__/collision/fogVacatedTarget.test.ts
 ' see also: _spec/packages/starchess-core/gas-phase-vacancy.puml
 !include ../../themes/proveo.puml
 
@@ -93,7 +95,14 @@ was parked there, arrived the same tick, or they passed head-on
 mid-edge (reported on the lower-named square);
     endif
   else (no)
-    :``land`` each mover as planned;
+    if (Reciprocal ground landings on adjacent origins?) then (yes)
+      :Resolve the head-on crossing on the lower-named square.
+      Neither unit reaches a mine beyond the crossing;
+    else (no)
+      :Apply a departure before another landing on that origin.
+      Keep both destinations from the common pre-wave board.
+      Preserve airborne swaps;
+    endif
   endif
   :``land``: destination still held by an enemy → capture + occupy, **unless**\nanother mover already landed there (""destinationsWritten"", phase 3 only)\n→ **both die**, tile empty, no cue;
   :""mineContact"" over ""[extraStepFrom?, …pathContactSquares, dest]""

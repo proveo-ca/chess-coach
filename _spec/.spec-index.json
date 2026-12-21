@@ -83,6 +83,74 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/ml-live-evaluation.puml",
+      "covers": [
+        "packages/starchess-ml/src/evaluation.ts",
+        "packages/starchess-ml/src/projections.ts",
+        "packages/starchess-ml/tests/evaluation.test.ts",
+        "packages/starchess-ml/tests/projections.test.ts",
+        "tooling/ml/series/arena-corpus.ts",
+        "tooling/ml/series/plan-audit.ts",
+        "apps/starchess/src/screens/ReviewScreen.tsx",
+        "apps/starchess/src/demos/ReviewDemoScreen.tsx",
+        "apps/starchess/src/presentation/hud/components/PositionEvaluation.tsx",
+        "apps/starchess/src/presentation/hud/components/PositionEvaluation.module.css",
+        "apps/e2e/tests/starchess/starchess-evaluation.spec.ts",
+        "apps/starchess/vitest.config.ts",
+        "apps/starchess/vitest.coverage-full.config.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-challenger.puml",
+      "covers": [
+        "packages/policy/src/candidates.ts",
+        "packages/policy/src/index.ts",
+        "packages/policy/tests/continuations.test.ts",
+        "packages/starchess-ml/src/sequence.ts",
+        "packages/starchess-ml/tests/sequence.test.ts",
+        "tooling/ml/series/train-sequence.ts",
+        "tooling/ml/series/train-sequence.test.ts",
+        "tooling/ml/series/refine-proxy.ts",
+        "tooling/ml/series/proxy-arena.ts",
+        "tooling/ml/series/refine-proxy.test.ts",
+        "tooling/ml/series/predict-replies.ts",
+        "tooling/ml/series/predict-replies.test.ts",
+        "tooling/ml/series/forks.ts",
+        "tooling/ml/series/forks.test.ts",
+        "tooling/ml/series/fit-value.ts",
+        "tooling/ml/series/fit-value.test.ts",
+        "tooling/ml/series/population.ts",
+        "tooling/ml/series/population.test.ts",
+        "tooling/ml/series/qualify.ts",
+        "tooling/ml/series/qualify.test.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/opponent.ts",
+        "packages/starchess-ml/src/calibrated.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-blind-trial.puml",
+      "covers": [
+        "tooling/ml/series/browser-trial.ts",
+        "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
+        "apps/e2e/tests/starchess/starchess-trial.spec.ts",
+        "apps/starchess/src/ml/trial.ts",
+        "apps/starchess/src/ml/opponent.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/screens/SingleScreen.tsx",
+        "apps/starchess/src/screens/ReviewScreen.tsx",
+        "apps/starchess/vite.config.ts",
+        "apps/starchess/scripts/check-bundle-boundary.mjs",
+        "packages/starchess-ml/package.json",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/src/__tests__/ml/trial.test.ts",
+        "packages/starchess-ml/src/challenger.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-human-proxy.puml",
       "covers": [
         "package.json",
@@ -199,7 +267,8 @@
         "packages/starchess-core/src/engine/classical-resolution.ts",
         "packages/starchess-core/src/resolve/resolve-turn.ts",
         "packages/starchess-core/src/resolve/submit-turn.ts",
-        "packages/starchess-core/src/__tests__/engine-consolidation.test.ts"
+        "packages/starchess-core/src/__tests__/engine-consolidation.test.ts",
+        "packages/starchess-core/tests/native/canonical-classical.test.ts"
       ],
       "fingerprint": null
     },
@@ -444,6 +513,7 @@
       "spec": "_spec/packages/starchess-core/resolve-turn-activity.puml",
       "covers": [
         "packages/starchess-core/src/resolve/resolve-turn.ts",
+        "packages/starchess-core/tests/native/turn-resolution.e2e.test.ts",
         "packages/starchess-core/src/__tests__/rook/**",
         "packages/starchess-core/src/__tests__/collision/fogVacatedTarget.test.ts"
       ],

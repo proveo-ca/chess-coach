@@ -1,6 +1,8 @@
 # Canonical classical settlement
 
-Current ownership: [engine-consolidation.puml](engine-consolidation.puml) retains `starchess-core/src/resolve/resolve-turn.ts` as the single physical resolver behind product and native validation facades. [game-core.md](game-core.md) specifies the approved live own-Marine promotion guard and delayed-swap `phase3.mines` synchronization. **Move tests; retire shim** places the retained classical tests, corpus helper and fixture under `packages/starchess-core/tests/native` and retires the forwarding workspace without changing canonical core source. Current command: `bun test packages/starchess-core/tests/native`. Fresh layout verification is pending; [architecture.md](architecture.md#current-consolidation-verification--scoped-bun-pass) retains the historical consolidation pass. Native/runtime/training qualifications remain separate. The reference results and paths below describe historical source; fixture bytes/modes and raw historical source fields remain unchanged.
+[Engine consolidation](engine-consolidation.puml) keeps the product and native validation paths on the same physical resolver in `packages/starchess-core/src/resolve/resolve-turn.ts`. [Game core](game-core.md) specifies the live own-Marine promotion guard and delayed-swap `phase3.mines` synchronization.
+
+Run `bun test packages/starchess-core/tests/native` for the current cases. [Architecture](architecture.md#current-consolidation-verification--scoped-bun-pass) records the historical consolidation pass. The native runtime and training checks run separately.
 
 ## Goal
 
@@ -25,6 +27,21 @@ Public `resolveTurn` has no caller-supplied native-double permission.
 The internal composer entrypoint takes rules-derived context, not a serialized authorization flag.
 
 ## Verification
+
+The previous resolver reproduced the pinned digest across all 122,160 canonical cases.
+An exhaustive comparison found 122,116 unchanged results and 44 corrections.
+
+| Starting squares | Changed results |
+| --- | ---: |
+| `c3/f6` | 2 |
+| `d4/e4` | 42 |
+
+In eight cases a Marine leaves its origin and dies on a mine. The following unit stays on the vacated square.
+In 36 cases path truncation turns opposing ground sliders’ moves into a head-on swap. Both units collide before either can trigger a mine.
+
+[`canonical-classical.test.ts`](../packages/starchess-core/tests/native/canonical-classical.test.ts) identifies the 44 cases by placement, targets and mine layout.
+It checks each full corrected result against explicit expectations and independently reconstructs its historical result for the original digest.
+The other 122,116 cases contribute their actual results to that digest. The pinned JSON remains immutable.
 
 Compare full resolver results with the pinned corpus in `packages/starchess-core/tests/native`.
 Check occupied paths, simultaneous arrivals, pending CC shots, mines, siege, and promotion.

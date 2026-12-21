@@ -1074,7 +1074,7 @@ export const resolveTurnKernel = (
     return before ? { ...l, dest: before } : null;
   };
 
-  const collide = (a: Landing, b: Landing, contact: MoverContact) => {
+  const collide = (a: Landing, b: Landing, contact: Pick<MoverContact, "at" | "first">) => {
     effects?.group("C-move", () => {
       effects.destroy(a.piece, seqFor(b.plan));
       effects.destroy(b.piece, seqFor(a.plan));
@@ -1145,6 +1145,13 @@ export const resolveTurnKernel = (
         ? moverContact(scheduleOf(a), scheduleOf(b))
         : null;
     if (!a || !b || !contact) {
+      if (a && b && a.dest === b.plan.from) {
+        if (b.dest !== a.plan.from) landings.reverse();
+        else if (!leapsPiece(a.piece.type) && !leapsPiece(b.piece.type)) {
+          collide(a, b, { at: a.dest < b.dest ? a.dest : b.dest, first: "both" });
+          return;
+        }
+      }
       for (const l of landings) land(l);
       return;
     }

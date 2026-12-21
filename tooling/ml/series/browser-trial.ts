@@ -1,0 +1,56 @@
+// SPEC: _spec/ml-blind-trial.puml
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { initializeGame, openGame, settleGame } from "../../../packages/contracts/src/game-session";
+import { planKey } from "../../../packages/contracts/src/plan";
+import { mulberry32 } from "../../../packages/starchess-core/src";
+import { planMl, loadFrozenModel, TUTORIAL_PLANNING_PROFILE } from "../../../packages/starchess-ml/src";
+import { loadChallenger } from "../../../packages/starchess-ml/src/challenger";
+import { loadValue } from "./fit-value";
+import { snapshotContext } from "./panel";
+import { challengerId, experimentalModels, read, write } from "./population";
+import { loadSequence } from "./train-sequence";
+
+export async function prepareTrial(sequenceFile: string, valueFile: string, manifest: string) {
+  const sequence = await loadSequence(sequenceFile);
+  const value = await loadValue(valueFile);
+  const frozen = loadFrozenModel();
+  const id = challengerId(sequence.id, value.id);
+  const { ids } = JSON.parse(await read(manifest));
+  assert.deepEqual([id, frozen.modelId, sequence.id, value.id], [ids.challenger, ids.frozen, ids.trial, ids.value]);
+  const checkpoint = { sequence: JSON.parse(await read(sequenceFile, 1024 * 1024)), value: value.weights };
+  const candidate = await loadChallenger(JSON.stringify(checkpoint), id);
+  const reference = experimentalModels(sequence.weights, value.weights, id).self;
+  const fixtures: object[] = [];
+  let session = initializeGame();
+  for (let i = 0; i < 4; i++) {
+    session = openGame(session).session;
+    const snapshot = session.snapshot;
+    const seed = 1966 ^ snapshot.turn;
+    const plans = (["w", "b"] as const).map(side => {
+      const ctx = () => snapshotContext(session, side, mulberry32(seed));
+      const run = (model: typeof frozen) => planMl(snapshot, ctx(), model, TUTORIAL_PLANNING_PROFILE);
+      const expected = run(reference);
+      assert.equal(planKey(run(candidate)), planKey(expected));
+      const { rng: _rng, ...context } = ctx();
+      fixtures.push({ snapshot, seed, context, frozen: run(frozen), challenger: expected });
+      return expected;
+    });
+    session = settleGame(session, { w: plans[0]!, b: plans[1]! }).session;
+  }
+  return { id, checkpoint, fixtures };
+}
+
+if (import.meta.main) {
+  const [sequence, value, manifest] = Bun.argv.slice(2);
+  assert(sequence && value && manifest, "Expected sequence trial, value weights and Arena manifest");
+  const data = await prepareTrial(sequence, value, manifest);
+  const dir = ".cache/ml/browser-" + data.id;
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  for (const [name, content] of Object.entries({ checkpoint: data.checkpoint, fixtures: data.fixtures })) {
+    const path = dir + "/" + name + ".json";
+    if (await Bun.file(path).exists()) assert.deepEqual(JSON.parse(await read(path)), content);
+    else write(path, content);
+  }
+  console.log("Verified CPU fixtures", data.fixtures.length, data.id);
+}

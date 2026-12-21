@@ -15,6 +15,10 @@ const FORBIDDEN = [
   "@mlc-ai",
   "useChessBoard",
   "/chess/pieces/",
+  "/__trial/checkpoint.json",
+  "starchess_ml_trial",
+  "CPU trial results",
+  "Trial opponent ·",
 ];
 
 if (!fs.existsSync(distDir)) {

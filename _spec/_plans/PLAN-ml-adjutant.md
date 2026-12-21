@@ -12,6 +12,34 @@ The three-way ladder uses shared openings with swapped colors. The Stockfish gat
 2. Verify play, resume, and Review with that runner via the Single Player entry point.
 3. Have the Executor play 100 games against the trained opponent. Use those games to decide whether to train further.
 
+## Delivery sequence
+
+| Stage | Status | Deliverable and evidence |
+| ---: | --- | --- |
+| 1 | Complete | [Deterministic evaluation](../ml-live-evaluation.puml) with internal recipient estimates, a full-information graph only in Review, paired plan projections and replay verification. |
+| 2 | Evaluated | The [next-action generator](../ml-challenger.puml) put 94 of 422 held-out plans in the top five. The previous ranker found 67. |
+| 3 | Evaluated in simulation | The refined Human Proxy scored 25 wins, 3 draws and 52 losses in 80 games. Fresh human play remains necessary to check transfer. |
+| 4 | Evaluated | A mixture of learned and Strategic replies predicted 25 of 33 held-out promotion destinations. Strategic replies alone predicted 5. |
+| 5 | Evaluated | Across 39 held-out forks, 15 defenses improved the result, 36 tied and 10 worsened it. Alternatives from the same game share evidence. |
+| 6 | Evaluated | Across 96 held-out Arena games, the value network achieved a Brier score of 0.480. The fixed evaluator scored 0.511 and Frozen scored 0.540. Both the network and fixed evaluator ordered 12 of 25 defense pairs correctly. |
+| 7 | Refit rejected | The refit after 112 population games worsened the Brier score to 0.486. Stage 8 used the stage 6 value network. |
+| 8 | Qualification failed | All 1,800 games completed with zero fallbacks. The challenger failed three of four strength criteria. Current Frozen remains the normal ML Adjutant. |
+| 9 | Blocked | The [WebLLM probe](../ml-blind-trial.puml) found no compatible GPU in the test browser. The StarChess MLC model library is also missing. Weight and plan parity remain open. |
+| 10 | CPU diagnostic ready | Both browser workers matched eight Arena fixtures each. The local comparison hides assignments until 100 completions. No human trial games have been collected. |
+
+### Paired qualification on 200 opening positions
+
+Challenger `96d3925a` played 1,100 games. Current Frozen `dec31870` played 700 additional controls on the same openings with the same colors. A draw earns half a point. The confidence intervals resample entire opening pairs. Shared-opponent deltas compare game score percentages.
+
+| Opponent | Challenger W/D/L | Frozen control W/D/L | Difference and 95% interval | Criterion |
+| --- | ---: | ---: | --- | --- |
+| Current Frozen | 187/16/197 | Direct match | −8.7 Elo [−42.7, +23.5] | Failed to establish an advantage |
+| Human Proxy | 329/10/61 | 307/13/80 | +5.125 points [+0.25, +10.00] | Passed |
+| Strategic | 174/1/25 | 175/4/21 | −1.25 points [−7.25, +5.00] | Lower bound below −5 |
+| Naive | 75/6/19 | 77/3/20 | −0.50 points [−9.00, +8.00] | Lower bound below −5 |
+
+The initial run aborted once on opening 71105. The [engine correction](../packages/starchess-core/resolve-turn-activity.puml) orders a departure before a landing on its origin. The table uses only the complete rerun with the original manifest. The proxy played White in 200 games per model. The challenger scored 159/200 against White and 175/200 against Black. Frozen scored 155/200 and 158.5/200 respectively. The historical human player only played White.
+
 ## Human Proxy and the Arena
 
 The [Human Proxy](../ml-human-proxy.puml) plays a separate Arena seat. It ranks legal plans from the player's observation. Human remains the historical record of actual play. A proxy win never counts as a human win. The 127 recorded games all put Human on White, so report simulated results by color and treat Black as unvalidated transfer.
@@ -24,35 +52,50 @@ Measure **imitation** on held-out decisions. Report how often the natural pool c
 
 Measure **playing strength** separately through paired Arena outcomes. Before using proxy scores to promote a challenger, improve natural coverage of missing human plans and test interactive play after unfamiliar moves. Check whether the proxy can recover from a blocked lane, change its target after a new sighting and sustain a multi-turn attack. Validate those behaviors against fresh human games. Until then, use proxy scores for diagnosis only.
 
-## Planned experiments after the proxy
+## Challenger experiments after stage 1
 
-1. **Predict replies.** Compare the current Strategic replies with a mixture of Strategic and proxy predictions at a fixed planning budget. For each plausible hidden position, construct the opponent's view before predicting its plan. Preserve simultaneous commitments. Track promotion destination recall, visible and remembered Marine threats, gas attacks, mine use and latency. Keep human targets out of live search.
-2. **Replay decisions.** Fork a verified historical game immediately before an attack. Rebuild the side's memory from the prefix. Compare the original defense with a block, a Hoverbike deployment and a mine when legal. Resolve the same unseen opposing commitment for that turn. Let both policies adapt after the fork. The original future moves only apply to the unmodified replay.
-3. **Train on alternatives.** Use paired rollouts to identify defenses that improve outcomes. Mix those examples with regular self-play against earlier checkpoints, Strategic and multiple proxy versions. Keep unseen human games and evaluation openings outside training. Compare policy changes and value changes separately before testing them together.
-4. **Check strength.** Proposed budgets per challenger are 400 games against Human Proxy, 400 against Current Frozen, 200 against Strategic and 100 against Naive. Pair colors and reuse opening blocks for baseline comparisons. Record model IDs, seeds, budgets and acceptance margins before play. Require a positive lower 95% paired bound on improvement against the proxy and check for regressions against the other seats. Treat aborts and fallbacks as invalid runs.
-5. **Check transfer.** Run a fresh, blinded human comparison with randomized assignment to Current Frozen or the challenger. A proposed 100-game comparison gives each model 50 games. Track actual model IDs and fallback turns. Report the score difference and uncertainty separately from simulated games. This comparison leaves the 100-game completion gate above intact.
+### Stage 2 · Autoregressive plan generation
 
-## Planned deterministic position and plan evaluation
+The [challenger architecture](../ml-challenger.puml) separates the experimental generator from stages 3–8. Train a neural scorer for the next action given the recipient view and the player's admitted prefix. Follow `B* C? F* STOP`. A plan may contain before-move specials, at most one classical move and after-move specials. An immediate `STOP` represents a pass. Mask illegal continuations using phase order, gas, minerals and unit availability. Recompute legal actions after a deployment or gas move. The opponent's simultaneous queue remains private.
 
-Build a read-only evaluator first. The first milestone is a repeatable explanation of how a chosen plan changes the position. Compare its predictions with outcomes before allowing it to affect search or retraining.
+Split whole games before extracting action prefixes. Fit on human sequences, including the stop decision. Use bounded beam search to retain several promising prefixes and rank completed plans. Evaluate next-action loss on held-out prefixes and measure complete-plan coverage from an empty prefix without supplying answers. Compare with the current proposal pool on the same decisions. Include unreachable targets in the coverage denominator. Report tactical coverage, rejection rate, latency and the number of plans passed to search under equal budgets. Test gas advances followed by attacks, deployment plus movement, mines, promotion, pass and forced termination.
+
+### Stages 3–10 · Imitation, training and validation
+
+3. **Refine Human Proxy.** Refit with the improved generator and retest imitation on untouched human games. Check whether the proxy adapts to moves that differ from its demonstrations.
+4. **Predict replies.** Compare the current Strategic replies with a mixture of Strategic and proxy predictions at a fixed planning budget. For each plausible hidden position, construct the opponent's view before predicting its plan. Preserve simultaneous commitments. Track promotion destination recall, visible and remembered Marine threats, gas attacks, mine use and latency. Keep human targets out of live search.
+5. **Replay decisions.** Fork a verified historical game immediately before an attack. Rebuild the side's memory from the prefix. Compare the original defense with a block, a Hoverbike deployment and a mine when legal. Resolve the same unseen opposing commitment for that turn. Let both policies adapt after the fork. The original future moves only apply to the unmodified replay.
+6. **Retrain value.** Use paired rollouts to identify defenses that improve outcomes. Compare policy changes and value changes separately before testing them together. Keep the stage 1 coefficients fixed for comparison.
+7. **Train against a population.** Mix those examples with regular self-play against earlier checkpoints, Strategic and multiple proxy versions. Keep unseen human games and evaluation openings outside training.
+8. **Check strength.** Schedule 1,100 challenger games, comprising 400 against Human Proxy, 400 against Current Frozen, 200 against Strategic and 100 against Naive. Pair colors and run a separate Current Frozen control against shared opponents on matching opening blocks. Count control games separately. Keep the shipped checkpoint unchanged. Record model IDs, seeds, budgets and acceptance margins before play. Require a positive lower 95% paired bound on improvement against the proxy and check for regressions against the other seats. Treat aborts and fallbacks as invalid runs.
+9. **Verify WebLLM.** Compare weight identity, selected plans, latency and fallback rates with the Arena runner on the same fixtures. Verify both fresh and resumed Single Player games and their Review records.
+10. **Check transfer.** Run a fresh, blinded human comparison with randomized assignment to Current Frozen or the challenger. A proposed 100-game comparison gives each model 50 games. Track actual model IDs and fallback turns. Report the score difference and uncertainty separately from simulated games. This comparison leaves the 100-game completion gate above intact.
+
+## Stage 1 · Deterministic position and plan evaluation
+
+Single Player shows no evaluation or trial status. Review alone enables the full-information postgame graph. Selecting a point keeps the board, turn and component breakdown aligned. Keep `evaluateLive` internal to analysis using the visible board and recipient facts. The stage 6 value network leaves the graph's fixed coefficients unchanged.
 
 ### Score one position
 
-Use **100 points per banked mineral** as the proposed reference, analogous to a centipawn scale. Fix a side and score each component as its advantage over the opponent. Store the raw features, weighted components and total. The unit expresses a mineral equivalent. It makes no claim about chess Elo or a fixed win probability.
+Use **100 points per banked mineral** as the reference, analogous to a centipawn scale. Fix a side and score each component as its advantage over the opponent. Record the version, signed integer components and total. A win scores +100000, a draw scores 0 and a loss scores −100000. Keep nonterminal scores strictly between the win and loss sentinels. The unit expresses a mineral equivalent. It makes no claim about chess Elo or a fixed win probability.
 
-| Component | Proposed measurement |
+| Component | Measurement |
 | --- | --- |
 | Bank | Spendable mineral balance at the same turn phase. Charge a deployment once. |
 | Supply | Replacement value of surviving units, with their count and types in the trace. Keep banked minerals and deployed material separate. |
+| Gas | Available gas and its contribution to special actions. |
 | Vision | Useful visible squares around threats, promotion lanes and CC approaches. Track uncertain sightings separately from live vision. |
-| Positioning | Promotion distance, open Tank, Mecha and Battleship lines, reachable defenses, mine control and gas-enabled threats. Avoid rewarding the same unit twice for its purchase cost. |
-| Command Center | Remaining HP and immediate danger, with a separate term for the last life. Resolve terminal wins, draws and losses through the engine before comparing material. |
+| Positioning | Promotion distance and open Tank, Mecha and Battleship lines. Avoid rewarding the same unit twice for its purchase cost. |
+| Defense | Protection around the Command Center and accessible ways to block a threat. |
+| Command Center | Remaining HP. Resolve terminal wins, draws and losses through the engine before comparing material. |
 
 For a neutral deployment costing three minerals, the bank drops 300 points and replacement material rises 300. Any net improvement should come from changed threats, vision or positioning. A forced loss must rank below every nonterminal material gain.
 
 ### Score a simultaneous plan
 
-- Freeze the recipient observation, memory, bank, hypotheses, reply probabilities, common random seeds and search horizon before evaluating any plan. Project each legal candidate against the same weighted replies. Do not condition an enemy commitment on an unseen candidate.
+Use the [projection library](../../packages/starchess-ml/src/projections.ts) and [plan audit CLI](../../tooling/ml/series/plan-audit.ts) to compare forecasts with actual outcomes.
+
+- Freeze the recipient observation, memory, bank, hypotheses, reply probabilities, common random seeds and search horizon before evaluating any plan. Project each legal candidate against the same weighted replies. Keep inputs immutable across comparisons. Do not condition an enemy commitment on an unseen candidate.
 - Score a common planning boundary after settlement and turn-opening events. Compute the expected score for each plan and its difference from the starting position. Also report the difference from the incumbent plan and the gap to the best evaluated alternative. A comparison against the incumbent cancels common effects such as income.
 - Keep the chosen plan's forecast separate from the realized change observed after resolution. Record the contribution of each component and the residual between forecast and observation. An omniscient replay score belongs only in offline diagnostics. Live scoring must give identical results for identical recipient histories, even when the true hidden board differs.
 - Pin engine and feature versions, coefficients, rounding, canonical action order and tie breaks. Use fixed-point accumulation with a documented rounding boundary and fixed work per projection. Report incomplete work explicitly. Give identical inputs identical output regardless of machine speed.
@@ -67,9 +110,11 @@ For a nonterminal projection, use `E(plan) = Σᵣ p(r) × score(settle(plan, r)
 
 The candidate improves on the incumbent by 110 points. Its regret is 20 points, the gap to the best evaluated plan. Terminal outcomes take precedence over this material scale. A forced win outranks every nonterminal score, and a forced loss ranks last.
 
-### Build and validate the evaluation corpus
+### Verify historical positions before training
 
-The 480 Arena receipts record outcomes and history digests. Reconstruct positions from the original revision, opening manifests, seeds, models and planning profiles. Verify both the terminal result and history digest before admitting a reconstructed game. Exclude mismatches and report counts. Future runs should retain a versioned local decision trace with the observation, admitted plans, common projections, chosen plan, component scores and resolved state.
+The 480 Arena receipts record outcomes and history digests. Use the [Arena corpus CLI](../../tooling/ml/series/arena-corpus.ts) to reconstruct positions from the original revision, opening manifests, seeds, models and planning profiles. Verify both the terminal result and history digest before admitting a reconstructed game. Exclude mismatches and report counts. Future runs should retain a versioned local decision trace with the observation, admitted plans, common projections, chosen plan, component scores and resolved state.
+
+### Stage 6 calibration against the stage 1 baseline
 
 Split by game and opening family before fitting. Keep both colors, repeated trajectories and all forks together. Fit non-bank coefficients on training outcomes only. Compare held-out win/draw/loss calibration and ranking against the existing value evaluator and a material-only baseline. Measure whether the predicted ordering survives paired continuations. Recheck on fresh human games.
 

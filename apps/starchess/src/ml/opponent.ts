@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml
 import {
   MAX_STORED_MATERIAL,
   SPECIAL_REGISTRY,
@@ -23,6 +23,7 @@ import {
 import { createSignal } from "solid-js";
 
 import { schedule } from "~/adapters/timers";
+import type { beginTrial } from "~/ml/trial";
 import type { MatchState } from "~/types/match";
 import type { MlWorkerReply, MlWorkerRequest, StagedOpponentTurn } from "~/types/mlOpponent";
 import type { Cancel } from "~/types/ports";
@@ -34,7 +35,7 @@ const SQUARE = /^[a-h][1-8]$/;
 type WorkerPort = Pick<Worker, "onmessage" | "onmessageerror" | "onerror" | "postMessage" | "terminate">;
 type PlanSource = "ml" | "strategic";
 
-const createWorker = (): WorkerPort => new Worker(new URL("./opponent.worker.ts", import.meta.url), { type: "module" });
+const createWorker = (name?: string): WorkerPort => new Worker(new URL("./opponent.worker.ts", import.meta.url), { type: "module", name });
 
 const turnSeed = (matchId: string, turn: number): number => {
   let seed = 2166136261;
@@ -110,12 +111,14 @@ export function admitOpponentPlan(
 export function createMlOpponent({
   side,
   matchId,
-  startWorker = createWorker,
+  trial,
+  startWorker = () => createWorker(trial?.modelId),
   delay = schedule,
   now = () => performance.now(),
 }: {
   side: StarChessColor;
   matchId: string;
+  trial?: ReturnType<typeof beginTrial>;
   startWorker?: () => WorkerPort;
   delay?: (ms: number, callback: () => void) => Cancel;
   now?: () => number;
@@ -210,7 +213,8 @@ export function createMlOpponent({
         finished.cancel();
         job = undefined;
         if (window === finished.window) {
-          if (data.kind === "plan" && validActions(data.actions, side, window.request.snapshot.gas[side] + 1)) {
+          if (data.kind === "plan" && (!trial || data.modelId === trial.modelId) &&
+              validActions(data.actions, side, window.request.snapshot.gas[side] + 1)) {
             window.actions = data.actions;
             setReady(true);
           }
@@ -320,6 +324,7 @@ export function createMlOpponent({
         window = undefined;
         setReady(false);
         setLastSource(source);
+        if (trial) trial.record(turn.request.snapshot.turn, source === "strategic" ? source : trial.modelId);
       },
     };
   };
@@ -333,5 +338,5 @@ export function createMlOpponent({
     setLastSource(undefined);
   };
 
-  return { open, stage, reset, ready, lastSource };
+  return { open, stage, reset, ready, lastSource, finishTrial: trial?.finish };
 }

@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-challenger.puml
 import { planKey } from "@chess-coach/contracts/plan";
 import {
   applyCandidate,
@@ -44,6 +44,7 @@ export type SearchProposer = (
 ) => readonly Plan[];
 export type SearchEvaluator = (snapshot: ScFenSnapshot, bank: Bank, side: Side, heuristic: number) => number;
 export type SearchHooks = {
+  predict?: (parent: ScFenSnapshot, side: Side, bank: Bank) => Plan;
   propose?: SearchProposer;
   evaluate?: SearchEvaluator;
   onScored?: (plan: Plan) => void;
@@ -150,7 +151,8 @@ export function hypotheses(snapshot: ScFenSnapshot, ctx: MlPlanningContext, prof
   });
 }
 
-export function replyScenarios(snapshot: ScFenSnapshot, context: MlPlanningContext, profile?: MlPlanningProfile): ReplyScenario[] {
+export function replyScenarios(snapshot: ScFenSnapshot, context: MlPlanningContext, profile?: MlPlanningProfile,
+  predict?: SearchHooks["predict"]): ReplyScenario[] {
   const enemy = other(context.side);
   return hypotheses(snapshot, context, profile).map((hypothesis) => {
     const parent = profile?.visibleMines ? visibleMineParent(hypothesis.parent, enemy) : hypothesis.parent;
@@ -159,6 +161,13 @@ export function replyScenarios(snapshot: ScFenSnapshot, context: MlPlanningConte
       storedFor: (side) => hypothesis.bank[side],
       rng: () => 0.5,
     }, LIMITS.enemyPlans);
+    if (predict) {
+      const plan = predict(parent, enemy, hypothesis.bank);
+      if (plan.every(a => a.color === enemy) && (!ranked.length || planKey(plan) !== planKey(ranked[0]!)) &&
+          applyCandidate(parent, { actions: [...plan], score: 0 }, enemy)) {
+        return { ...hypothesis, replies: [...ranked.slice(0, 1), plan] };
+      }
+    }
     return { ...hypothesis, replies: ranked.length ? ranked : [[]] };
   });
 }
@@ -299,7 +308,7 @@ export function select(snapshot: ScFenSnapshot, ctx: MlPlanningContext, hooks: S
   let comparisons = 0;
   const fallback = () => profile?.visibleMines ? visibleMineFallback(parent, ctx.side, baseline) : baseline;
   if (candidates.length < 2) return { baseline, selected: fallback(), comparisons };
-  const scenarios = replyScenarios(parent, ctx, profile);
+  const scenarios = replyScenarios(parent, ctx, profile, hooks.predict);
   if (scenarios.length === 0) return { baseline, selected: fallback(), comparisons };
   let bestScore = scorePlan(baseline, ctx.side, scenarios, hooks.evaluate, profile, defense?.mineAt);
   if (bestScore !== null) hooks.onScored?.(baseline);

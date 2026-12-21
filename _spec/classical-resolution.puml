@@ -1,9 +1,10 @@
 @startuml classical_resolution
-' purpose: shared classical physics and the two approved mutation-guard corrections
+' purpose: shared classical physics, departures, head-on collisions and mutation guards
 ' covers: packages/starchess-core/src/engine/classical-resolution.ts
 ' covers: packages/starchess-core/src/resolve/resolve-turn.ts
 ' covers: packages/starchess-core/src/resolve/submit-turn.ts
 ' covers: packages/starchess-core/src/__tests__/engine-consolidation.test.ts
+' covers: packages/starchess-core/tests/native/canonical-classical.test.ts
 ' details: _spec/classical-resolution.md, _spec/game-core.md
 ' consolidation goal: _spec/engine-consolidation.puml
 ' status: source consolidated; scoped Bun regression verification passed; native/runtime/training qualifications remain separate
@@ -20,6 +21,15 @@ KERNEL -> VISION : evaluate ordered attack / approach rules
 VISION --> KERNEL : private discovery result
 KERNEL -> KERNEL : retire direct casualties + staged ordered mines
 KERNEL -> KERNEL : timed occupant / quiet contacts; landing + chase mines
+note left of KERNEL
+  In eight cases, mines destroy departing Marines.
+  The following unit occupies the vacated origin.
+end note
+note right of KERNEL
+  Truncation produces thirty-six head-on swaps.
+  Opposing ground sliders collide before
+  either can trigger a mine.
+end note
 KERNEL -> KERNEL : apply deferred path attacks to guarded live operands
 KERNEL -> KERNEL : delayed departures / swaps; synchronize phase3 mines
 KERNEL -> KERNEL : promote only surviving own Marine arrivals

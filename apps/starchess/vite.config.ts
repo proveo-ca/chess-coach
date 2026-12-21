@@ -1,12 +1,43 @@
-// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml
+import { readFileSync } from "node:fs";
 import { URL, fileURLToPath } from "node:url";
 
-import { defineConfig } from "vite";
+import { defineConfig, mergeConfig, type UserConfig } from "vite";
 import oxlintPlugin from "vite-plugin-oxlint";
 import { VitePWA } from "vite-plugin-pwa";
 import solid from "vite-plugin-solid";
 
-export default defineConfig({
+function localTrial(mode: string, command: string): UserConfig {
+  if (!["trial", "trial-qa"].includes(mode)) return {};
+  const id = process.env.STARC_TRIAL_ID;
+  if (command !== "serve" || !id || !/^[a-f0-9]{64}$/.test(id)) throw new Error("Expected a local trial server and STARC_TRIAL_ID");
+  const file = fileURLToPath(new URL("../../.cache/ml/browser-" + id + "/checkpoint.json", import.meta.url));
+  const checkpoint = readFileSync(file, "utf8");
+  if (checkpoint.length > 1024 * 1024) throw new Error("Trial payload exceeds 1 MiB");
+  return {
+    cacheDir: "node_modules/.vite-trial",
+    server: { port: 5174 },
+    define: { "import.meta.env.VITE_STARC_TRIAL_ID": JSON.stringify(id) },
+    plugins: [{
+      name: "starchess-local-trial",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url !== "/starchess/__trial/checkpoint.json") return next();
+          if (req.method !== "GET" || !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host ?? "") ||
+              (req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin")) {
+            res.statusCode = 403;
+            return res.end();
+          }
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(checkpoint);
+        });
+      },
+    }],
+  };
+}
+
+const base: UserConfig = {
   base: "/starchess/",
   build: {
     outDir: "dist/starchess",
@@ -81,4 +112,6 @@ export default defineConfig({
     strictPort: true,
     host: "127.0.0.1",
   },
-});
+};
+
+export default defineConfig(({ mode, command }) => mergeConfig(base, localTrial(mode, command)));

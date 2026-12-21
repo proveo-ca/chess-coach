@@ -1,0 +1,76 @@
+@startuml ml-blind-trial
+' purpose: Separate WebLLM qualification from a local blinded CPU comparison using only completed human games.
+' covers: tooling/ml/series/browser-trial.ts
+' covers: apps/e2e/tests/starchess/starchess-webllm.spec.ts
+' covers: apps/e2e/tests/starchess/starchess-trial.spec.ts
+' covers: apps/starchess/src/ml/trial.ts
+' covers: apps/starchess/src/ml/opponent.ts
+' covers: apps/starchess/src/ml/opponent.worker.ts
+' covers: apps/starchess/src/screens/SingleScreen.tsx
+' covers: apps/starchess/src/screens/ReviewScreen.tsx
+' covers: apps/starchess/vite.config.ts
+' covers: apps/starchess/scripts/check-bundle-boundary.mjs
+' covers: packages/starchess-ml/package.json
+' covers: apps/starchess/src/types/mlOpponent.ts
+' covers: apps/starchess/src/__tests__/ml/trial.test.ts
+' covers: packages/starchess-ml/src/challenger.ts
+' Related: _spec/ml-challenger.puml, _spec/ml-live-evaluation.puml, _spec/_plans/PLAN-ml-adjutant.md
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Browser qualification and blinded human trial
+
+package "Stage 9 · WebLLM qualification" {
+  component "starchess-webllm.spec.ts\nWebLLM capability check" as CHECK <<app>>
+  component "Parity gate\nWeight identity and selected plans\nSame recipient fixtures" as PARITY <<app>>
+  component "WebLLM qualification result" as RESULT <<app>>
+  component "Missing compatible GPU or MLC library\nWebLLM qualification remains open" as ABSENT <<error>>
+}
+
+package "Stage 10 · Isolated local CPU diagnostic" {
+  component "browser-trial.ts\nVerify Arena IDs and fixtures\nLocal Vite trial only" as PREP <<app>>
+  database "Isolated QA records\nDiagnostic fixtures only" as QA <<db>>
+  component "trial.ts\nRandomized A/B assignment\nOne assignment per match ID" as ASSIGN <<app>>
+  database "Private trial records\nMatch ID, assigned model ID,\nfallback turns and outcome" as LOCAL <<db>>
+  component "opponent.ts · mlOpponent.ts\nStart or resume the assigned seat" as HOST <<app>>
+  component "opponent.worker.ts\nCurrent Frozen or challenger.ts" as WORKER <<app>>
+  component "Completion gate\n100 distinct completed human games" as COUNT <<app>>
+  component "Blinded trial\nHide assignments and arm results" as BLIND <<app>>
+  component "Reveal A/B assignments\nReport results and fallback turns" as REVEAL <<app>>
+}
+
+component "Default Single Player\nShipped weights unchanged" as DEFAULT <<app>>
+component "ReviewScreen.tsx\nFull-board evaluation graph\nTrial progress and results" as REVIEW <<app>>
+
+CHECK ARROW_MAIN PARITY : runtime available
+PARITY ARROW_MAIN RESULT : record pass or failure
+CHECK ARROW_ERROR ABSENT : runtime unavailable
+ABSENT ARROW_OPTIONAL PREP : opt in to CPU diagnostic
+PREP ARROW_MAIN QA : trial-qa
+PREP ARROW_MAIN ASSIGN : trial
+ASSIGN ARROW_MAIN LOCAL : persist assignment
+LOCAL ARROW_MAIN HOST : same match ID on resume
+HOST ARROW_MAIN WORKER : assigned policy
+WORKER ARROW_MAIN HOST : turn result and fallback status
+HOST ARROW_MAIN LOCAL : record progress and completion
+LOCAL ARROW_MAIN COUNT : completed human matches only
+COUNT ARROW_MAIN BLIND : fewer than 100
+COUNT ARROW_MAIN REVEAL : 100 complete
+BLIND ARROW_MAIN REVIEW : progress only
+REVEAL ARROW_MAIN REVIEW : results by model
+DEFAULT ARROW_MAIN REVIEW : finished game
+HOST ARROW_MAIN REVIEW : finished game with blind intact
+
+note right of COUNT
+  Exclude simulations, automated tests,
+  duplicate completions and unfinished games.
+end note
+
+note right of REVIEW
+  Single Player shows no evaluation
+  or trial status.
+end note
+
+legend bottom
+  CPU results cannot satisfy WebLLM parity or promote a checkpoint.
+  The isolated trial leaves the normal Single Player path unchanged.
+endlegend
+@enduml

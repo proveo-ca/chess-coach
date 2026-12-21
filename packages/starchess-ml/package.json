@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./challenger": "./src/challenger.ts",
+    "./evaluation": "./src/evaluation.ts",
     "./observation-history": "./src/observation-history.ts"
   },
   "scripts": {

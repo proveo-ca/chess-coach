@@ -1,8 +1,9 @@
-// SPEC: _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/navigation-chrome.md, _spec/apps/starchess/architecture/reactivity/tutorial.md
+// SPEC: _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/navigation-chrome.md, _spec/apps/starchess/architecture/reactivity/tutorial.md, _spec/ml-live-evaluation.puml
 
 import { placementToMap, type StarChessColor } from "@chess-coach/starchess-core";
 import type { Square } from "chess.js";
 import {
+  batch,
   createEffect,
   createMemo,
   onCleanup,
@@ -38,6 +39,7 @@ import { formatScriptLabel } from "~/utils/matchTitle";
 import { isCheckOnlyResolve } from "~/presentation/hud/isCheckOnlyResolve";
 import { HudDock } from "~/presentation/hud/components/HudDock";
 import { MatchBoardHost } from "~/presentation/hud/components/MatchBoardHost";
+import { ReviewEvaluation } from "~/presentation/hud/components/PositionEvaluation";
 import { ResourceBar } from "~/presentation/hud/components/ResourceBar";
 import { ReviewTurnNav } from "@chess-coach/ui-web/atoms/ReviewTurnNav";
 import { TurnBarSidebar } from "~/presentation/hud/components/TurnBarSidebar";
@@ -86,6 +88,8 @@ export type ReviewDemoScreenProps = {
   hideDualNav?: boolean;
 
   dynamicTurnDock?: boolean;
+
+  showEvaluation?: boolean;
 
   tutorial?: boolean;
 
@@ -145,6 +149,14 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
     store.reviewPhase() === "check" ||
     store.reviewPhase() === "intent" ||
     store.reviewPhase() === "resolve";
+
+  const seekPosition = (index: number) => {
+    if (reviewBusy()) return;
+    batch(() => {
+      store.dispatch({ type: "REVIEW_SEEK", index });
+      store.reviewSetPhase(index === store.shell().settledSnapshots.length - 1 ? "final" : "start");
+    });
+  };
 
   const reviewTurnNumber = createMemo(() => {
     const settled = store.shell().settledSnapshots[reviewIndex()];
@@ -224,6 +236,7 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
     }
 
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (props.hideDualNav) return;
       if (e.key === "ArrowLeft") {
@@ -419,6 +432,16 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
           </p>
         </div>
       </Screen.Footer>
+      <Show when={props.showEvaluation}>
+        <ReviewEvaluation
+          snapshots={store.shell().settledSnapshots}
+          bankEstimated={!props.history.settledSnapshots[reviewIndex()]?.stored}
+          side={props.playerColor ?? "w"}
+          index={reviewIndex()}
+          busy={reviewBusy()}
+          onSeek={seekPosition}
+        />
+      </Show>
       <Show when={floatingNav()}>
         <Portal>
           <nav
@@ -462,6 +485,7 @@ export const ReviewDemoScreen: Component<ReviewDemoScreenProps> = (props) => {
             hideResources={props.hideResources}
             hideDualNav={props.hideDualNav}
             dynamicTurnDock={props.dynamicTurnDock}
+            showEvaluation={props.showEvaluation}
             tutorial={props.tutorial}
             header={props.header}
             footerExtra={props.footerExtra}
