@@ -1,11 +1,13 @@
 @startuml ml_mlc_provisioning
-' purpose: reproduce the chess commentary WebGPU compiler without changing either game's models
+' purpose: Provision one WebGPU toolchain for the Gemma reference and StarChess policy builds.
 ' covers: tooling/ml/mlc/**
+' covers: tooling/ml/webgpu/**
 ' covers: tooling/tests/mlc-provisioning.test.ts
 ' covers: ML_SETUP.md
 ' covers: package.json
+' Related: _spec/ml-webgpu-policy.puml, _spec/ml-infrastructure.puml, _spec/ml-blind-trial.puml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
-title MLC · Linux host provisioning and reference compilation
+title MLC · Linux provisioning, reference compilation and StarChess policy
 node "Linux x86_64 host\nMLC_ROOT volume" as HOST <<host>>
 component "check\nCapacity, tools and cache identity" as CHECK <<app>>
 component "download\nVerify pinned inputs" as GET <<app>>
@@ -15,6 +17,8 @@ component "run\nCPU conversion and WebGPU cross-compilation" as RUN <<app>>
 component "Validate tensors, tokenizer\nconfiguration and WASM" as VERIFY <<app>>
 database "MLC_ROOT/output\nGemma 3 q0f32" as OUT <<db>>
 component "Stop before publishing output" as STOP <<error>>
+component "policy.sh · pnpm ml:mlc:policy\nBuild TVM and MLC WebAssembly runtimes\nCompile the StarChess scorer" as POLICY <<app>>
+database "MLC_ROOT/starchess\nPolicy library, tensors and manifest" as MODEL <<db>>
 component "StarChess WebLLM qualification\nPolicy export, device and plan parity" as GATE <<host>>
 HOST --> CHECK
 CHECK --> STOP : unsupported host or insufficient capacity
@@ -28,6 +32,9 @@ RUN --> VERIFY : staged artifacts
 VERIFY --> STOP : invalid bundle
 VERIFY --> OUT : valid bundle
 OUT ..> GATE : compiler evidence only
+ROOT ARROW_MAIN POLICY : provisioned toolchain
+POLICY ARROW_MAIN MODEL : export frozen policy
+MODEL ARROW_MAIN GATE : trial-qa
 note bottom of HOST
   Only the owner may use this workspace.
   Public checksums identify dependencies.
@@ -39,8 +46,8 @@ note bottom of ROOT
   CPU conversion needs no CUDA toolkit.
 end note
 note bottom of GATE
-  Gemma writes commentary. Maia uses lc0.
-  StarChess must verify that its WebLLM
-  policy matches the plans the Arena selects.
+  Gemma · reference commentary model
+  Maia · lc0
+  StarChess · match Arena plans on WebLLM
 end note
 @enduml

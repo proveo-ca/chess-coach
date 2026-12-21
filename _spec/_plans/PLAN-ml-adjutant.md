@@ -22,10 +22,10 @@ The three-way ladder uses shared openings with swapped colors. The Stockfish gat
 | 4 | Evaluated | A mixture of learned and Strategic replies predicted 25 of 33 held-out promotion destinations. Strategic replies alone predicted 5. |
 | 5 | Evaluated | Across 39 held-out forks, 15 defenses improved the result, 36 tied and 10 worsened it. Alternatives from the same game share evidence. |
 | 6 | Evaluated | Across 96 held-out Arena games, the value network achieved a Brier score of 0.480. The fixed evaluator scored 0.511 and Frozen scored 0.540. Both the network and fixed evaluator ordered 12 of 25 defense pairs correctly. |
-| 7 | Refit rejected | The refit after 112 population games worsened the Brier score to 0.486. Stage 8 used the stage 6 value network. |
-| 8 | Qualification failed | All 1,800 games completed with zero fallbacks. The challenger failed three of four strength criteria. Current Frozen remains the normal ML Adjutant. |
-| 9 | Blocked | The [WebLLM probe](../ml-blind-trial.puml) found no compatible GPU in the test browser. The StarChess MLC model library is also missing. Weight and plan parity remain open. |
-| 10 | CPU diagnostic ready | Both browser workers matched eight Arena fixtures each. The local comparison hides assignments until 100 completions. No human trial games have been collected. |
+| 7 | Both refits rejected | The first refit used 112 population games and raised the Brier score to 0.486. The initial qualification used the stage 6 value network. A second refit used 168 games and scored 0.48175 against the baseline of 0.48025. Lower scores are better. |
+| 8 | Qualification failed | The first challenger completed 1,800 games without fallback and failed three of four criteria. A 288-game screen of six variants selected expanded proposals (`e117c8f0`) with frozen weights. The [second 1,800-game qualification](../../ML_SETUP.md) measured 0 direct Elo (95% interval −33.06 to +33.94). The challenger failed to show direct Elo improvement, Human Proxy improvement and Strategic noninferiority. Current Frozen remains the normal ML Adjutant. |
+| 9 | Software QA passed · hardware pending | The [compiled StarChess policy](../ml-webgpu-policy.puml) ran through WebLLM in `trial-qa` on SwiftShader. Each arm matched all eight Arena plans. Maximum absolute score error stayed below 0.000001. Host GPU verification remains open. |
+| 10 | Trial diagnostics ready | Both CPU workers matched eight Arena fixtures each. [Trial telemetry](../ml-blind-trial.puml) keeps CPU QA, WebLLM QA and human games in separate ledgers. Only Review reveals assignments and timing after 100 completions in that ledger. The diagnostic runs contributed zero human results. |
 
 ### Paired qualification on 200 opening positions
 

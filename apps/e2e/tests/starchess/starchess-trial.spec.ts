@@ -1,43 +1,106 @@
-// SPEC: _spec/ml-blind-trial.puml
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 const id = process.env.STARC_TRIAL_ID ?? "";
-const key = "starchess_ml_trial_diagnostic_v1";
+const gpu = process.env.STARC_WEBGPU === "1";
+const backend = gpu ? "webllm" : "cpu";
+const key = gpu ? "starchess_ml_trial_diagnostic_webllm_v1" : "starchess_ml_trial_diagnostic_v1";
 test.skip(!/^[a-f0-9]{64}$/.test(id), "Requires the isolated trial-qa Vite server");
 
-test("both CPU workers reproduce Arena fixtures within the planning budget", async ({ page }) => {
+test.beforeEach(async ({ context, baseURL }) => {
+  if (gpu && process.env.STARC_SOFTWARE_GPU === "1") {
+    const origin = new URL(baseURL!).origin;
+    await context.route("**/*", route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort("blockedbyclient"));
+  }
+});
+
+test("both workers reproduce Arena fixtures within the planning budget", async ({ page }, testInfo) => {
   const path = resolve(__dirname, "../../../../.cache/ml/browser-" + id + "/fixtures.json");
   const fixtures = JSON.parse(readFileSync(path, "utf8"));
+  const expanded = JSON.parse(readFileSync(resolve(path, "../checkpoint.json"), "utf8")).variant === "expanded";
+  page.on("console", message => { if (message.type() === "error") console.error(message.text()); });
+  if (gpu) {
+    await page.route(/\/starchess\/__trial\/[a-f0-9]{64}\/engine\.js$/, async route => {
+      if (new URL(route.request().url()).origin !== new URL(page.url()).origin) return route.abort("blockedbyclient");
+      const response = await route.fetch({ maxRedirects: 0 });
+      const capture = `
+        {
+          const request = GPUAdapter.prototype.requestDevice;
+          GPUAdapter.prototype.requestDevice = async function (...args) {
+            const device = await request.apply(this, args);
+            const { vendor, architecture, description, isFallbackAdapter } = device.adapterInfo ?? this.info;
+            self.postMessage({ kind: "adapter", vendor, architecture, description, isFallbackAdapter });
+            return device;
+          };
+        }
+      `;
+      await route.fulfill({ response, body: capture + await response.text() });
+    });
+  }
   await page.goto("./");
   for (const arm of ["frozen", "challenger"] as const) {
-    const result = await page.evaluate(async ({ fixtures, name }) => {
+    const { startup, rows, adapters } = await page.evaluate(async ({ fixtures, name, gpu }) => {
+      const cold = performance.now();
       const worker = new Worker("/starchess/src/ml/opponent.worker.ts?worker_file&type=module", { type: "module", name });
-      const receive = () => new Promise<{ kind: string; actions: unknown; modelId: string }>((resolve, reject) => {
-        worker.onmessage = event => resolve(event.data);
+      const adapters: { vendor: string; architecture: string; description: string; isFallbackAdapter: boolean }[] = [];
+      const receive = () => new Promise<{
+        kind: string; actions: unknown; modelId: string; backend: string; maxError?: number; rows?: number;
+      }>((resolve, reject) => {
+        worker.onmessage = event => {
+          if (event.data.kind === "adapter") adapters.push(event.data);
+          else resolve(event.data);
+        };
         worker.onerror = event => reject(new Error(event.message));
       });
       const rows = [];
       try {
         if ((await receive()).kind !== "ready") throw new Error("Worker unavailable");
-        for (const [requestId, { snapshot, seed, context }] of fixtures.entries()) {
-          const start = performance.now();
-          worker.postMessage({ requestId, snapshot, seed, context });
-          const response = await receive();
-          rows.push({ ...response, elapsed: performance.now() - start });
+        const startup = performance.now() - cold;
+        for (let round = 0; round < (gpu ? 4 : 1); ++round) {
+          for (const [i, { snapshot, seed, context }] of fixtures.entries()) {
+            const start = performance.now();
+            const audit = gpu && round === 3;
+            worker.postMessage({ requestId: rows.length, snapshot, seed, context, audit });
+            const response = await receive();
+            rows.push({ ...response, i, audit, elapsed: performance.now() - start });
+          }
         }
-        return rows;
+        return { startup, rows, adapters };
       } finally { worker.terminate(); }
-    }, { fixtures, name: arm === "challenger" ? id : "reference" });
-    expect(result.length).toBe(8);
-    for (const [i, row] of result.entries()) {
-      expect(row.kind).toBe("plan");
-      expect(row.actions).toEqual(fixtures[i][arm]);
-      expect(row.modelId === id).toBe(arm === "challenger");
-      expect(row.elapsed).toBeLessThan(500);
+    }, { fixtures, name: arm === "challenger" ? id : "reference", gpu });
+    if (gpu) {
+      expect(adapters.length).toBeGreaterThan(0);
+      if (process.env.STARC_SOFTWARE_GPU !== "1") for (const info of adapters) {
+        expect(info.isFallbackAdapter).toBe(false);
+        expect([info.vendor, info.architecture, info.description].join(" ")).not.toMatch(/swiftshader|llvmpipe|software|lavapipe/i);
+      }
     }
-    console.log(arm, "max planning ms", Math.max(...result.map(x => x.elapsed)));
+    const times = rows.filter(r => !r.audit).map(r => r.elapsed).sort((a, b) => a - b);
+    const audit = rows.filter(r => r.audit);
+    const stats = {
+      arm, backend, adapters, startup, samples: times.length, p50: times[Math.ceil(times.length * .5) - 1],
+      p95: times[Math.ceil(times.length * .95) - 1], max: times.at(-1),
+      scored: audit.reduce((n, r) => n + (r.rows ?? 0), 0),
+      maxError: Math.max(0, ...audit.map(r => r.maxError ?? 0)),
+    };
+    console.log("Planner qualification", JSON.stringify(stats));
+    await testInfo.attach(arm, { body: JSON.stringify(stats), contentType: "application/json" });
+    expect(startup).toBeLessThan(4000);
+    expect(fixtures.length).toBe(8);
+    expect(times).toHaveLength(gpu ? 24 : 8);
+    for (const row of rows) {
+      expect(row.kind).toBe("plan");
+      expect(row.backend).toBe(backend);
+      expect(row.actions).toEqual(fixtures[row.i][arm]);
+      expect(row.modelId).toBe(arm === "challenger" ? id : "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13");
+      if (row.audit) {
+        expect(row.rows).toBe(arm === "challenger" && expanded ? 256 : 12);
+        expect(row.maxError).toBeLessThan(1e-4);
+      } else expect(row.elapsed).toBeLessThan(500);
+    }
   }
 });
 
@@ -64,6 +127,12 @@ test("Single Player keeps its assignment through resume without revealing scores
   expect(data.games).toHaveLength(1);
   const game = data.games[0];
   expect(game.turns).toEqual([game.modelId, game.modelId]);
+  expect(game.telemetry).toHaveLength(2);
+  for (const sample of game.telemetry) {
+    expect(sample.backend).toBe(backend);
+    expect(sample.fallback).toBeNull();
+    expect(sample.elapsedMs).toBeLessThanOrEqual(500);
+  }
   expect(game.result).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem("starchess_ml_trial_v1"))).toBeNull();
   await page.goto("review?color=w&page=1");
@@ -89,7 +158,7 @@ test("Review reveals arm results and the assigned replay only at 100 diagnostic 
   }, key);
   await page.goto("review?color=w&page=1");
   await expect(page.getByText("A/B test fixtures · 99 of 100 completed")).toBeVisible();
-  await expect(page.getByRole("region", { name: "CPU trial results" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: gpu ? "WebLLM trial results" : "CPU trial results" })).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(/Trial opponent|Current Frozen|Challenger/);
 
   await page.goto("single?team=w&opponent=ml&map=eclipse");
@@ -108,9 +177,10 @@ test("Review reveals arm results and the assigned replay only at 100 diagnostic 
   expect(game.result).toMatch(/^(win|draw|loss)$/);
   expect(await page.evaluate(() => localStorage.getItem("starchess_ml_trial_v1"))).toBeNull();
   await page.goto("review?color=w&page=1");
-  const report = page.getByRole("region", { name: "CPU trial results" });
+  const report = page.getByRole("region", { name: gpu ? "WebLLM trial results" : "CPU trial results" });
   await expect(report).toContainText("A/B test fixtures · simulated results");
   await expect(report).toContainText("95%");
+  await expect(report).toContainText((gpu ? "WebLLM" : "CPU") + " p95");
   const record = page.getByTestId("starchess-review-list").getByRole("listitem");
   await expect(record).toContainText("Trial opponent · " + (game.modelId === id ? "Challenger" : "Current Frozen"));
   await record.click();

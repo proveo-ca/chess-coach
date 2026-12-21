@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-challenger.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-challenger.puml, _spec/ml-webgpu-policy.puml
 import { planKey } from "@chess-coach/contracts/plan";
 import {
   applyCandidate,
@@ -276,7 +276,7 @@ export function scorePlan(
   return total;
 }
 
-export function select(snapshot: ScFenSnapshot, ctx: MlPlanningContext, hooks: SearchHooks = {}, profile?: MlPlanningProfile) {
+export function prepareSearch(snapshot: ScFenSnapshot, ctx: MlPlanningContext, profile?: MlPlanningProfile) {
   const parent = profile?.visibleMines ? visibleMineParent(snapshot, ctx.side) : snapshot;
   const strategic = (limit: number) => shortlist(parent, strategicOptions(ctx), limit);
   const incumbent = strategic(LIMITS.ownPlans);
@@ -287,9 +287,23 @@ export function select(snapshot: ScFenSnapshot, ctx: MlPlanningContext, hooks: S
     if (!defense || pool.some((plan) => planKey(plan) === defenseKey)) return pool;
     return [...pool.slice(0, limit - 1), defense.plan];
   };
+  return { parent, incumbent, defense, proposalPool };
+}
+
+export function select(snapshot: ScFenSnapshot, ctx: MlPlanningContext, hooks: SearchHooks = {}, profile?: MlPlanningProfile) {
+  const prepared = prepareSearch(snapshot, ctx, profile);
+  const { parent, incumbent, proposalPool } = prepared;
   const proposed = hooks.propose && incumbent.length > 0
     ? hooks.propose(parent, ctx, incumbent, proposalPool)
     : incumbent;
+  return finishSearch(prepared, ctx, hooks, proposed, profile);
+}
+
+export function finishSearch(
+  prepared: ReturnType<typeof prepareSearch>, ctx: MlPlanningContext, hooks: SearchHooks,
+  proposed: readonly Plan[], profile?: MlPlanningProfile,
+) {
+  const { parent, incumbent, defense } = prepared;
   const baseline = incumbent[0] ?? [];
   if (hooks.propose && incumbent.length > 0) {
     if (proposed.length === 0 || proposed.length > LIMITS.ownPlans ||

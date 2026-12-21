@@ -14,7 +14,9 @@ weights in a CPU Web Worker. The worker and Arena use the promotion-defense plan
 Strategic handles timeout and failure turns. Review shows the configured opponent, the final
 engine turn, and any Strategic fallback count. [Open local StarChess](http://localhost:5173/starchess/)
 
-The plan tracks the WebLLM version and the Executor’s 100-game trial. [ML Adjutant plan](_spec/_plans/PLAN-ml-adjutant.md)
+The local QA server also runs the trained proposal scorer through WebLLM.
+Current Frozen remains the default. The expanded challenger failed the strength gate.
+No human WebLLM comparison has started. [ML Adjutant plan](_spec/_plans/PLAN-ml-adjutant.md)
 
 ## From engine to decision
 
@@ -208,12 +210,62 @@ The lower 95% bound must exceed zero for direct Elo and the proxy comparison.
 The lower bounds against Strategic and Naive must each exceed −0.05.
 The script never replaces shipped weights. Check human transfer separately.
 
+## Screen architectural changes and repeat qualification
+
+Keep the training history and its matching sequence checkpoint together. Set
+`PRIOR_POPULATION` and `PRIOR_QUALIFICATION` to the original 112-game population
+and 1,800-game qualification directories. Set `VALUE` to the original calibration
+checkpoint. Use the training-only sequence for the learner. Reserve the refined
+full-fit Human Proxy for diagnostics.
+
+```sh
+bun tooling/ml/series/population.ts --retrain "$HISTORY" "$PRIOR_POPULATION" \
+  "$PRIOR_QUALIFICATION" "$CORPUS" "$FORKS" "$TRIAL" "$VALUE"
+# Set RETRAINED to the new population directory printed above.
+pnpm ml:ablate "$HISTORY" "$TRIAL" "$PROXY" "$VALUE" "$RETRAINED"
+```
+
+The refit uses 12 fresh training starts, seven opponents and both colors.
+It trains for six epochs at a learning rate of 0.0005. The development run
+compares six variants on the same 24 new starts and both colors. The highest
+score advances to 200 separate qualification starts. The manifest fixes tie order.
+Each qualification worker warms up on a training position for up to five turns.
+The 500 ms planning deadline applies to every scored turn.
+
+An interrupted gate leaves an incomplete directory. To rerun the whole gate,
+set `SCREEN` to the completed ablation directory. The runner rechecks the
+manifest, game pairs, model IDs and summary before using the selection.
+
+```sh
+pnpm ml:ablate --from-screen "$SCREEN" "$HISTORY" "$TRIAL" "$PROXY" "$VALUE" "$RETRAINED"
+```
+
+Read `valid` for game integrity and `strengthPass` for the qualification decision.
+The ablation CLI exits with 0 for a strength pass, 1 for a failed run and
+2 for valid games that missed the strength thresholds.
+The December run produced 168 training, 288 development and 1,800 qualifying games.
+The refit raised held-out Brier loss from 0.48025 to 0.48175. Expanded proposals
+won the screen with 26 wins, 3 draws and 19 losses. This variant uses the
+frozen policy to rank up to 256 proposals, keeping four search slots.
+
+| Qualification comparison | Expanded W/D/L | Frozen W/D/L | Difference and paired 95% interval |
+| --- | --- | --- | --- |
+| Direct | 194/12/194 | 194/12/194 | 0.00 Elo [−33.06, +33.94] |
+| Human Proxy | 325/9/66 | 326/10/64 | −0.375 percentage points [−5.375, +4.625] |
+| Strategic | 169/4/27 | 168/6/26 | 0 points [−7.00, +7.25] |
+| Naive | 82/4/14 | 76/1/23 | +7.50 points [−3.00, +18.00] |
+
+Only the Naive comparison met its threshold. The complete rerun had zero aborts
+and zero fallbacks. The totals exclude an earlier 60-record attempt with two
+startup timeouts. Keep the current weights and reserve fresh starts for future
+selection. [Challenger architecture](_spec/ml-challenger.puml)
+
 ## Provision the WebGPU compiler on Linux
 
 The [MLC provisioning diagram](_spec/ml-mlc-provisioning.puml) covers the reference build.
 It reproduces the [Gemma 3 commentary model](https://huggingface.co/NAKSTStudio/chess-gemma-commentary/tree/213c50a408d640c1c20abc8d298c8929534487f6)
-used by `apps/chess`. Maia runs through lc0. The StarChess policy uses a separate
-Float64 interface. This build neither exports that policy nor changes either application.
+used by `apps/chess`. Maia runs through lc0. The StarChess policy and the
+Gemma reference use separate build targets in the same private compiler workspace.
 
 Use Linux x86_64 with glibc 2.39 or newer, Bash, Node, Git, curl, GNU coreutils,
 util-linux, tar and xz. The locked Conda sysroot requires glibc 2.39.
@@ -230,11 +282,13 @@ export MLC_JOBS=4
 pnpm ml:mlc:check
 pnpm ml:mlc:download
 pnpm ml:mlc:check --ready
+pnpm ml:mlc:policy
+# Optional Gemma reference build
 pnpm ml:mlc:run
 ```
 
 Without pnpm, use `bash tooling/ml/mlc/mlc.sh` followed by `check`, `download`,
-`check --ready` or `run`. The preflight checks the filesystem that will hold
+`check --ready`, `policy` or `run`. The preflight checks the filesystem that will hold
 the compiler, temporary files, package caches, weights and outputs. If it fails,
 choose a larger volume and repeat the commands there. Reduce `MLC_JOBS` to 2
 on hosts with less RAM. No command changes your shell startup files or system Conda.
@@ -268,8 +322,7 @@ The output directory contains `mlc-chat-config.json`, `tensor-cache.json`, the
 tokenizer and shards, and `gemma-3-270m-q0f32-webgpu.wasm`. TVM stores the
 weights in 511.36 MiB of bfloat16 data on disk. The q0f32 model uses
 1,022.71 MiB for parameters at runtime. Keep
-`STARCHESS_MLC_WASM` unset for this build. The StarChess browser probe needs
-its own policy library and a runner that reproduces the Arena's choices.
+`STARCHESS_MLC_WASM` unset for this build. StarChess has a separate policy library.
 
 To test the host scripts against a completed build, run the following from the repository root.
 
@@ -281,23 +334,80 @@ Reference sources include the [MLC revision](https://github.com/mlc-ai/mlc-llm/t
 [Emscripten setup](https://llm.mlc.ai/docs/install/emcc.html) and
 [MLC compilation guide](https://llm.mlc.ai/docs/compilation/compile_models.html).
 
-## Verify browser prerequisites
+## Run the StarChess scorer in WebLLM
+
+`pnpm ml:mlc:policy` uses Bun and the locked Emscripten, TVM and MLC sources.
+It compiles the StarChess system library and verifies the frozen policy and value
+coefficients. The export writes 85,184 little-endian Float32 parameters
+(340,736 bytes), a manifest, tokenizer, config and tensor cache beside
+`policy.wasm` under `$MLC_ROOT/starchess`. The complete directory used 3.1 MiB
+including intermediate bitcode. Keep it private and outside the app's public files.
+
+WebLLM 0.2.84 runs the scorer through its embedding API. Each sparse row carries
+the recipient's state and one candidate. The WGSL kernel returns one scalar.
+The CPU still generates legal plans, evaluates replies, applies tactics and
+selects the final plan. Both arms use the same learned proposal weights.
+[WebGPU architecture](_spec/ml-webgpu-policy.puml)
+
+Install Playwright Chromium with its platform dependencies. For a hardware check,
+use a machine where Chrome can acquire a non-fallback WebGPU adapter. Leave
+`STARC_SOFTWARE_GPU` unset. Use an absolute `MLC_ROOT` if you override the default.
 
 ```sh
-E2E_TARGET=starchess pnpm --filter chess-coach-e2e exec playwright test --project=chromium \
-  starchess-webllm.spec.ts
+pnpm --dir apps/e2e exec playwright install chromium
+export STARC_TRIAL_ID="$(pnpm --silent ml:trial:fixtures)"
+STARC_WEBGPU=0 pnpm ml:trial:qa
+STARC_WEBGPU=1 pnpm ml:trial:qa
 ```
 
-The probe asks the installed WebLLM engine for a compatible GPU and checks for a
-StarChess MLC model library. Set `STARCHESS_MLC_WASM` to its path if it lives outside
-`apps/starchess/public/models/starchess-mlc.wasm`. A skipped probe leaves qualification open.
-The test browser reported no compatible GPU. This repository has no compiled StarChess MLC library.
-Even with both prerequisites, qualification requires a WebLLM runner that loads the trained
-parameters and reproduces Arena plans within budget. The following CPU checks cover a separate path.
+The fixtures command rebuilds the expanded comparison from the shipped model
+without human records. Playwright starts fresh loopback servers on ports 5176
+(CPU) and 5177 (WebLLM). The WebLLM run checks the ABI, model identity, exact
+Arena actions and score error below 0.0001. It measures three passes of eight
+positions per arm separately from the numeric audit. Startup must take less than
+4 s and each timed plan less than 500 ms.
+
+For isolated software regression testing on a machine without a GPU, run
+`STARC_WEBGPU=1 STARC_SOFTWARE_GPU=1 pnpm ml:trial:qa`. This explicitly enables
+SwiftShader in the temporary Chromium process. The December software run matched
+all eight plans per arm and audited 96 frozen and 2,048 expanded scores.
+Maximum absolute score error was 0.00000085. The device check observed SwiftShader
+in both workers. Frozen and expanded p95 planning times measured 28.1 and 108.7 ms
+respectively across 24 decisions per arm. Hardware performance remains open.
+
+## Verify host routing and native tooling
+
+Run StarChess on workspace port 5173. For sandbox forwarding, bind Vite to
+`0.0.0.0` inside the workspace. Publish the port on the host loopback interface.
+Replace the sandbox name if needed. Run these two commands on the host.
+
+```sh
+sbx port publish codex-adhoc-47c818a4a4 127.0.0.1:15173:5173/tcp4
+sbx port ls codex-adhoc-47c818a4a4
+```
+
+Use the host Chrome CDP endpoint on port 9222. Run the following from the workspace.
+
+```sh
+pnpm ml:infra
+pnpm ml:rust build
+pnpm ml:rust test
+```
+
+The verifier compares the StarChess document and Vite client from both sides.
+It reads host responses as data in a fresh browser context. A separate WebGPU
+dispatch must return `[7, 10, 13, 16]` on hardware. Readiness fails on a missing
+adapter, software fallback, unknown fallback status or routing mismatch.
+Check the host's graphics acceleration and `chrome://gpu` when Chrome reports
+no adapter. An optional `STARCHESS_MLC` loopback HTTP URL checks WASM format only.
+Use the browser trial above to measure inference. The Rust wrapper uses local
+Cargo and rustc or the private compiler environment. It keeps Cargo downloads
+under `.cache/ml/infra`. [Infrastructure checks](_spec/ml-infrastructure.puml)
 
 ## Run the local blinded CPU comparison
 
-Set `QUALIFICATION` to the directory containing the completed Arena manifest.
+Keep the human comparison closed for failed challengers. Set `QUALIFICATION`
+to the directory containing the completed Arena manifest for a qualified model.
 Use the same training-only sequence checkpoint and value network that generated the challenger.
 
 ```sh
@@ -315,26 +425,22 @@ schedule in local storage. Clearing site data removes the trial record.
 
 The trial shuffles 50 games per model. A refresh resumes the same assignment.
 Abandoning a game leaves its slot available. Custom positions and imported games do
-not count. The worker records the actual model or Strategic fallback on each committed turn.
+not count. Each committed turn records the source, worker time and any Strategic
+fallback reason. Older records can lack timings.
 Normal play on port 5173 and production builds continue to use Current Frozen.
 
 Single Player shows no trial status or evaluation. [Review](http://127.0.0.1:5174/starchess/review)
 shows the count of completed games. Open a replay to inspect its full-board score and
 seven components. After 100 completions, Review labels each participating replay and
-compares human wins, draws, losses, score and fallback turns by model. A negative difference
+compares human wins, draws, losses, score, fallback turns and p95 ML time by model. A negative difference
 in human score favors the challenger. The 95% interval assumes independent games.
 Repeated play by one person can violate that assumption. Keep CPU results separate
 from WebLLM qualification and simulated Arena results.
 
-For automated checks, use the dedicated QA mode on the Playwright target's port.
-Start the first command in a terminal and run the second from another terminal with
-the same `STARC_TRIAL_ID`. The fixtures use a separate diagnostic storage key.
-
-```sh
-pnpm --dir apps/starchess exec vite --mode trial-qa --port 5175
-E2E_TARGET=starchess pnpm --filter chess-coach-e2e exec playwright test --project=chromium \
-  starchess-trial.spec.ts
-```
+Run `pnpm ml:trial:qa` for automated checks. Human, CPU QA and WebLLM QA use
+separate local storage keys. The QA completion test seeds 99 diagnostic records
+and plays the final game automatically. It contributes zero human results.
+WebLLM runs only in `trial-qa` mode. The local human trial uses CPU inference.
 
 [Trial architecture](_spec/ml-blind-trial.puml) · [Qualification results](_spec/_plans/PLAN-ml-adjutant.md#paired-qualification-on-200-opening-positions)
 

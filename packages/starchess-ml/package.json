@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./challenger": "./src/challenger.ts",
+    "./webgpu": "./src/webgpu.ts",
     "./evaluation": "./src/evaluation.ts",
     "./observation-history": "./src/observation-history.ts"
   },

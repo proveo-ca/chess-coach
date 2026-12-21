@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
 import type { PackedResolves, ScAction, ScActionInput, ScFenSnapshot } from "@chess-coach/starchess-core";
 import type { MlPlanningContext } from "@chess-coach/starchess-ml";
 
@@ -16,6 +16,7 @@ export type PlanningOpponent = {
 };
 
 export type MlWorkerRequest = {
+  audit?: boolean;
   requestId: number;
   snapshot: ScFenSnapshot;
   context: Omit<MlPlanningContext, "rng" | "observationJson">;
@@ -30,4 +31,5 @@ export type MlWorkerReply =
   | { kind: "ready" }
   | { kind: "unavailable" }
   | { kind: "rejected"; requestId: number }
-  | { kind: "plan"; requestId: number; actions: readonly ScActionInput[]; modelId?: string };
+  | { kind: "plan"; requestId: number; actions: readonly ScActionInput[]; modelId?: string;
+      backend?: "webllm" | "cpu"; rows?: number; maxError?: number };

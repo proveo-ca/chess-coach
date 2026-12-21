@@ -1,0 +1,68 @@
+@startuml ml-webgpu-policy
+' purpose: Trace frozen StarChess weights through the compiled WebLLM scorer and verify browser decisions.
+' covers: tooling/ml/webgpu/**
+' covers: tooling/ml/mlc/policy.sh
+' covers: tooling/ml/mlc/mlc.sh
+' covers: tooling/ml/series/browser-trial.ts
+' covers: tooling/tests/webgpu-policy.test.ts
+' covers: packages/starchess-ml/package.json
+' covers: packages/starchess-ml/src/policy.ts
+' covers: packages/starchess-ml/src/search.ts
+' covers: packages/starchess-ml/src/webgpu.ts
+' covers: packages/starchess-ml/src/challenger.ts
+' covers: apps/starchess/src/ml/opponent.worker.ts
+' covers: apps/starchess/src/types/mlOpponent.ts
+' covers: apps/starchess/vite.config.ts
+' covers: apps/starchess/scripts/check-bundle-boundary.mjs
+' covers: apps/e2e/starchess-ml.config.ts
+' covers: apps/e2e/tsconfig.json
+' covers: apps/e2e/tests/starchess/starchess-trial.spec.ts
+' covers: apps/e2e/tests/starchess/starchess-webllm.spec.ts
+' covers: package.json
+' covers: ML_SETUP.md
+' Related: _spec/ml-infrastructure.puml, _spec/ml-mlc-provisioning.puml, _spec/ml-blind-trial.puml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Frozen policy scoring through WebLLM
+
+package "Local build · pnpm ml:mlc:policy" {
+  database "Frozen policy and value coefficients\nPinned model and Float64 digests" as FROZEN <<db>>
+  component "export.ts\nCheck shape and Float32 error\nWrite tensors and manifest" as EXPORT <<app>>
+  component "policy.cc · TVM system library\nMLC runtime and WGSL shader\nEmscripten" as BUILD <<app>>
+  database "MLC_ROOT/starchess\nPrivate WASM, tokenizer, config\nand 85,184 Float32 weights" as STORE <<db>>
+}
+package "Local trial-qa · STARC_WEBGPU=1" {
+  component "Vite · same-origin files only\nVerify owner, model and SHA-256" as VITE <<host>>
+  component "Worker · prepareSearch and preparePolicy\nRecipient observation and legal plans" as PREP <<app>>
+  component "WebLLM · ModelType.embedding\nInteger token arrays to prefill\nOne scalar per candidate" as ENGINE <<async>>
+  component "WebGPU · 32 threads per plan\nState tanh and action ReLU\nDot product" as GPU <<host>>
+  component "Worker · finishSearch\nStable tie order and four search slots\nCPU replies, value and tactics" as CHOOSE <<app>>
+  component "Playwright · eight Arena fixtures per arm\nSeparate score audit and timing passes" as VERIFY <<app>>
+  component "Stop qualification\nRetain shipped model" as STOP <<error>>
+}
+FROZEN ARROW_MAIN EXPORT
+BUILD ARROW_MAIN EXPORT : WASM ABI
+EXPORT ARROW_MAIN STORE
+STORE ARROW_MAIN VITE
+VITE ARROW_MAIN ENGINE : local WebLLM and policy
+PREP ARROW_QUEUE ENGINE : 1 to 256 sparse rows
+ENGINE ARROW_MAIN GPU : params and rows
+GPU ARROW_MAIN CHOOSE : ordered finite scores
+CHOOSE ARROW_MAIN VERIFY : exact selected plans
+FROZEN ARROW_OPTIONAL VERIFY : Float64 reference
+VERIFY ARROW_ERROR STOP : mismatch, fallback or timeout
+
+note right of GPU
+  Each row starts with two counts.
+  Each pair carries a column and Float32 bits.
+  State occupies columns 0 to 2067.
+  Actions occupy columns 2068 to 2659.
+  The embedding interface skips text generation.
+end note
+note right of VERIFY
+  Cold start below 4 s. Each timed plan below 500 ms.
+  Absolute score error below 0.0001.
+  Software adapters support regression checks.
+  Only a hardware run can qualify performance.
+  Strength and human trials have separate gates.
+end note
+@enduml

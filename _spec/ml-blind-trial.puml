@@ -1,6 +1,7 @@
 @startuml ml-blind-trial
-' purpose: Separate WebLLM qualification from a local blinded CPU comparison using only completed human games.
+' purpose: Keep CPU and WebLLM diagnostics separate from the blinded human comparison.
 ' covers: tooling/ml/series/browser-trial.ts
+' covers: apps/e2e/starchess-ml.config.ts
 ' covers: apps/e2e/tests/starchess/starchess-webllm.spec.ts
 ' covers: apps/e2e/tests/starchess/starchess-trial.spec.ts
 ' covers: apps/starchess/src/ml/trial.ts
@@ -14,27 +15,30 @@
 ' covers: apps/starchess/src/types/mlOpponent.ts
 ' covers: apps/starchess/src/__tests__/ml/trial.test.ts
 ' covers: packages/starchess-ml/src/challenger.ts
+' covers: ML_SETUP.md
 ' Related: _spec/ml-challenger.puml, _spec/ml-live-evaluation.puml, _spec/_plans/PLAN-ml-adjutant.md
+' Related: _spec/ml-webgpu-policy.puml, _spec/ml-infrastructure.puml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 title StarChess · Browser qualification and blinded human trial
 
 package "Stage 9 · WebLLM qualification" {
   component "starchess-webllm.spec.ts\nWebLLM capability check" as CHECK <<app>>
   component "Parity gate\nWeight identity and selected plans\nSame recipient fixtures" as PARITY <<app>>
-  component "WebLLM qualification result" as RESULT <<app>>
+  component "WebLLM qualification result\nSeparate software and hardware evidence" as RESULT <<app>>
   component "Missing compatible GPU or MLC library\nWebLLM qualification remains open" as ABSENT <<error>>
 }
 
-package "Stage 10 · Isolated local CPU diagnostic" {
-  component "browser-trial.ts\nVerify Arena IDs and fixtures\nLocal Vite trial only" as PREP <<app>>
-  database "Isolated QA records\nDiagnostic fixtures only" as QA <<db>>
+package "Stage 10 · Local Vite trial and isolated diagnostics" {
+  component "browser-trial.ts\nVerify Arena selection and model IDs\nEight reference positions per arm" as PREP <<app>>
   component "trial.ts\nRandomized A/B assignment\nOne assignment per match ID" as ASSIGN <<app>>
-  database "Private trial records\nMatch ID, assigned model ID,\nfallback turns and outcome" as LOCAL <<db>>
+  database "CPU QA ledger\nSimulated games" as CPU <<db>>
+  database "WebLLM QA ledger\nSimulated games" as GPU <<db>>
+  database "Private CPU trial ledger\nHuman games only" as LOCAL <<db>>
   component "opponent.ts · mlOpponent.ts\nStart or resume the assigned seat" as HOST <<app>>
   component "opponent.worker.ts\nCurrent Frozen or challenger.ts" as WORKER <<app>>
-  component "Completion gate\n100 distinct completed human games" as COUNT <<app>>
+  component "Completion gate per ledger\n100 distinct completed games" as COUNT <<app>>
   component "Blinded trial\nHide assignments and arm results" as BLIND <<app>>
-  component "Reveal A/B assignments\nReport results and fallback turns" as REVEAL <<app>>
+  component "Reveal A/B assignments\nScores and fallback turns by arm\nBackend and p95 when measured" as REVEAL <<app>>
 }
 
 component "Default Single Player\nShipped weights unchanged" as DEFAULT <<app>>
@@ -43,15 +47,17 @@ component "ReviewScreen.tsx\nFull-board evaluation graph\nTrial progress and res
 CHECK ARROW_MAIN PARITY : runtime available
 PARITY ARROW_MAIN RESULT : record pass or failure
 CHECK ARROW_ERROR ABSENT : runtime unavailable
-ABSENT ARROW_OPTIONAL PREP : opt in to CPU diagnostic
-PREP ARROW_MAIN QA : trial-qa
-PREP ARROW_MAIN ASSIGN : trial
-ASSIGN ARROW_MAIN LOCAL : persist assignment
-LOCAL ARROW_MAIN HOST : same match ID on resume
+PREP ARROW_MAIN ASSIGN : isolated checkpoint
+PREP ARROW_MAIN PARITY : same Arena fixtures
+ASSIGN ARROW_MAIN HOST : same match ID on resume
 HOST ARROW_MAIN WORKER : assigned policy
-WORKER ARROW_MAIN HOST : turn result and fallback status
-HOST ARROW_MAIN LOCAL : record progress and completion
-LOCAL ARROW_MAIN COUNT : completed human matches only
+WORKER ARROW_MAIN HOST : backend, model ID and plan
+HOST ARROW_MAIN LOCAL : trial
+HOST ARROW_OPTIONAL CPU : trial-qa
+HOST ARROW_OPTIONAL GPU : trial-qa and STARC_WEBGPU=1
+CPU ARROW_OPTIONAL COUNT : CPU simulation
+GPU ARROW_OPTIONAL COUNT : WebLLM simulation
+LOCAL ARROW_MAIN COUNT : human results
 COUNT ARROW_MAIN BLIND : fewer than 100
 COUNT ARROW_MAIN REVEAL : 100 complete
 BLIND ARROW_MAIN REVIEW : progress only
@@ -59,9 +65,17 @@ REVEAL ARROW_MAIN REVIEW : results by model
 DEFAULT ARROW_MAIN REVIEW : finished game
 HOST ARROW_MAIN REVIEW : finished game with blind intact
 
+note right of HOST
+  Match ID · assigned model ID · outcome
+  Each committed turn · source and elapsed ms
+  Strategic fallback · reason for substitution
+  Legacy turns may lack timing samples.
+end note
+
 note right of COUNT
-  Exclude simulations, automated tests,
-  duplicate completions and unfinished games.
+  Exclude custom positions, unfinished games
+  and duplicate completions.
+  QA records never count toward a human trial.
 end note
 
 note right of REVIEW
@@ -70,6 +84,8 @@ note right of REVIEW
 end note
 
 legend bottom
+  Review labels diagnostic results as simulated.
+  Only measured ML plans contribute to backend latency.
   CPU results cannot satisfy WebLLM parity or promote a checkpoint.
   The isolated trial leaves the normal Single Player path unchanged.
 endlegend

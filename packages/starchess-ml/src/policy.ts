@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-webgpu-policy.puml
 import { injectedCandidateRow, planKey } from "@chess-coach/contracts/plan";
 import type { StarChessColor } from "@chess-coach/starchess-core/engine";
 import { expandedPlans } from "./proposals";
@@ -15,35 +15,38 @@ export function encodePolicyPlans(plans: readonly Plan[], side: StarChessColor) 
   });
 }
 
-export function createPolicyProposer(
-  weights: RankerWeights,
+type Options = {
+  expanded?: boolean;
+  onPool?: (rows: ReturnType<typeof encodePolicyPlans>, strategicCount: number) => void;
+};
+
+export function preparePolicy(
+  [snapshot, context, incumbent, strategic]: Parameters<SearchProposer>,
+  options?: Options,
   onRanked?: (unscorableRows: number, changedOrder: boolean) => void,
-  options?: {
-    expanded?: boolean;
-    onPool?: (rows: ReturnType<typeof encodePolicyPlans>, strategicCount: number) => void;
-  },
-): SearchProposer {
-  return (snapshot, context, incumbent, strategic) => {
-    const observation = context.observationJson;
-    if (!observation) throw new Error("ML proposal requires a recipient observation");
-    const first = incumbent[0];
-    if (!first) return incumbent;
-    const shortlist = strategic(PROPOSAL_COUNT);
-    const rows = encodePolicyPlans(shortlist, context.side);
-    const strategicCount = rows.length;
-    if (options?.expanded) {
-      const additions = expandedPlans(snapshot, context, observation, shortlist);
-      for (const row of encodePolicyPlans(additions, context.side)) {
-        rows.push({ ...row, index: shortlist.length + row.index });
-      }
+) {
+  const observation = context.observationJson;
+  if (!observation) throw new Error("ML proposal requires a recipient observation");
+  const first = incumbent[0];
+  if (!first) return;
+  const shortlist = strategic(PROPOSAL_COUNT);
+  const rows = encodePolicyPlans(shortlist, context.side);
+  const strategicCount = rows.length;
+  if (options?.expanded) {
+    const additions = expandedPlans(snapshot, context, observation, shortlist);
+    for (const row of encodePolicyPlans(additions, context.side)) {
+      rows.push({ ...row, index: shortlist.length + row.index });
     }
-    options?.onPool?.(rows, strategicCount);
-    const unscorable = shortlist.length - strategicCount;
-    if (rows.length === 0) {
-      onRanked?.(unscorable, false);
-      return incumbent;
-    }
-    const { logits } = rankerForward(weights, encodeRankingInput(observation, rows.map(row => row.row)));
+  }
+  options?.onPool?.(rows, strategicCount);
+  const unscorable = shortlist.length - strategicCount;
+  if (rows.length === 0) {
+    onRanked?.(unscorable, false);
+    return;
+  }
+  const input = encodeRankingInput(observation, rows.map(row => row.row));
+  function choose(logits: number[]) {
+    if (logits.length !== rows.length) throw new Error("Invalid policy batch size");
     if (!logits.every(Number.isFinite)) throw new Error("Non-finite policy scores");
     const ranked = rows.map((row, index) => ({ ...row, score: logits[index]! }))
       .sort((left, right) => right.score - left.score || left.index - right.index);
@@ -58,5 +61,17 @@ export function createPolicyProposer(
     }
     onRanked?.(unscorable, candidates.map(planKey).join("\n") !== incumbent.map(planKey).join("\n"));
     return candidates;
+  }
+  return { input, choose };
+}
+
+export function createPolicyProposer(
+  weights: RankerWeights,
+  onRanked?: (unscorableRows: number, changedOrder: boolean) => void,
+  options?: Options,
+): SearchProposer {
+  return (...args) => {
+    const policy = preparePolicy(args, options, onRanked);
+    return policy ? policy.choose(rankerForward(weights, policy.input).logits) : args[2];
   };
 }

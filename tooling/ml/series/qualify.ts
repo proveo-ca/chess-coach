@@ -1,24 +1,20 @@
 // SPEC: _spec/ml-challenger.puml
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
-import { readBoundedCorpusFile } from "../../../packages/runtime/src/corpus";
-import { MAX_CORPUS_FILE_BYTES, isMatchHistoryGame } from "../../../packages/runtime/src/ladder/match-history";
 import { pairDiffCi } from "../../../packages/runtime/src/ladder/rating";
 import { decodeLadderGame, type LadderGameRecord } from "../../../packages/runtime/src/ladder/record";
 import { schedule, type PairedUnit } from "../../../packages/runtime/src/ladder/schedule";
 import { mulberry32 } from "../../../packages/starchess-core/src";
 import { loadFrozenModel, TUTORIAL_PLANNING_PROFILE } from "../../../packages/starchess-ml/src";
 import { digest, loadValue } from "./fit-value";
-import { tutorialOpeningForSeed } from "./panel";
-import { budgetMs, challengerId, distribute, experimentalModels, openings, playPair, positionKey, read, write } from "./population";
+import { budgetMs, challengerId, distribute, experimentalModels, openings, playPair, read, reservedOpenings, write,
+  type Entry } from "./population";
 import { proxyIdentity } from "./refine-proxy";
 import { verifyThreeWayPairing } from "./three-way-ladder";
 import { loadSequence } from "./train-sequence";
 
 export const gate = { pairs: { proxy: 200, frozen: 200, strategic: 100, naive: 50 },
   bootstrap: 6000, level: 0.95, nonInferiority: -0.05, proxyLower: 0, directEloLower: 0, budgetMs };
-type Entry = { seedIndex: number; identity: string };
 const shared = ["proxy", "strategic", "naive"] as const;
 export function qualificationSchedule(entries: Entry[]) {
   assert(entries.length === 200 && new Set(entries.map(e => e.identity)).size === 200);
@@ -102,19 +98,10 @@ if (import.meta.main) {
   } else {
     const dir = mkdtempSync(".cache/ml/qualification-");
     console.log(dir);
-    const bytes = await readBoundedCorpusFile(history, MAX_CORPUS_FILE_BYTES);
-    assert.equal(createHash("sha256").update(bytes).digest("hex"), trial.source);
-    const { games } = JSON.parse(new TextDecoder().decode(bytes));
-    const seen = new Set<string>();
-    for (const g of games) {
-      assert(isMatchHistoryGame(g));
-      for (const fen of g.scfens) seen.add(fen.replace(/\|U:[^|]*/g, ""));
-    }
     const pop = JSON.parse(await read(population + "/manifest.json"));
     assert(pop.sequence === trial.id && pop.start === value.id);
     const seeds = JSON.parse(await read(valueFile)).seeds;
-    for (const seed of [...seeds, ...pop.entries.map((e: Entry) => e.seedIndex), ...Array.from({ length: 10 }, (_, i) => 50000 + i)])
-      seen.add(positionKey(tutorialOpeningForSeed(seed)));
+    const seen = await reservedOpenings(history, trial.source, seeds, pop.entries);
     const entries = openings(71000, 200, seen);
     const units = qualificationSchedule(entries);
     const manifest = { gate, ids, entries, units, workers, profile: TUTORIAL_PLANNING_PROFILE,

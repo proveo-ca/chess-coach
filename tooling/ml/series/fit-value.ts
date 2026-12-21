@@ -43,15 +43,16 @@ type Row = ReturnType<typeof examples>[number];
 type Baseline = "material" | "fixed" | "frozen";
 const bases: Baseline[] = ["material", "fixed", "frozen"];
 
-export function fitValue(train: Row[], start?: readonly number[], epochs = 18) {
+export function fitValue(train: Row[], start?: readonly number[], epochs = 18, initialRate = start ? 0.003 : 0.012) {
   assert(train.length > 0);
+  assert(Number.isFinite(initialRate) && initialRate > 0);
   const rng = mulberry32(63748);
   const w = start ? [...start] : Array.from({ length: VALUE_PARAMS }, () => (rng() - 0.5) * 0.45);
   const order = train.slice();
   const scales = { material: [1, -1], fixed: [1, -1], frozen: [1, -1] };
   const losses = [];
   for (let epoch = 0; epoch < epochs; epoch++) {
-    const rate = (start ? 0.003 : 0.012) / (1 + epoch / 4);
+    const rate = initialRate / (1 + epoch / 4);
     let total = 0;
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));

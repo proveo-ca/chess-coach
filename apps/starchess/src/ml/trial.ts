@@ -2,14 +2,30 @@
 import { MAX_GAME_TURNS } from "@chess-coach/starchess-core";
 
 const TARGET = 100;
-const storageKey = (diagnostic: boolean) =>
-  diagnostic ? "starchess_ml_trial_diagnostic_v1" : "starchess_ml_trial_v1";
+const backendFor = (diagnostic: boolean) =>
+  diagnostic && import.meta.env.VITE_STARC_WEBGPU === "1" ? "webllm" as const : "cpu" as const;
+const storageKey = (diagnostic: boolean) => {
+  if (!diagnostic) return "starchess_ml_trial_v1";
+  return backendFor(diagnostic) === "webllm" ? "starchess_ml_trial_diagnostic_webllm_v1" : "starchess_ml_trial_diagnostic_v1";
+};
+
+const fallbackReasons = [
+  "startup-timeout", "unavailable", "worker-error", "timeout", "pending",
+  "rejected", "model-mismatch", "backend-mismatch", "invalid-plan", "stale", "admission",
+] as const;
+export type FallbackReason = typeof fallbackReasons[number];
+type Backend = ReturnType<typeof backendFor>;
+type Sample = { elapsedMs: number } & (
+  | { backend: Backend; fallback: null }
+  | { backend: "strategic"; fallback: FallbackReason }
+);
 
 type Result = "win" | "loss" | "draw";
-type Game = { matchId: string; modelId: string; turns: string[]; result: Result | null };
+type Game = { matchId: string; modelId: string; turns: string[]; result: Result | null; telemetry?: (Sample | null)[] };
 type Ledger = {
   v: 1;
   diagnostic: boolean;
+  backend?: Backend;
   frozenId: string;
   challengerId: string;
   schedule: (0 | 1)[];
@@ -36,8 +52,17 @@ function randomSchedule() {
 const assigned = (ledger: Ledger, index: number) =>
   ledger.schedule[index] === 0 ? ledger.frozenId : ledger.challengerId;
 
+function validSample(sample: Sample, source: string, backend: Backend) {
+  if (!sample || !Number.isFinite(sample.elapsedMs) || sample.elapsedMs < 0 ||
+      sample.elapsedMs > Number.MAX_SAFE_INTEGER || Object.keys(sample).length !== 3) return false;
+  return source === "strategic"
+    ? sample.backend === "strategic" && fallbackReasons.includes(sample.fallback)
+    : sample.backend === backend && sample.fallback === null;
+}
+
 function validLedger(ledger: Ledger, frozenId: string, challengerId: string, diagnostic: boolean) {
   if (ledger?.v !== 1 || ledger.diagnostic !== diagnostic ||
+      (ledger.backend === undefined ? "cpu" : ledger.backend) !== backendFor(diagnostic) ||
       ledger.frozenId !== frozenId || ledger.challengerId !== challengerId ||
       !Number.isSafeInteger(ledger.generation) || ledger.generation < 1 ||
       !Array.isArray(ledger.schedule) || ledger.schedule.length !== TARGET ||
@@ -53,6 +78,9 @@ function validLedger(ledger: Ledger, frozenId: string, challengerId: string, dia
     if (!validId(game?.matchId) || seen.has(game.matchId) || game.modelId !== assigned(ledger, i) ||
         !Array.isArray(game.turns) || game.turns.length > MAX_GAME_TURNS ||
         !game.turns.every(id => id === game.modelId || id === "strategic")) return false;
+    if (game.telemetry !== undefined && (!Array.isArray(game.telemetry) ||
+        game.telemetry.length !== game.turns.length || !game.telemetry.every((sample, turn) =>
+          sample === null || validSample(sample, game.turns[turn]!, backendFor(diagnostic))))) return false;
     seen.add(game.matchId);
     return game.result === null ? i === ledger.games.length - 1
       : validResult(game.result) && game.turns.length > 0;
@@ -92,12 +120,13 @@ function retire(ledger: Ledger) {
 
 export function beginTrial(matchId: string, frozenId: string, challengerId: string, diagnostic = false) {
   if (!validId(matchId)) return;
+  const backend = backendFor(diagnostic);
   let ledger = read(frozenId, challengerId, diagnostic);
   if (ledger === undefined) return;
   if (ledger === null) {
     try {
       ledger = {
-        v: 1, diagnostic, frozenId, challengerId, schedule: randomSchedule(),
+        v: 1, diagnostic, backend, frozenId, challengerId, schedule: randomSchedule(),
         games: [], retired: [], generation: 0,
       };
     } catch {
@@ -132,15 +161,22 @@ export function beginTrial(matchId: string, frozenId: string, challengerId: stri
 
   return {
     modelId,
-    record(turn: number, actualModelId: string) {
+    backend,
+    record(turn: number, actualModelId: string, sample?: Sample) {
       update((state, game) => {
         if (!Number.isInteger(turn) || turn < 0 || turn >= MAX_GAME_TURNS || turn > game.turns.length ||
             (actualModelId !== modelId && actualModelId !== "strategic") ||
-            (turn < game.turns.length && game.turns[turn] !== actualModelId)) {
+            (turn < game.turns.length && game.turns[turn] !== actualModelId) ||
+            (sample !== undefined && !validSample(sample, actualModelId, backend))) {
           retire(state);
           return;
         }
-        game.turns[turn] = actualModelId;
+        if (turn < game.turns.length) return;
+        if (sample || game.telemetry) {
+          game.telemetry ??= Array(turn).fill(null);
+          game.telemetry.push(sample ?? null);
+        }
+        game.turns.push(actualModelId);
       });
     },
     finish(result: Result) {
@@ -164,10 +200,21 @@ function summarize(games: Game[], modelId: string) {
   const losses = arm.length - wins - draws;
   const humanScore = (wins + 0.5 * draws) / arm.length;
   const turns = arm.flatMap(game => game.turns);
+  const samples = arm.flatMap(game => game.telemetry ?? []).filter(sample => sample !== null);
+  const times = samples.filter(sample => sample.backend !== "strategic").map(sample => sample.elapsedMs).sort((a, b) => a - b);
+  const percentile = (p: number) => times[Math.ceil(times.length * p) - 1] ?? null;
   return {
     modelId, games: arm.length, wins, draws, losses, humanScore,
     humanScore95: hoeffding95(humanScore, 1 / arm.length, 0),
     turns: turns.length, fallbackTurns: turns.filter(id => id === "strategic").length,
+    telemetry: {
+      unmeasured: turns.length - samples.length,
+      cpu: samples.filter(sample => sample.backend === "cpu").length,
+      webllm: samples.filter(sample => sample.backend === "webllm").length,
+      planningMs: { p50: percentile(0.5), p95: percentile(0.95), max: percentile(1) },
+      fallbackReasons: Object.fromEntries(fallbackReasons.map(reason =>
+        [reason, samples.filter(sample => sample.fallback === reason).length])),
+    },
   };
 }
 

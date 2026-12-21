@@ -1,0 +1,46 @@
+@startuml ml-infrastructure
+' purpose: Verify host connectivity, GPU compute and local native builds independently.
+' covers: tooling/ml/infra/verify.mjs
+' covers: tooling/ml/infra/rust.sh
+' covers: tooling/tests/ml-infra.test.mjs
+' covers: package.json
+' covers: ML_SETUP.md
+' Related: _spec/ml-mlc-provisioning.puml, _spec/ml-webgpu-policy.puml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Host and native prerequisites
+component "pnpm ml:infra\nWorkspace verifier" as VERIFY <<app>>
+component "StarChess Vite\n127.0.0.1 port 5173" as VITE <<app>>
+node "Host Chrome · CDP port 9222" as HOST <<host>> {
+  component "Isolated loopback page\nService workers blocked" as PAGE <<app>>
+  component "Host localhost port 15173\nPublished by host operator" as PORT <<host>>
+  component "WebGPU compute\nRead back 7, 10, 13, 16" as GPU <<host>>
+}
+component "Readiness check\nSame HTML and Vite client\nHardware adapter and correct readback" as CHECK <<app>>
+component "Blocked prerequisite\nReport each failure independently" as FAIL <<error>>
+component "pnpm ml:rust\nHost Rust or isolated toolchain" as RUST <<app>>
+database "Cargo.lock and local Cargo cache" as LOCK <<db>>
+component "Native binaries and workspace tests" as NATIVE <<app>>
+
+VERIFY ARROW_MAIN VITE : local response
+VERIFY ARROW_MAIN PAGE : new context
+PAGE ARROW_MAIN PORT : fetch exact paths
+PORT ARROW_MAIN VITE : host forwarding
+VITE ARROW_MAIN CHECK : compare responses
+PAGE ARROW_MAIN GPU : WGSL dispatch
+GPU ARROW_MAIN CHECK : adapter and values
+CHECK ARROW_ERROR FAIL : any missing prerequisite
+LOCK ARROW_MAIN RUST : locked dependencies
+RUST ARROW_MAIN NATIVE : build or test
+
+note right of PAGE
+  Use a synthetic document.
+  Treat responses as data and reject redirects.
+  Omit credentials and bound response size.
+  An optional loopback WASM check only
+  verifies the binary format.
+end note
+note right of CHECK
+  Forwarding and device probes run separately.
+  The WebLLM trial measures inference.
+end note
+@enduml

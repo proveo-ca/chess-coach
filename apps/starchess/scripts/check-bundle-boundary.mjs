@@ -1,3 +1,4 @@
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +19,10 @@ const FORBIDDEN = [
   "/__trial/checkpoint.json",
   "starchess_ml_trial",
   "CPU trial results",
+  "WebLLM trial results",
+  "resolve/main/policy.wasm",
+  "Invalid WebLLM trial URL",
+  "starchess_policy_v1",
   "Trial opponent ·",
 ];
 
@@ -43,6 +48,7 @@ function* walk(dir) {
 const hits = [];
 
 for (const file of walk(distDir)) {
+  if (/\.(wasm|bin)$/.test(file)) hits.push({ file: path.relative(distDir, file), needle: "unexpected model asset" });
   // Skip binary assets; scan text-ish build outputs.
   if (!/\.(js|mjs|cjs|css|html|map|json|txt|svg)$/i.test(file)) continue;
   let content;

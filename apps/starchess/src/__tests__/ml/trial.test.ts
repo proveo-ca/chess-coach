@@ -4,11 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createMatchStateFromScfen, matchReducer } from "~/app/matchReducer";
 import { STAR_STARTING_SCFEN } from "~/app/seeds";
+import { createMlOpponent } from "~/ml/opponent";
 import { beginTrial, canResumeTrial, trialReport } from "~/ml/trial";
+import type { MlWorkerReply } from "~/types/mlOpponent";
 
 const frozen = "test-frozen";
 const challenger = "test-challenger";
 const diagnosticKey = "starchess_ml_trial_diagnostic_v1";
+const webllmKey = "starchess_ml_trial_diagnostic_webllm_v1";
 const humanKey = "starchess_ml_trial_v1";
 const start = (matchId: string) => beginTrial(matchId, frozen, challenger, true);
 const resume = (matchId: string) => canResumeTrial(matchId, frozen, challenger, true);
@@ -17,7 +20,9 @@ const read = () => JSON.parse(localStorage.getItem(diagnosticKey)!);
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   localStorage.removeItem(diagnosticKey);
+  localStorage.removeItem(webllmKey);
 });
 
 describe("blinded local CPU trial", () => {
@@ -84,8 +89,8 @@ describe("blinded local CPU trial", () => {
       const id = `synthetic-${i}`;
       const game = start(id)!;
       seen.add(id);
-      game.record(0, game.modelId);
-      game.record(1, "strategic");
+      game.record(0, game.modelId, { backend: "cpu", elapsedMs: 100, fallback: null });
+      game.record(1, "strategic", { backend: "strategic", elapsedMs: 501, fallback: "timeout" });
       expect(report()).toEqual({ completed: i, target: 100, diagnostic: true, blinded: true });
       game.finish(game.modelId === frozen ? "win" : "draw");
       game.finish("loss");
@@ -100,6 +105,8 @@ describe("blinded local CPU trial", () => {
     expect(result.frozen).toMatchObject({
       modelId: frozen, games: 50, wins: 50, draws: 0, losses: 0,
       humanScore: 1, turns: 100, fallbackTurns: 50,
+      telemetry: { cpu: 50, webllm: 0, unmeasured: 0, planningMs: { p50: 100, p95: 100, max: 100 },
+        fallbackReasons: { timeout: 50 } },
     });
     expect(result.challenger).toMatchObject({
       modelId: challenger, games: 50, wins: 0, draws: 50, losses: 0,
@@ -159,5 +166,109 @@ describe("blinded local CPU trial", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
     expect(start("three")).toBeUndefined();
     expect(report()).toBeUndefined();
+  });
+});
+
+describe("blinded planning telemetry", () => {
+  function harness(assigned = true) {
+    const trial = assigned ? start("one") : undefined;
+    let time = 0;
+    const worker: Pick<Worker, "onmessage" | "onmessageerror" | "onerror" | "postMessage" | "terminate"> = {
+      onmessage: null, onmessageerror: null, onerror: null, postMessage: vi.fn(), terminate: vi.fn(),
+    };
+    const opponent = createMlOpponent({
+      side: "b", matchId: "one", trial, startWorker: () => worker, now: () => time, delay: () => () => {},
+    });
+    const state = matchReducer(createMatchStateFromScfen(STAR_STARTING_SCFEN), { type: "TURN_OPEN" });
+    const reply = (data: MlWorkerReply) => worker.onmessage?.call(worker as Worker, new MessageEvent("message", { data }));
+    opponent.open(state);
+    time = 40;
+    reply({ kind: "ready" });
+    return {
+      trial: trial!, reply, setTime: (ms: number) => { time = ms; },
+      stage: () => opponent.stage(state)!,
+    };
+  }
+
+  it("leaves all trial ledgers untouched during ordinary play", () => {
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    const { reply, stage } = harness(false);
+    reply({ kind: "plan", requestId: 1, actions: [] });
+    stage().committed();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("measures worker round trips without startup and human wait, then persists only after commit", () => {
+    const { trial, reply, setTime, stage } = harness();
+    setTime(61.2);
+    reply({ kind: "plan", requestId: 1, modelId: trial.modelId, backend: "cpu", actions: [] });
+    setTime(4_000);
+    const plan = stage();
+    expect(read().games[0].telemetry).toBeUndefined();
+    plan.committed();
+    plan.committed();
+    const reloaded = start("one")!;
+    reloaded.record(0, reloaded.modelId, { backend: "cpu", elapsedMs: 50, fallback: null });
+    expect(read().games[0].telemetry).toEqual([{ backend: "cpu", elapsedMs: 21.2, fallback: null }]);
+    expect(report()).toEqual({ completed: 0, target: 100, diagnostic: true, blinded: true });
+  });
+
+  it("isolates a WebLLM match from CPU and human games across reloads", () => {
+    const humanBefore = localStorage.getItem(humanKey);
+    start("cpu");
+    const cpuBefore = localStorage.getItem(diagnosticKey);
+    vi.stubEnv("VITE_STARC_WEBGPU", "1");
+    expect(resume("cpu")).toBe(false);
+    const { trial, reply, setTime, stage } = harness();
+    setTime(140);
+    reply({ kind: "plan", requestId: 1, modelId: trial.modelId, backend: "webllm", actions: [] });
+    stage().committed();
+    expect(resume("one")).toBe(true);
+    expect(JSON.parse(localStorage.getItem(webllmKey)!).games[0].telemetry)
+      .toEqual([{ backend: "webllm", elapsedMs: 100, fallback: null }]);
+    expect(localStorage.getItem(diagnosticKey)).toBe(cpuBefore);
+    expect(localStorage.getItem(humanKey)).toBe(humanBefore);
+    vi.stubEnv("VITE_STARC_WEBGPU", "0");
+    expect(resume("one")).toBe(false);
+    expect(resume("cpu")).toBe(true);
+  });
+
+  it.each([
+    ["backend-mismatch", 11, "webllm"],
+    ["timeout", 501, "cpu"],
+    ["rejected", 27, "cpu"],
+    ["pending", 47, "cpu"],
+  ] as const)("identifies %s without recording an ML decision", (fallback, elapsedMs, backend) => {
+    const { trial, reply, setTime, stage } = harness();
+    setTime(40 + elapsedMs);
+    if (fallback === "rejected") reply({ kind: "rejected", requestId: 1 });
+    else if (fallback !== "pending") {
+      reply({ kind: "plan", requestId: 1, modelId: trial.modelId, backend, actions: [] });
+    }
+    stage().committed();
+    expect(read().games[0]).toMatchObject({
+      turns: ["strategic"], telemetry: [{ backend: "strategic", elapsedMs, fallback }],
+    });
+  });
+
+  it("preserves v1 turns without inventing timings and rejects incompatible telemetry", () => {
+    const old = start("one")!;
+    old.record(0, old.modelId);
+    const v1 = read();
+    delete v1.backend;
+    localStorage.setItem(diagnosticKey, JSON.stringify(v1));
+    const game = start("one")!;
+    const sample = { backend: "cpu", elapsedMs: 10, fallback: null } as const;
+    game.record(1, game.modelId, sample);
+    const stored = read();
+    expect(stored.games[0].telemetry).toEqual([null, sample]);
+    for (const invalid of [[sample], [null, { ...sample, backend: "webllm" }],
+      [null, { ...sample, elapsedMs: -1 }], [null, { ...sample, fallback: "timeout" }]]) {
+      stored.games[0].telemetry = invalid;
+      const raw = JSON.stringify(stored);
+      localStorage.setItem(diagnosticKey, raw);
+      expect(start("one")).toBeUndefined();
+      expect(localStorage.getItem(diagnosticKey)).toBe(raw);
+    }
   });
 });

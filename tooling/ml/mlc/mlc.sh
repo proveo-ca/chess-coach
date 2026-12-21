@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# SPEC: _spec/ml-mlc-provisioning.puml
+# SPEC: _spec/ml-mlc-provisioning.puml, _spec/ml-webgpu-policy.puml
 set -euo pipefail
 umask 077
 export LC_ALL=C
 fail() { printf 'MLC: %s\n' "$*" >&2; exit 1; }
-usage() { fail 'usage: mlc.sh check [--ready] | download | run'; }
+usage() { fail 'usage: mlc.sh check [--ready] | download | run | policy'; }
 
 case "$*" in
-  check|'check --ready'|download|run) ;;
+  check|'check --ready'|download|run|policy) ;;
   *) usage ;;
 esac
 
@@ -57,7 +57,7 @@ files=160000
 if [[ -f $root/.downloaded ]]; then
   budget=6
   files=30000
-  if [[ -d $root/output ]]; then budget=0; files=0; fi
+  if [[ -d $root/output && $1 != policy ]]; then budget=0; files=0; fi
 elif [[ -f $marker ]]; then
   cached_kib=$(du -skx "$root" | cut -f1)
   cached_files=$(du --inodes -sx "$root" | cut -f1)
@@ -140,9 +140,11 @@ env/bin/llvm-config --version
 [[ $(env/bin/llvm-config --targets-built) == *WebAssembly* ]] || fail 'LLVM lacks WebAssembly'
 [[ $(emcc --version) == *' 3.1.56 '* ]] || fail 'expected Emscripten 3.1.56'
 env_run cargo metadata --offline --locked --format-version 1 >/dev/null
-echo 'Dependencies ready for the Gemma WebGPU build.'
+echo 'WebGPU compiler dependencies ready.'
 if [[ $1 == download ]]; then
   touch .downloaded
+elif [[ $1 == policy ]]; then
+  source "$tools/policy.sh"
 elif [[ $1 == run ]]; then
   source "$tools/run.sh"
 elif [[ -d output ]]; then

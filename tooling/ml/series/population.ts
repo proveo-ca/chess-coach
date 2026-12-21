@@ -1,8 +1,10 @@
 // SPEC: _spec/ml-challenger.puml
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { readBoundedCorpusFile } from "../../../packages/runtime/src/corpus";
 import type { LadderSideDriver } from "../../../packages/runtime/src/ladder/drivers";
+import { MAX_CORPUS_FILE_BYTES, MAX_CORPUS_GAMES, isMatchHistoryGame } from "../../../packages/runtime/src/ladder/match-history";
 import { EXPERIMENT_OPENING_VERSION } from "../../../packages/runtime/src/ladder/openings";
 import { runLadderGame } from "../../../packages/runtime/src/ladder/runner";
 import { schedule, type PairedUnit } from "../../../packages/runtime/src/ladder/schedule";
@@ -14,7 +16,7 @@ import { opponentModel, predictedPlans } from "../../../packages/starchess-ml/sr
 import type { Plan } from "../../../packages/starchess-ml/src/search";
 import type { ArenaFrame } from "./arena-corpus";
 import { branchOrdering, checkedForks, digest, examples, fitValue, loadValue, splitFamilies, validateValue, type Game } from "./fit-value";
-import { tutorialOpeningForSeed, tryTutorialOpeningForSeed, type PanelOpening } from "./panel";
+import { trainingOpenings, tutorialOpeningForSeed, tryTutorialOpeningForSeed, valueCurveOpenings, type PanelOpening } from "./panel";
 import { readVerifiedCorpus } from "./plan-audit";
 import { withPlanningDeadline } from "./stockfish-gate";
 import { loadSequence } from "./train-sequence";
@@ -39,6 +41,29 @@ export function experimentalModels(sequence: Float64Array, weights: number[], id
 
 export const positionKey = (entry: PanelOpening) =>
   formatScFen(normalizeSnapGas(entry.opening.session.snapshot)).replace(/\|U:[^|]*/g, "");
+
+export type Entry = Pick<PanelOpening, "seedIndex" | "identity">;
+export async function reservedOpenings(history: string, source: string, seeds: number[], previous: Entry[]) {
+  const bytes = await readBoundedCorpusFile(history, MAX_CORPUS_FILE_BYTES);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), source);
+  const { games } = JSON.parse(new TextDecoder().decode(bytes));
+  assert(Array.isArray(games) && games.length > 0 && games.length <= MAX_CORPUS_GAMES);
+  assert(new Set(previous.map(e => e.identity)).size === previous.length);
+  const seen = new Set<string>();
+  for (const g of games) {
+    assert(isMatchHistoryGame(g));
+    for (const fen of g.scfens) seen.add(fen.replace(/\|U:[^|]*/g, ""));
+  }
+  for (const opening of [...trainingOpenings(), ...valueCurveOpenings().training]) seen.add(positionKey(opening));
+  for (const seed of [...seeds, ...Array.from({ length: 10 }, (_, i) => 50000 + i)])
+    seen.add(positionKey(tutorialOpeningForSeed(seed)));
+  for (const row of previous) {
+    const entry = tutorialOpeningForSeed(row.seedIndex);
+    assert.equal(entry.identity, row.identity);
+    seen.add(positionKey(entry));
+  }
+  return seen;
+}
 
 export function openings(first: number, count: number, exclude: Set<string>) {
   const entries = [];
@@ -107,7 +132,10 @@ export const challengerId = (sequence: string, value: string) =>
   digest(["starchess.challenger.v1", loadFrozenModel().modelId, sequence, value, TUTORIAL_PLANNING_PROFILE]);
 
 if (import.meta.main) {
-  const [corpus, forks, trial, checkpoint, out, sha, rank] = Bun.argv.slice(2);
+  const args = Bun.argv.slice(2);
+  const retrain = args[0] === "--retrain";
+  const [history, previous, qualification] = args.slice(1, 4);
+  const [corpus, forks, trial, checkpoint, out, sha, rank] = args.slice(retrain ? 4 : 0);
   assert(corpus && forks && trial && checkpoint);
   const sequence = await loadSequence(trial);
   assert(sequence.split === "train");
@@ -116,7 +144,7 @@ if (import.meta.main) {
   const workers = 8;
   if (out) {
     const manifest = JSON.parse(await read(out + "/manifest.json"));
-    assert(digest(manifest) === sha && manifest.studentId === studentId && Number.isInteger(Number(rank)));
+    assert(digest(manifest) === sha && manifest.studentId === studentId && rank && /^[0-7]$/.test(rank));
     const variants = experimentalModels(sequence.weights, start.weights, studentId);
     const models = { ...variants, frozen: loadFrozenModel(), student: variants.self };
     const file = out + "/games-" + rank + ".jsonl";
@@ -134,19 +162,33 @@ if (import.meta.main) {
     const { training, validation, seeds } = splitFamilies(league);
     const branches = await checkedForks(forks, "training");
     assert.equal(branches.id, sequence.id);
-    const excluded = new Set(seeds.map(seed => positionKey(tutorialOpeningForSeed(seed))));
-    const entries = openings(61000, 8, excluded);
+    const reserved: Entry[] = [];
+    if (retrain) {
+      assert(history && previous && qualification);
+      const old = JSON.parse(await read(previous + "/manifest.json"));
+      const prior = JSON.parse(await read(qualification + "/manifest.json"));
+      assert(old.studentId === studentId && prior.ids.challenger === studentId && prior.source === sequence.source);
+      assert(old.entries.length === 8 && prior.entries.length === 200);
+      reserved.push(...old.entries, ...prior.entries);
+      assert.equal(digest([VALUE_VERSION, fitValue(examples(training)).weights]), start.id, "Unexpected base calibration");
+    }
+    const excluded = retrain ? await reservedOpenings(history!, sequence.source, seeds, reserved)
+      : new Set(seeds.map(seed => positionKey(tutorialOpeningForSeed(seed))));
+    const entries = openings(retrain ? 81000 : 61000, retrain ? 12 : 8, excluded);
     const units = populationSchedule(entries.map(e => e.seedIndex));
-    const manifest = { studentId, sequence: sequence.id, start: start.id, forks: branches.hash, entries, units, workers, budgetMs };
+    const manifest = { studentId, sequence: sequence.id, start: start.id, forks: branches.hash, entries, units, workers, budgetMs,
+      ...(retrain ? { reserved, seeds, epochs: 6, rate: 0.0005, source: sequence.source } : {}) };
     write(dir + "/manifest.json", manifest);
     await distribute(import.meta.path, [corpus, forks, trial, checkpoint, dir, digest(manifest)], workers);
+    assert.deepEqual(JSON.parse(await read(dir + "/manifest.json")), manifest);
     const pool: Game[] = [];
     const expected = new Set(units.flatMap(u => u.games.map(g => u.unitId + ":" + g.colourOfA)));
     const scores: Record<string, number> = {};
     for (let i = 0; i < workers; i++) {
       for (const line of (await read(dir + "/games-" + i + ".jsonl", 32 * 1024 * 1024)).trim().split("\n")) {
         const { record, frames } = JSON.parse(line);
-        assert(expected.delete(record.recordId) && record.outcome && !record.usedFallback && frames.length === record.windows);
+        assert(expected.delete(record.recordId) && record.status === "finished" && record.outcome && !record.usedFallback &&
+          record.provenance.modelId === studentId && frames.length === record.windows);
         const opponent = record.a === "student" ? record.b : record.a;
         const white = (record.a === "student") === (record.colourOfA === "w");
         scores[opponent] = (scores[opponent] ?? 0) + (record.outcome.draw ? 0.5 : Number(white === (record.outcome.winner === "w")));
@@ -155,7 +197,7 @@ if (import.meta.main) {
     }
     assert(!expected.size);
     const samples = examples([...training, ...branches.rows, ...pool]);
-    const model = fitValue(samples, start.weights, 6);
+    const model = fitValue(samples, start.weights, manifest.epochs ?? 6, manifest.rate);
     const valueId = digest([VALUE_VERSION, model.weights]);
     const id = challengerId(sequence.id, valueId);
     const held = await checkedForks(forks, "validation");

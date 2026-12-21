@@ -16,6 +16,19 @@ test("both colors and every variant share a split and repeated openings cannot c
   expect(() => splitFamilies([...games, { ...games[0]!, seed: 4 }])).toThrow("Overlapping");
 });
 
+test("the conservative refit changes the update size and leaves its parent intact", () => {
+  const rows = examples(games);
+  const { weights } = fitValue(rows);
+  const original = [...weights];
+  const prior = fitValue(rows, weights, 6);
+  const retrained = fitValue(rows, weights, 6, 0.0005);
+  expect(weights).toEqual(original);
+  expect(retrained).toEqual(fitValue(rows, weights, 6, 0.0005));
+  expect(prior).toEqual(fitValue(rows, weights, 6, 0.003));
+  expect(retrained.weights).not.toEqual(prior.weights);
+  expect(() => fitValue(rows, weights, 1, NaN)).toThrow();
+});
+
 test("WDL reverses without moving draw mass, converges and remains bounded", () => {
   const rows = examples(games);
   const model = fitValue(rows);

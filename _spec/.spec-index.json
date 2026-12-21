@@ -122,8 +122,12 @@
         "tooling/ml/series/fit-value.test.ts",
         "tooling/ml/series/population.ts",
         "tooling/ml/series/population.test.ts",
+        "tooling/ml/series/ablation.ts",
+        "tooling/ml/series/ablation.test.ts",
         "tooling/ml/series/qualify.ts",
         "tooling/ml/series/qualify.test.ts",
+        "package.json",
+        "ML_SETUP.md",
         "packages/starchess-ml/src/search.ts",
         "packages/starchess-ml/src/opponent.ts",
         "packages/starchess-ml/src/calibrated.ts"
@@ -134,6 +138,7 @@
       "spec": "_spec/ml-blind-trial.puml",
       "covers": [
         "tooling/ml/series/browser-trial.ts",
+        "apps/e2e/starchess-ml.config.ts",
         "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
         "apps/e2e/tests/starchess/starchess-trial.spec.ts",
         "apps/starchess/src/ml/trial.ts",
@@ -146,7 +151,8 @@
         "packages/starchess-ml/package.json",
         "apps/starchess/src/types/mlOpponent.ts",
         "apps/starchess/src/__tests__/ml/trial.test.ts",
-        "packages/starchess-ml/src/challenger.ts"
+        "packages/starchess-ml/src/challenger.ts",
+        "ML_SETUP.md"
       ],
       "fingerprint": null
     },
@@ -154,9 +160,47 @@
       "spec": "_spec/ml-mlc-provisioning.puml",
       "covers": [
         "tooling/ml/mlc/**",
+        "tooling/ml/webgpu/**",
         "tooling/tests/mlc-provisioning.test.ts",
         "ML_SETUP.md",
         "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-webgpu-policy.puml",
+      "covers": [
+        "tooling/ml/webgpu/**",
+        "tooling/ml/mlc/policy.sh",
+        "tooling/ml/mlc/mlc.sh",
+        "tooling/ml/series/browser-trial.ts",
+        "tooling/tests/webgpu-policy.test.ts",
+        "packages/starchess-ml/package.json",
+        "packages/starchess-ml/src/policy.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/webgpu.ts",
+        "packages/starchess-ml/src/challenger.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/vite.config.ts",
+        "apps/starchess/scripts/check-bundle-boundary.mjs",
+        "apps/e2e/starchess-ml.config.ts",
+        "apps/e2e/tsconfig.json",
+        "apps/e2e/tests/starchess/starchess-trial.spec.ts",
+        "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
+        "package.json",
+        "ML_SETUP.md"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-infrastructure.puml",
+      "covers": [
+        "tooling/ml/infra/verify.mjs",
+        "tooling/ml/infra/rust.sh",
+        "tooling/tests/ml-infra.test.mjs",
+        "package.json",
+        "ML_SETUP.md"
       ],
       "fingerprint": null
     },

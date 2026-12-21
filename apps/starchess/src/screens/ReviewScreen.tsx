@@ -494,13 +494,18 @@ const TrialResults: Component<{ report: ReturnType<typeof trialReport> }> = (pro
   if (report.blinded) return <p>{title} · {report.completed} of {report.target} completed</p>;
   const percent = (x: number) => (x * 100).toFixed(1);
   const player = report.diagnostic ? "Player" : "Human";
+  const backend = report.diagnostic && import.meta.env.VITE_STARC_WEBGPU === "1" ? "WebLLM" : "CPU";
   return (
-    <section class={styles.tile} aria-label="CPU trial results">
+    <section class={styles.tile} aria-label={backend + " trial results"}>
       <strong>{title} · {report.diagnostic ? "simulated" : "human"} results</strong>
       <For each={[report.frozen, report.challenger]}>{(arm, index) =>
         <p>{player} vs {index() ? "Challenger" : "Current Frozen"} ({arm.modelId.slice(0, 8)}) · {arm.wins} wins,
           {" "}{arm.draws} draws, {arm.losses} losses · {percent(arm.humanScore)}% score
-          {" "}· {arm.fallbackTurns} fallback turns</p>
+          {" "}· {arm.fallbackTurns} fallback turns
+          <Show when={arm.telemetry.planningMs.p95 !== null}>
+            {" "}· {backend} p95 {arm.telemetry.planningMs.p95?.toFixed(1)} ms
+          </Show>
+        </p>
       }</For>
       <p>{player} score change against Challenger · {percent(report.humanScoreDelta)} percentage points
         {" "}(95% interval {percent(report.delta95[0])} to {percent(report.delta95[1])}, assuming independent games)</p>

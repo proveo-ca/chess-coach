@@ -23,7 +23,7 @@ import {
 import { createSignal } from "solid-js";
 
 import { schedule } from "~/adapters/timers";
-import type { beginTrial } from "~/ml/trial";
+import type { beginTrial, FallbackReason } from "~/ml/trial";
 import type { MatchState } from "~/types/match";
 import type { MlWorkerReply, MlWorkerRequest, StagedOpponentTurn } from "~/types/mlOpponent";
 import type { Cancel } from "~/types/ports";
@@ -123,7 +123,14 @@ export function createMlOpponent({
   delay?: (ms: number, callback: () => void) => Cancel;
   now?: () => number;
 }) {
-  type Window = { key: string; request: MlWorkerRequest; actions?: readonly ScActionInput[] };
+  type Window = {
+    key: string;
+    request: MlWorkerRequest;
+    actions?: readonly ScActionInput[];
+    startedAt?: number;
+    elapsedMs?: number;
+    fallback?: FallbackReason;
+  };
   type Job = { window: Window; expiresAt: number; cancel: Cancel };
 
   const [ready, setReady] = createSignal(false);
@@ -159,7 +166,17 @@ export function createMlOpponent({
     online = false;
   };
 
-  const fail = () => {
+  const elapsed = (turn: Window) =>
+    turn.startedAt === undefined ? 0 : Math.max(0, Math.round((now() - turn.startedAt) * 100) / 100);
+
+  const measure = (turn: Window, reason?: FallbackReason) => {
+    if (!trial || turn.elapsedMs !== undefined) return;
+    turn.elapsedMs = elapsed(turn);
+    turn.fallback = reason;
+  };
+
+  const fail = (reason: FallbackReason = "unavailable") => {
+    if (window) measure(window, reason);
     stopWorker();
     unavailable = true;
   };
@@ -167,16 +184,19 @@ export function createMlOpponent({
   const send = () => {
     if (!worker || !online || job || !window || window.actions !== undefined) return;
     const requestId = window.request.requestId;
-    job = { window, expiresAt: now() + PLAN_LIMIT_MS, cancel: delay(PLAN_LIMIT_MS, () => expire(requestId)) };
+    const sentAt = now();
+    if (trial) window.startedAt = sentAt;
+    job = { window, expiresAt: sentAt + PLAN_LIMIT_MS, cancel: delay(PLAN_LIMIT_MS, () => expire(requestId)) };
     try {
       worker.postMessage(window.request);
     } catch {
-      expire(requestId);
+      expire(requestId, "worker-error");
     }
   };
 
-  const expire = (requestId: number) => {
+  const expire = (requestId: number, reason: FallbackReason = "timeout") => {
     if (!job || job.window.request.requestId !== requestId) return;
+    measure(job.window, reason);
     const nextIsWaiting = window && window !== job.window;
     stopWorker();
     if (nextIsWaiting) start();
@@ -187,8 +207,8 @@ export function createMlOpponent({
     try {
       const port = startWorker();
       worker = port;
-      const onUnavailable = () => { if (worker === port) fail(); };
-      cancelStartup = delay(STARTUP_LIMIT_MS, onUnavailable);
+      const onUnavailable = () => { if (worker === port) fail("worker-error"); };
+      cancelStartup = delay(STARTUP_LIMIT_MS, () => { if (worker === port) fail("startup-timeout"); });
       port.onerror = onUnavailable;
       port.onmessageerror = onUnavailable;
       port.onmessage = ({ data }: MessageEvent<MlWorkerReply>) => {
@@ -213,8 +233,12 @@ export function createMlOpponent({
         finished.cancel();
         job = undefined;
         if (window === finished.window) {
-          if (data.kind === "plan" && (!trial || data.modelId === trial.modelId) &&
-              validActions(data.actions, side, window.request.snapshot.gas[side] + 1)) {
+          if (data.kind !== "plan") measure(window, "rejected");
+          else if (trial && data.modelId !== trial.modelId) measure(window, "model-mismatch");
+          else if (trial && data.backend !== trial.backend) measure(window, "backend-mismatch");
+          else if (!validActions(data.actions, side, window.request.snapshot.gas[side] + 1)) measure(window, "invalid-plan");
+          else {
+            measure(window);
             window.actions = data.actions;
             setReady(true);
           }
@@ -279,6 +303,10 @@ export function createMlOpponent({
       return;
     }
     window = capture(state);
+    if (trial) {
+      window.startedAt = now();
+      if (unavailable) measure(window, "unavailable");
+    }
     start();
     send();
   };
@@ -289,6 +317,8 @@ export function createMlOpponent({
     const current = window;
     const fresh = current && current.key === formatScFen(planningParent(state));
     const turn = fresh ? current : capture(state);
+    const elapsedMs = trial ? turn.elapsedMs ?? elapsed(turn) : 0;
+    const fallback = turn.fallback ?? (!fresh ? "stale" : turn.actions === undefined ? "pending" : "admission");
     let staged = turn.actions !== undefined && admitOpponentPlan(state, side, turn.actions);
     let source: PlanSource = "ml";
     if (!staged) {
@@ -324,7 +354,12 @@ export function createMlOpponent({
         window = undefined;
         setReady(false);
         setLastSource(source);
-        if (trial) trial.record(turn.request.snapshot.turn, source === "strategic" ? source : trial.modelId);
+        if (trial) {
+          if (source === "strategic") trial.record(turn.request.snapshot.turn, source,
+            { backend: source, elapsedMs, fallback });
+          else trial.record(turn.request.snapshot.turn, trial.modelId,
+            { backend: trial.backend, elapsedMs, fallback: null });
+        }
       },
     };
   };
