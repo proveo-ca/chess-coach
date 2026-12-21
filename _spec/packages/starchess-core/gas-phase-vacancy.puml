@@ -2,6 +2,8 @@
 ' SPEC: _spec/packages/starchess-core/gas-phase-vacancy.puml
 ' purpose: phase-aware vacancy (binding refinement) — only Marine stimStep + BattleShip tacticalJump vacate; transit vs origin matrix + canonical chains.
 ' covers: packages/starchess-core/src/resolve/submit-turn.ts
+' covers: packages/starchess-core/src/__tests__/spawn/crushSpawn.test.ts
+' covers: apps/e2e/tests/starchess/starchess-deploy-ally.spec.ts
 ' covers: packages/starchess-core/src/resolve/resolve-turn.ts
 ' covers: packages/starchess-core/src/rules/validation.ts
 ' covers: packages/starchess-core/src/board/moves.ts
@@ -49,6 +51,16 @@ note as N_ORDER
   precedes C, and F concludes last.
 end note
 N_ORDER .. SUB
+
+note as N_DEPLOY
+  In B or F, resolve the opposing Marine's gas
+  step from its actual square first (d4 to d3).
+  The Hoverbike lands on d4 as ordered.
+  It crushes a blocked Marine or a follower
+  that steps onto d4 in the same gas chain.
+  A later phase is too late to escape.
+end note
+N_DEPLOY .. SUB
 
 note as N_VACATE
   Only Marine stimStep advance

@@ -264,6 +264,30 @@ const byTiming = (actions: readonly ScAction[], timing: "B" | "C" | "F") =>
       return a.seq - b.seq;
     });
 
+const orderDeploysAfterMarineSteps = (
+  ordered: ScAction[],
+  board: ReadonlyMap<Square, ScPiece>,
+  origin = (action: ScAction) => action.from,
+) => {
+  for (let i = ordered.length - 1; i >= 0; i--) {
+    const drop = ordered[i]!;
+    if (drop.kind !== "deploy" || !drop.to) continue;
+    const occupant = board.get(drop.to);
+    if (occupant?.type !== "p" || occupant.color === drop.color) continue;
+    for (let j = ordered.length - 1; j > i; j--) {
+      const step = ordered[j]!;
+      if (step.kind !== "stimStep" || step.color !== occupant.color) continue;
+      const from = origin(step);
+      const to = step.timing === "B" ? step.to : marineSingleTarget(from, step.color);
+      if (from !== drop.to && to !== drop.to) continue;
+      ordered.splice(i, 1);
+      ordered.splice(j, 0, drop);
+      break;
+    }
+  }
+  return ordered;
+};
+
 const relocate = (placement: string, from: Square, to: Square, identities?: NativeIdentities, source?: ScAction, effects?: ResolutionEffects): string => {
   const map = placementToMap(placement);
   const piece = map.get(from);
@@ -810,65 +834,69 @@ export const endScTurnKernel = (
     gasPromotions.push({ color: a.color, from: a.from, at, unit: a.promotion });
   };
 
-  for (const color of ["w", "b"] as const) {
-    const group = byTiming(actions, "B").filter((a) => a.color === color);
-    const ordered = orderBHeadsFirst(group);
-    for (const a of ordered) {
-      if (a.timing !== "B") continue;
-      if (a.kind === "siegeMode") {
-        if (toggleTankSiege(placement, sieged, a.color, a.from, effects, "B", a.seq)) {
-          siegedThisTurn.push(a.from);
-          extrasBySeq.set(a.seq, { action: a, extra: {} });
-        }
-        continue;
-      }
-      const allyBlocked =
-        (a.kind === "stimStep" || a.kind === "tacticalJump") &&
-        !!a.to &&
-        (() => {
-          const dest = placementToMap(placement).get(a.to!);
-          return !!dest && dest.color === a.color;
-        })();
-      const held =
-        !allyBlocked &&
-        a.kind === "stimStep" &&
-        !!a.to &&
-        actions.some(
-          (c) => c.timing === "C" && c.color === a.color && c.from === a.from,
-        );
-      const applied = allyBlocked
-        ? { placement, mines }
-        : held
-          ? { placement: relocate(placement, a.from, a.to!, identities, a, effects), mines }
-          : applySpecial(placement, mines, a, ignoreAttacksOn, identities, effects);
-      const event: BeforeEvent = { action: a, extra: {} };
-      const relocated = applied.placement !== placement;
-      const stepped =
-        !allyBlocked &&
-        a.kind === "stimStep" &&
-        !!a.to &&
-        relocated;
-      placement = applied.placement;
-      mines = applied.mines;
-      if (!allyBlocked && a.kind === "tacticalJump" && !!a.to && relocated) {
-        warped.push({ from: a.from, to: a.to });
-      }
-      if (stepped) {
-        bMoves.push({ piece: "p", color: a.color, from: a.from, to: a.to! });
-        if (held) {
-          heldExtraSteps.push({ at: a.to!, action: a, event });
-        } else {
-          applyGasPromotion(a, a.to!, !applied.mineColor);
-        }
-      }
-      event.extra = {
-        ...(a.kind === "deploy" && a.unit ? { unit: a.unit } : {}),
-        ...(applied.victim ? { victim: applied.victim } : {}),
-        ...(applied.collider ? { collider: applied.collider } : {}),
-        ...(applied.mineColor ? { mineColor: applied.mineColor } : {}),
-      };
-      extrasBySeq.set(a.seq, event);
+  const before = byTiming(actions, "B");
+  const orderedB = (["w", "b"] as const).flatMap(color =>
+    orderBHeadsFirst(before.filter(a => a.color === color)),
+  );
+  for (const a of orderDeploysAfterMarineSteps(orderedB, identities.units)) {
+    if (a.timing !== "B") continue;
+    if (a.kind === "stimStep") {
+      const actor = identities.units.get(a.from);
+      if (actor?.type !== "p" || actor.color !== a.color) continue;
     }
+    if (a.kind === "siegeMode") {
+      if (toggleTankSiege(placement, sieged, a.color, a.from, effects, "B", a.seq)) {
+        siegedThisTurn.push(a.from);
+        extrasBySeq.set(a.seq, { action: a, extra: {} });
+      }
+      continue;
+    }
+    const allyBlocked =
+      (a.kind === "stimStep" || a.kind === "tacticalJump") &&
+      !!a.to &&
+      (() => {
+        const dest = placementToMap(placement).get(a.to!);
+        return !!dest && dest.color === a.color;
+      })();
+    const held =
+      !allyBlocked &&
+      a.kind === "stimStep" &&
+      !!a.to &&
+      actions.some(
+        (c) => c.timing === "C" && c.color === a.color && c.from === a.from,
+      );
+    const applied = allyBlocked
+      ? { placement, mines }
+      : held
+        ? { placement: relocate(placement, a.from, a.to!, identities, a, effects), mines }
+        : applySpecial(placement, mines, a, ignoreAttacksOn, identities, effects);
+    const event: BeforeEvent = { action: a, extra: {} };
+    const relocated = applied.placement !== placement;
+    const stepped =
+      !allyBlocked &&
+      a.kind === "stimStep" &&
+      !!a.to &&
+      relocated;
+    placement = applied.placement;
+    mines = applied.mines;
+    if (!allyBlocked && a.kind === "tacticalJump" && !!a.to && relocated) {
+      warped.push({ from: a.from, to: a.to });
+    }
+    if (stepped) {
+      bMoves.push({ piece: "p", color: a.color, from: a.from, to: a.to! });
+      if (held) {
+        heldExtraSteps.push({ at: a.to!, action: a, event });
+      } else {
+        applyGasPromotion(a, a.to!, !applied.mineColor);
+      }
+    }
+    event.extra = {
+      ...(a.kind === "deploy" && a.unit ? { unit: a.unit } : {}),
+      ...(applied.victim ? { victim: applied.victim } : {}),
+      ...(applied.collider ? { collider: applied.collider } : {}),
+      ...(applied.mineColor ? { mineColor: applied.mineColor } : {}),
+    };
+    extrasBySeq.set(a.seq, event);
   }
 
   // The rewrite is the authority on whether a held gas step hands its walk on;
@@ -893,7 +921,7 @@ export const endScTurnKernel = (
     };
     applyGasPromotion(action, at, !blast.mineColor);
   }
-  for (const a of byTiming(actions, "B")) {
+  for (const a of before) {
     const event = extrasBySeq.get(a.seq);
     if (event) log.special("specialBefore", event.action, event.extra);
   }
@@ -981,11 +1009,9 @@ export const endScTurnKernel = (
     return finish({ resolved, afterB, bMoves, queue: [...actions] });
   }
 
-  for (const a of byTiming(actions, "F")) {
-    if (a.timing !== "F") continue;
+  const afterOrigin = (a: ScAction, boardAfter: ReadonlyMap<Square, ScPiece>): Square => {
     const origC = classicalFor(actions, a.color);
     const rewrittenC = classicalFor(actionsAfterB, a.color);
-    const boardAfter = placementToMap(placement);
     const candidates: Square[] = [a.from];
     if (rewrittenC) candidates.push(rewrittenC.to, rewrittenC.from);
     if (origC) candidates.push(origC.to, origC.from);
@@ -999,12 +1025,19 @@ export const endScTurnKernel = (
         : origC && origC.from === a.from
           ? origC
           : null;
-    const at = ownMove
+    return ownMove
       ? (candidates.find((s) => {
           const p = boardAfter.get(s);
           return !!p && p.color === a.color;
         }) ?? a.from)
       : a.from;
+  };
+
+  const orderedF = orderDeploysAfterMarineSteps(byTiming(actions, "F"), boardAfterMove, a => afterOrigin(a, boardAfterMove));
+  for (const a of orderedF) {
+    if (a.timing !== "F") continue;
+    const boardAfter = placementToMap(placement);
+    const at = afterOrigin(a, boardAfter);
     const actor = boardAfter.get(at);
     // Fire-and-forget Charon resolves from the queued square even with no
     // live Mecha; every other F special needs its actor.

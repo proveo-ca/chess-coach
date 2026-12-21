@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-core/gas-phase-vacancy.puml
 import { expect, test, type Page } from "@playwright/test";
 
 import { settledPieceAt } from "./helpers";
@@ -36,7 +37,7 @@ const dropGasOn = async (page: Page, square: string) => {
   await page.mouse.up();
 };
 
-test.describe("StarChess deploy over ally", () => {
+test.describe("StarChess deployment onto an occupied square", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("./");
     await page.evaluate(() => localStorage.clear());
@@ -66,5 +67,20 @@ test.describe("StarChess deploy over ally", () => {
     await page.getByTestId("turn-end").click();
     await expect(settledPieceAt(page, "e6", "w n")).toBeVisible({ timeout: 15_000 });
     await expect(settledPieceAt(page, "e6", "w p")).toHaveCount(0);
+  });
+
+  test("Hoverbike lands on d4 while the enemy Marine escapes to d3 with gas", async ({ page }) => {
+    await gotoScfen(page, "SCFEN|4k3/8/8/8/3pK3/8/8/8|11|33|P|G:21:22|B:4:4|Q:w:;b:B=stimStep:d4:d3");
+    await expect(settledPieceAt(page, "d4", "b p")).toBeVisible();
+    await dropGasOn(page, "e4");
+    await page.getByTestId("deploy-modal").locator("button[data-spawn-piece='n']").click();
+    await page.locator("[data-spawn-target][data-square='d4']").click();
+    await page.getByTestId("turn-end").click();
+
+    await expect(settledPieceAt(page, "d4", "w n")).toBeVisible({ timeout: 15_000 });
+    await expect(settledPieceAt(page, "d3", "b p")).toBeVisible();
+    await expect.poll(() => page.evaluate(() =>
+      JSON.parse(localStorage.getItem("starchess_match_session") ?? "null")?.scfen?.split("|")[1],
+    )).toBe("4k3/8/8/8/3NK3/3p4/8/8");
   });
 });

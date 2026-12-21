@@ -460,6 +460,8 @@
       "spec": "_spec/packages/starchess-core/gas-phase-vacancy.puml",
       "covers": [
         "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/__tests__/spawn/crushSpawn.test.ts",
+        "apps/e2e/tests/starchess/starchess-deploy-ally.spec.ts",
         "packages/starchess-core/src/resolve/resolve-turn.ts",
         "packages/starchess-core/src/rules/validation.ts",
         "packages/starchess-core/src/board/moves.ts",
