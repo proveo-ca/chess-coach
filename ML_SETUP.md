@@ -378,12 +378,13 @@ respectively across 24 decisions per arm. Hardware performance remains open.
 ## Verify host routing and native tooling
 
 Run StarChess on workspace port 5173. For sandbox forwarding, bind Vite to
-`0.0.0.0` inside the workspace. Publish the port on the host loopback interface.
-Replace the sandbox name if needed. Run these two commands on the host.
+`0.0.0.0` inside the workspace. Open [StarChess on the host](http://localhost:5174/starchess/).
+Host port 5174 forwards to workspace port 5173 for normal play.
+Check the mapping on the host. Publish it only if missing.
 
 ```sh
-sbx port publish codex-adhoc-47c818a4a4 127.0.0.1:15173:5173/tcp4
 sbx port ls codex-adhoc-47c818a4a4
+sbx port publish codex-adhoc-47c818a4a4 127.0.0.1:5174:5173/tcp4
 ```
 
 Use the host Chrome CDP endpoint on port 9222. Run the following from the workspace.
@@ -417,7 +418,9 @@ pnpm --dir apps/starchess exec vite --mode trial
 ```
 
 The first command checks both model identities and generates eight paired fixtures under
-`.cache/ml/browser-<id>/`. The local server uses port 5174. Open
+`.cache/ml/browser-<id>/`. The trial server uses workspace loopback port 5174.
+In a sandbox, host port 5174 already points to normal play. Use a browser
+on the machine running the trial server to open
 [StarChess on the trial server](http://127.0.0.1:5174/starchess/) and choose **Single Player → ML**.
 Keep one tab, browser profile, hostname and port throughout the comparison.
 Use a dedicated local origin. The UI hides assignments, but developer tools can read the

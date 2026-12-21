@@ -52,7 +52,7 @@ test("WebGPU readiness requires a hardware compute readback, a verified host pat
 
 test("the optional WASM prerequisite only accepts loopback URLs", () => {
   for (const origin of ["localhost", "127.0.0.1", "[::1]"]) {
-    const url = "http://" + origin + ":15173/starchess/weights.wasm";
+    const url = "http://" + origin + ":5174/starchess/weights.wasm";
     expect(modelEndpoint(url)).toBe(url);
   }
   for (const url of [
@@ -88,6 +88,8 @@ if (process.env.STARCHESS_INFRA_E2E === "1") {
   test("live host CDP accurately reports forwarding and adapter availability", () => {
     const result = Bun.spawnSync(["node", resolve(root, "tooling/ml/infra/verify.mjs")]);
     const report = JSON.parse(result.stdout.toString());
+    expect(report.workspace).toBe("http://127.0.0.1:5173/starchess/");
+    expect(report.host).toBe("http://localhost:5174/starchess/");
     expect(report.cdp).toBe(true);
     expect(report.workspaceAvailable).toBe(true);
     expect(report.forwarding).not.toBe("not-checked");

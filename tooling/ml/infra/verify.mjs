@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
 const workspace = "http://127.0.0.1:5173/starchess/";
-const host = "http://localhost:15173/starchess/";
+const host = "http://localhost:5174/starchess/";
 const timeout = 10_000;
 
 export function modelEndpoint(value) {

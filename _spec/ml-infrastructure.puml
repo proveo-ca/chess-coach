@@ -12,7 +12,7 @@ component "pnpm ml:infra\nWorkspace verifier" as VERIFY <<app>>
 component "StarChess Vite\n127.0.0.1 port 5173" as VITE <<app>>
 node "Host Chrome · CDP port 9222" as HOST <<host>> {
   component "Isolated loopback page\nService workers blocked" as PAGE <<app>>
-  component "Host localhost port 15173\nPublished by host operator" as PORT <<host>>
+  component "Host localhost port 5174\nPublished by host operator" as PORT <<host>>
   component "WebGPU compute\nRead back 7, 10, 13, 16" as GPU <<host>>
 }
 component "Readiness check\nSame HTML and Vite client\nHardware adapter and correct readback" as CHECK <<app>>
