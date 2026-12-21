@@ -490,11 +490,11 @@ const ArenaLibrary: Component = () => {
 const TrialResults: Component<{ report: ReturnType<typeof trialReport> }> = (props) => {
   const report = props.report;
   if (!report) return <p role="alert">Trial record unavailable. Check this browser’s storage.</p>;
-  const title = report.diagnostic ? "A/B test fixtures" : "Blind CPU trial";
+  const backend = import.meta.env.VITE_STARC_WEBGPU === "1" ? "WebLLM" : "CPU";
+  const title = report.diagnostic ? "A/B test fixtures" : "Blind " + backend + " trial";
   if (report.blinded) return <p>{title} · {report.completed} of {report.target} completed</p>;
   const percent = (x: number) => (x * 100).toFixed(1);
   const player = report.diagnostic ? "Player" : "Human";
-  const backend = report.diagnostic && import.meta.env.VITE_STARC_WEBGPU === "1" ? "WebLLM" : "CPU";
   return (
     <section class={styles.tile} aria-label={backend + " trial results"}>
       <strong>{title} · {report.diagnostic ? "simulated" : "human"} results</strong>

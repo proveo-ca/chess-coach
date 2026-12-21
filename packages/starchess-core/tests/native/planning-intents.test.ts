@@ -12,6 +12,14 @@ const step: ScActionInput = { kind: "stimStep", timing: "B", color: "w", from: "
 const deploy: ScActionInput = { kind: "deploy", timing: "B", color: "w", from: "e1", to: "f2", unit: "p" };
 
 describe("canonical recipient append constraints", () => {
+  test("counts pending mine placements before offering a fourth mine", () => {
+    const own = knowledge("1n2k3/8/8/8/8/8/8/1N2K1N1");
+    const prefix = [{ kind: "spiderMine", timing: "B", color: "w", from: "b1" }] as const;
+    const action = { kind: "spiderMine", timing: "F", color: "w", from: "g1" } as const;
+    expect(knownAppendFailure({ ...own, ownMines: new Set(["a3", "b3"]) }, prefix, action)).toBe("mineCap");
+    expect(knownAppendFailure({ ...own, ownMines: new Set(["a3"]) }, prefix, action)).toBeNull();
+  });
+
   test.each([
     [c("a1", "a8"), null], [c("d2", "e3"), null], [step, null], [deploy, null],
     [{ ...step, from: "a1" }, "actor"], [{ ...step, color: "b" }, "actor"],

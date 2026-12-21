@@ -3,9 +3,9 @@ import { MAX_GAME_TURNS } from "@chess-coach/starchess-core";
 
 const TARGET = 100;
 const backendFor = (diagnostic: boolean) =>
-  diagnostic && import.meta.env.VITE_STARC_WEBGPU === "1" ? "webllm" as const : "cpu" as const;
+  (diagnostic || import.meta.env.MODE === "trial") && import.meta.env.VITE_STARC_WEBGPU === "1" ? "webllm" as const : "cpu" as const;
 const storageKey = (diagnostic: boolean) => {
-  if (!diagnostic) return "starchess_ml_trial_v1";
+  if (!diagnostic) return backendFor(false) === "webllm" ? "starchess_ml_trial_webllm_v1" : "starchess_ml_trial_v1";
   return backendFor(diagnostic) === "webllm" ? "starchess_ml_trial_diagnostic_webllm_v1" : "starchess_ml_trial_diagnostic_v1";
 };
 
@@ -52,6 +52,12 @@ function randomSchedule() {
 const assigned = (ledger: Ledger, index: number) =>
   ledger.schedule[index] === 0 ? ledger.frozenId : ledger.challengerId;
 
+function eligible(ledger: Ledger, game: Game) {
+  if (!game.turns.length) return false;
+  if (ledger.diagnostic || ledger.backend !== "webllm") return true;
+  return game.turns.every((id, turn) => id === game.modelId && game.telemetry?.[turn]?.backend === "webllm");
+}
+
 function validSample(sample: Sample, source: string, backend: Backend) {
   if (!sample || !Number.isFinite(sample.elapsedMs) || sample.elapsedMs < 0 ||
       sample.elapsedMs > Number.MAX_SAFE_INTEGER || Object.keys(sample).length !== 3) return false;
@@ -83,7 +89,7 @@ function validLedger(ledger: Ledger, frozenId: string, challengerId: string, dia
           sample === null || validSample(sample, game.turns[turn]!, backendFor(diagnostic))))) return false;
     seen.add(game.matchId);
     return game.result === null ? i === ledger.games.length - 1
-      : validResult(game.result) && game.turns.length > 0;
+      : validResult(game.result) && eligible(ledger, game);
   });
 }
 
@@ -181,7 +187,7 @@ export function beginTrial(matchId: string, frozenId: string, challengerId: stri
     },
     finish(result: Result) {
       update((state, game) => {
-        if (!validResult(result) || !game.turns.length) retire(state);
+        if (!validResult(result) || !eligible(state, game)) retire(state);
         else game.result = result;
       });
     },

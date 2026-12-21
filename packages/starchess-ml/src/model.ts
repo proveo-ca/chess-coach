@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-architecture-series.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-architecture-series.puml, _spec/ml-expanded-learning.puml
 import { FEATURE_VERSION, FEATURES, STATE_FEATURES } from "@chess-coach/policy";
 import { inflateSync } from "fflate";
 import artifact from "./frozen-model.json";
@@ -11,6 +11,9 @@ export const FROZEN_MODEL_ID = "dec3187087734463557ebec0d274a7295d0c5d67e597f8ae
 
 export type FrozenMlModel = Readonly<{
   modelId: string;
+  expanded?: boolean;
+  adaptive?: boolean;
+  policyWeights?: RankerWeights;
   propose: SearchProposer;
   evaluate: SearchEvaluator;
 }>;

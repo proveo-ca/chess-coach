@@ -138,12 +138,16 @@
       "spec": "_spec/ml-blind-trial.puml",
       "covers": [
         "tooling/ml/series/browser-trial.ts",
+        "tooling/ml/series/admit-trial.ts",
+        "tooling/ml/series/expanded-arena.ts",
+        "tooling/tests/expanded-policy.test.ts",
         "apps/e2e/starchess-ml.config.ts",
         "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
         "apps/e2e/tests/starchess/starchess-trial.spec.ts",
         "apps/starchess/src/ml/trial.ts",
         "apps/starchess/src/ml/opponent.ts",
         "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/ml/webPolicy.ts",
         "apps/starchess/src/screens/SingleScreen.tsx",
         "apps/starchess/src/screens/ReviewScreen.tsx",
         "apps/starchess/vite.config.ts",
@@ -152,6 +156,7 @@
         "apps/starchess/src/types/mlOpponent.ts",
         "apps/starchess/src/__tests__/ml/trial.test.ts",
         "packages/starchess-ml/src/challenger.ts",
+        "packages/starchess-ml/src/expanded.ts",
         "ML_SETUP.md"
       ],
       "fingerprint": null
@@ -174,20 +179,27 @@
         "tooling/ml/mlc/policy.sh",
         "tooling/ml/mlc/mlc.sh",
         "tooling/ml/series/browser-trial.ts",
+        "tooling/ml/series/admit-trial.ts",
+        "tooling/tests/expanded-policy.test.ts",
         "tooling/tests/webgpu-policy.test.ts",
         "packages/starchess-ml/package.json",
         "packages/starchess-ml/src/policy.ts",
         "packages/starchess-ml/src/search.ts",
         "packages/starchess-ml/src/webgpu.ts",
         "packages/starchess-ml/src/challenger.ts",
+        "packages/starchess-ml/src/expanded.ts",
         "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/ml/webPolicy.ts",
+        "apps/starchess/src/__tests__/ml/webPolicy.test.ts",
         "apps/starchess/src/types/mlOpponent.ts",
         "apps/starchess/vite.config.ts",
         "apps/starchess/scripts/check-bundle-boundary.mjs",
+        "apps/starchess/scripts/web-policy.json",
         "apps/e2e/starchess-ml.config.ts",
         "apps/e2e/tsconfig.json",
         "apps/e2e/tests/starchess/starchess-trial.spec.ts",
         "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
+        "apps/e2e/tests/starchess/starchess-production-ml.spec.ts",
         "package.json",
         "ML_SETUP.md"
       ],
@@ -201,6 +213,39 @@
         "tooling/tests/ml-infra.test.mjs",
         "package.json",
         "ML_SETUP.md"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-expanded-learning.puml",
+      "covers": [
+        "tooling/ml/series/expanded-*.ts",
+        "tooling/ml/series/browser-trial.ts",
+        "tooling/ml/series/admit-trial.ts",
+        "tooling/tests/expanded-policy.test.ts",
+        "packages/starchess-ml/src/expanded.ts",
+        "packages/starchess-ml/src/challenger.ts",
+        "packages/starchess-ml/src/model.ts",
+        "packages/starchess-ml/src/policy.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/proposals.ts",
+        "packages/starchess-ml/src/webgpu.ts",
+        "package.json",
+        "ML_SETUP.md"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/turn-planning.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/planning-intents.ts",
+        "packages/starchess-core/src/engine/queue-action.ts",
+        "packages/starchess-core/src/engine/queue-validation.ts",
+        "packages/starchess-core/src/engine/native-classical.ts",
+        "packages/starchess-core/src/commands/queue-action.ts",
+        "packages/starchess-core/src/rules/validation.ts",
+        "packages/starchess-core/tests/native/queue-action.test.ts",
+        "packages/starchess-core/tests/native/planning-intents.test.ts"
       ],
       "fingerprint": null
     },

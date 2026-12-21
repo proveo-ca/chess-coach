@@ -1,5 +1,6 @@
 // SPEC: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
@@ -8,6 +9,24 @@ const gpu = process.env.STARC_WEBGPU === "1";
 const backend = gpu ? "webllm" : "cpu";
 const key = gpu ? "starchess_ml_trial_diagnostic_webllm_v1" : "starchess_ml_trial_diagnostic_v1";
 test.skip(!/^[a-f0-9]{64}$/.test(id), "Requires the isolated trial-qa Vite server");
+test.describe.configure({ mode: "serial" });
+
+const hardware = gpu && process.env.STARC_SOFTWARE_GPU !== "1" && /^[a-f0-9]{64}$/.test(id);
+const report = resolve(__dirname, "../../../../.cache/ml/browser-" + id + "/hardware.json");
+let evidence: string | undefined;
+let passed = 0;
+test.beforeAll(() => {
+  if (hardware) rmSync(report, { force: true });
+});
+test.afterEach(({}, info) => {
+  if (info.status === "passed") passed++;
+});
+test.afterAll(() => {
+  if (!hardware || !evidence || passed !== 4) return;
+  const partial = report + "." + process.pid;
+  writeFileSync(partial, evidence, { flag: "wx", mode: 0o600 });
+  renameSync(partial, report);
+});
 
 test.beforeEach(async ({ context, baseURL }) => {
   if (gpu && process.env.STARC_SOFTWARE_GPU === "1") {
@@ -20,11 +39,15 @@ test.beforeEach(async ({ context, baseURL }) => {
 test("both workers reproduce Arena fixtures within the planning budget", async ({ page }, testInfo) => {
   const path = resolve(__dirname, "../../../../.cache/ml/browser-" + id + "/fixtures.json");
   const fixtures = JSON.parse(readFileSync(path, "utf8"));
-  const expanded = JSON.parse(readFileSync(resolve(path, "../checkpoint.json"), "utf8")).variant === "expanded";
+  const checkpoint = readFileSync(resolve(path, "../checkpoint.json"), "utf8");
+  const expanded = ["expanded", "expanded-v2"].includes(JSON.parse(checkpoint).variant);
+  const measurements = [];
+  let prefix = "";
   page.on("console", message => { if (message.type() === "error") console.error(message.text()); });
   if (gpu) {
     await page.route(/\/starchess\/__trial\/[a-f0-9]{64}\/engine\.js$/, async route => {
       if (new URL(route.request().url()).origin !== new URL(page.url()).origin) return route.abort("blockedbyclient");
+      prefix = new URL(route.request().url()).pathname.slice(0, -"engine.js".length);
       const response = await route.fetch({ maxRedirects: 0 });
       const capture = `
         {
@@ -42,6 +65,7 @@ test("both workers reproduce Arena fixtures within the planning budget", async (
   }
   await page.goto("./");
   for (const arm of ["frozen", "challenger"] as const) {
+    prefix = "";
     const { startup, rows, adapters } = await page.evaluate(async ({ fixtures, name, gpu }) => {
       const cold = performance.now();
       const worker = new Worker("/starchess/src/ml/opponent.worker.ts?worker_file&type=module", { type: "module", name });
@@ -81,12 +105,13 @@ test("both workers reproduce Arena fixtures within the planning budget", async (
     const times = rows.filter(r => !r.audit).map(r => r.elapsed).sort((a, b) => a - b);
     const audit = rows.filter(r => r.audit);
     const stats = {
-      arm, backend, adapters, startup, samples: times.length, p50: times[Math.ceil(times.length * .5) - 1],
+      arm, backend, adapters, prefix, startup, samples: times.length, p50: times[Math.ceil(times.length * .5) - 1],
       p95: times[Math.ceil(times.length * .95) - 1], max: times.at(-1),
       scored: audit.reduce((n, r) => n + (r.rows ?? 0), 0),
       maxError: Math.max(0, ...audit.map(r => r.maxError ?? 0)),
     };
     console.log("Planner qualification", JSON.stringify(stats));
+    measurements.push(stats);
     await testInfo.attach(arm, { body: JSON.stringify(stats), contentType: "application/json" });
     expect(startup).toBeLessThan(4000);
     expect(fixtures.length).toBe(8);
@@ -101,6 +126,12 @@ test("both workers reproduce Arena fixtures within the planning budget", async (
         expect(row.maxError).toBeLessThan(1e-4);
       } else expect(row.elapsed).toBeLessThan(500);
     }
+  }
+  if (hardware) {
+    const hash = (input: string) => createHash("sha256").update(input).digest("hex");
+    evidence = JSON.stringify({
+      suite: "starchess.hardware.v1", id, checkpoint: hash(checkpoint), fixtures: hash(JSON.stringify(fixtures)), measurements,
+    });
   }
 });
 

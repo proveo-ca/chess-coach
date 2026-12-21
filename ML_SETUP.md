@@ -9,13 +9,13 @@ pnpm install --frozen-lockfile
 pnpm dev:starchess --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open StarChess and choose **Single Player → ML → Start**. Level 3 loads the bundled Float64
-weights in a CPU Web Worker. The worker and Arena use the promotion-defense planning profile.
+Open StarChess and choose **Single Player → ML → Start**. Level 3 makes the first plan on CPU.
+When the build includes the compiled model, its worker loads WebLLM in the background.
+The worker and Arena use the promotion-defense planning profile.
 Strategic handles timeout and failure turns. Review shows the configured opponent, the final
 engine turn, and any Strategic fallback count. [Open local StarChess](http://localhost:5173/starchess/)
 
-The local QA server also runs the trained proposal scorer through WebLLM.
-Current Frozen remains the default. The expanded challenger failed the strength gate.
+Current Frozen remains the default. Trial weights stay outside the production bundle.
 No human WebLLM comparison has started. [ML Adjutant plan](_spec/_plans/PLAN-ml-adjutant.md)
 
 ## From engine to decision
@@ -260,6 +260,71 @@ and zero fallbacks. The totals exclude an earlier 60-record attempt with two
 startup timeouts. Keep the current weights and reserve fresh starts for future
 selection. [Challenger architecture](_spec/ml-challenger.puml)
 
+## Retrain and compare the 256-proposal rankers
+
+Use the Review export and full-fit proxy from the preceding sections.
+Set `PRIOR_SCREEN` and `PRIOR_GATE` to the 288-game development and 1,800-game qualification
+directories from the earlier expanded-proposals comparison. Keep `RETRAINED` set to the
+168-game population directory. Run the timed games separately from other CPU-intensive jobs.
+
+```sh
+pnpm ml:expanded:test
+pnpm ml:expanded:train "$HISTORY"
+# Set TRAINED to the printed expanded-* directory.
+pnpm ml:expanded:arena "$HISTORY" "$PROXY" "$TRAINED" "$RETRAINED" "$PRIOR_SCREEN" "$PRIOR_GATE"
+# Set GATE to the printed expanded-gate-* directory.
+pnpm ml:expanded:arena --verify "$GATE"
+```
+
+Read `health.json` for each training stage, loss curve and replay exceptions.
+The trainer uses only the earlier split. It ignores repeated held-out trajectories.
+Each candidate pool comes from the recipient observation with deterministic tie breaking.
+Only naturally available human targets enter the loss. The projection teacher evaluates
+up to four positions per game against common replies. It rotates tied best moves and skips
+positions with no useful ordering. Seven tactical lessons vary the mineral bank from one to six.
+They cover gas plus capture, mine avoidance, two mine placements, a promotion shield,
+clearing a line and taking a witnessed attacker. Mines must land before the Hoverbike hops.
+
+The trainer starts four policies from Current Frozen, runs three epochs and averages each
+result with its parent. It writes private Float64 tensors and SHA-256 digests in `summary.json`.
+Read `retention.json` for the distinction between a missing proposal and a ranking error.
+`covered` counts positions with an available target. `proposed` and `adaptive` count positions
+where at least one target survived the four-slot or adaptive shortlist before tactical overrides.
+Divide `adaptiveSlots` by `covered` for the mean number of plans passed to search.
+
+| Arena arm | Proposal weights | Search slots | December screen W/D/L against Frozen |
+|---|---|---|---:|
+| expanded | Frozen control | 4 | 17/2/29 |
+| human | Recorded plans | 4 | 22/1/25 |
+| teacher | Recorded plans and projected values | 4 | 26/1/21 |
+| curriculum | Recorded plans and lessons | 4 | 21/1/26 |
+| combined | All three training sources | 4 | 30/1/17 |
+| adaptive | Frozen control | 4 or 8 | 25/1/22 |
+| full | Combined | 4 or 8 | 37/0/11 |
+
+Each arm plays Current Frozen on the same 24 paired starts. The highest-scoring eligible
+arm advances to 200 disjoint starts. The expanded control cannot advance. The verifier
+recomputes selection, model identities in each record, outcomes and paired intervals.
+Exit 2 means the evidence is valid and the challenger missed a strength criterion.
+Exit 1 means the run failed. To resume after a completed screen, put `--from-screen "$SCREEN"`
+before the six input arguments. This reruns all qualification pairs.
+[Training and qualification diagram](_spec/ml-expanded-learning.puml)
+
+### December 2026 qualification
+
+The trainer used 101 games and held out 26. All 422 held-out decisions had 256 proposals.
+Only 210 pools included the recorded plan. Among 104 projected positions, the shortlist
+retained a best projection 11 times with Frozen weights, 39 times after retraining and
+54 times with retraining and adaptive search. Adaptive search used eight slots on all 104.
+
+The screen selected `full` (`09d61fa8`). The verifier counted 1,800 completed games,
+zero aborts and zero fallbacks. The challenger gained 185.97 direct Elo against Frozen.
+It improved game score by 9.75 percentage points against Human Proxy, 3.75 against
+Strategic and 5.00 against Naive. The paired 95% interval against Naive was [−5.00, +16.00].
+Admission requires the lower bound to exceed −5.00. The verifier returned exit 2.
+Current Frozen remains active. The human comparison has 0 of 100 games.
+[Paired results and earlier comparisons](_spec/_plans/PLAN-ml-adjutant.md#retrained-challenger-in-december-2026)
+
 ## Provision the WebGPU compiler on Linux
 
 The [MLC provisioning diagram](_spec/ml-mlc-provisioning.puml) covers the reference build.
@@ -346,8 +411,23 @@ including intermediate bitcode. Keep it private and outside the app's public fil
 WebLLM 0.2.84 runs the scorer through its embedding API. Each sparse row carries
 the recipient's state and one candidate. The WGSL kernel returns one scalar.
 The CPU still generates legal plans, evaluates replies, applies tactics and
-selects the final plan. Both arms use the same learned proposal weights.
+selects the final plan. A retrained challenger gets its own versioned Float32 tensor
+and cache metadata. Both arms share the compiled kernel.
 [WebGPU architecture](_spec/ml-webgpu-policy.puml)
+
+Normal builds include the six local assets when the private manifest exists.
+`STARC_WEBGPU=0` forces a CPU build. `STARC_WEBGPU=1` requires valid assets.
+Vite and the bundle check compare the files with `apps/starchess/scripts/web-policy.json`.
+If a verified local compiler produces different WASM, set `STARC_WASM_SHA256` to its
+independently reviewed digest for both commands. The PWA excludes model files from precaching.
+The worker abandons initialization after four seconds. A rejected, malformed or late score
+batch disables WebLLM and repeats the same ranking on CPU after at most 200 ms of waiting.
+
+```sh
+STARC_WEBGPU=1 pnpm --dir apps/starchess build
+pnpm --dir apps/starchess check:bundle
+STARC_PRODUCTION_WEBGPU=1 pnpm ml:trial:qa
+```
 
 Install Playwright Chromium with its platform dependencies. For a hardware check,
 use a machine where Chrome can acquire a non-fallback WebGPU adapter. Leave
@@ -373,7 +453,44 @@ SwiftShader in the temporary Chromium process. The December software run matched
 all eight plans per arm and audited 96 frozen and 2,048 expanded scores.
 Maximum absolute score error was 0.00000085. The device check observed SwiftShader
 in both workers. Frozen and expanded p95 planning times measured 28.1 and 108.7 ms
-respectively across 24 decisions per arm. Hardware performance remains open.
+respectively across 24 decisions per arm. A separate Brave hardware run measured
+18.2 and 56.9 ms for the original frozen and expanded-only models.
+
+## Qualify a retrained challenger for human WebLLM play
+
+Use the exact training and gate directories above. The QA server can measure a
+failed challenger for diagnosis. The human server requires a passing strength gate,
+the selected checkpoint and a full hardware run with the same assets and fixtures.
+
+```sh
+ARM="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).selection)' "$GATE/manifest.json")"
+export STARC_TRIAL_ID="$(bun tooling/ml/series/browser-trial.ts --trained-qa "$TRAINED" "$ARM")"
+STARC_WEBGPU=0 pnpm ml:trial:qa
+STARC_WEBGPU=1 pnpm ml:trial:qa
+export STARC_QUALIFICATION="$(realpath "$GATE")"
+STARC_WEBGPU=1 pnpm --dir apps/starchess exec vite --mode trial --port 5178 --strictPort
+```
+
+Open [the local trial](http://127.0.0.1:5178/starchess/) in a dedicated browser profile.
+Choose **Single Player → ML**. Keep the same origin throughout the 100 games.
+Review alone shows progress. The schedule assigns 50 completed games to each arm.
+A WebLLM game with any fallback or unmeasured turn leaves its slot open for a replacement.
+Automation, custom positions and imported games cannot supply human evidence.
+Only the full hardware QA suite writes `hardware.json`. The server checks its model,
+asset paths, fixture hash, measured deadlines and numerical error before accepting the trial.
+The report provides local reproducibility checks and assumes a trusted operator.
+
+The December hardware check on Brave matched all eight reference decisions per arm.
+Each worker ran 24 timed decisions on a hardware adapter. The table records the isolated
+run. Cold starts under concurrent load also exceeded the four-second startup deadline.
+
+| Arm | Startup | p95 plan | Slowest plan | Scores checked | Max absolute error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen `dec31870` | 2,302.1 ms | 21.5 ms | 37.7 ms | 96 | 6.66 × 10⁻⁷ |
+| Challenger `09d61fa8` | 2,436.0 ms | 61.0 ms | 98.5 ms | 2,048 | 1.02 × 10⁻⁶ |
+
+For this checkpoint, the trial server exits with `Failed strength qualification`.
+The hardware and CPU checks use QA data only.
 
 ## Verify host routing and native tooling
 
@@ -440,10 +557,10 @@ in human score favors the challenger. The 95% interval assumes independent games
 Repeated play by one person can violate that assumption. Keep CPU results separate
 from WebLLM qualification and simulated Arena results.
 
-Run `pnpm ml:trial:qa` for automated checks. Human, CPU QA and WebLLM QA use
+Run `pnpm ml:trial:qa` for automated checks. Human CPU, human WebLLM, CPU QA and WebLLM QA use
 separate local storage keys. The QA completion test seeds 99 diagnostic records
 and plays the final game automatically. It contributes zero human results.
-WebLLM runs only in `trial-qa` mode. The local human trial uses CPU inference.
+The legacy CPU comparison stays independent of WebLLM qualification.
 
 [Trial architecture](_spec/ml-blind-trial.puml) · [Qualification results](_spec/_plans/PLAN-ml-adjutant.md#paired-qualification-on-200-opening-positions)
 

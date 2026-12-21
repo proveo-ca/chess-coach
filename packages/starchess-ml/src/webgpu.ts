@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-webgpu-policy.puml
+// SPEC: _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml
 import { FEATURES, STATE_FEATURES } from "@chess-coach/policy";
 import { scOutcome, type ScFenSnapshot } from "@chess-coach/starchess-core/engine";
 import { observeMlParent, type MlPlanningContext } from "./context";
@@ -42,10 +42,10 @@ export function encodeBatch({ state, actions }: RankingInput) {
     ...pairs(row, STATE_FEATURES, FEATURES - STATE_FEATURES)]);
 }
 
-export function webPolicy(engine: Engine): WebPolicy {
+export function webPolicy(engine: Engine, modelId: string = FROZEN_MODEL_ID): WebPolicy {
   return async batch => {
-    const response = await engine.embeddings.create({ model: FROZEN_MODEL_ID, input: encodeBatch(batch) });
-    if (response.model !== FROZEN_MODEL_ID || response.data.length !== batch.actions.length)
+    const response = await engine.embeddings.create({ model: modelId, input: encodeBatch(batch) });
+    if (response.model !== modelId || response.data.length !== batch.actions.length)
       throw new Error("WebLLM policy response mismatch");
     return response.data.map(({ index, embedding }, i) => {
       if (index !== i || embedding.length !== 1 || !Number.isFinite(embedding[0]))
@@ -55,8 +55,34 @@ export function webPolicy(engine: Engine): WebPolicy {
   };
 }
 
+export function resilientWebPolicy(score: WebPolicy, onFailure: () => void, budgetMs: number): WebPolicy {
+  if (!Number.isFinite(budgetMs) || budgetMs <= 0) throw new Error("Invalid WebLLM budget");
+  let fallback: ReturnType<typeof decodeFrozenWeights> | undefined;
+  return async batch => {
+    if (!fallback) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const timeout = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("WebLLM deadline exceeded")), budgetMs);
+        });
+        const logits = await Promise.race([score(batch), timeout]);
+        if (logits.length === batch.actions.length && Array.from(logits).every(Number.isFinite)) return logits;
+      } catch {
+        // Fall through to CPU scoring.
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!fallback) {
+        fallback = decodeFrozenWeights(artifact);
+        onFailure();
+      }
+    }
+    return rankerForward(fallback, batch).logits;
+  };
+}
+
 export async function planWithWebPolicy(
-  snapshot: ScFenSnapshot, ctx: MlPlanningContext, model: FrozenMlModel & { expanded?: boolean },
+  snapshot: ScFenSnapshot, ctx: MlPlanningContext, model: FrozenMlModel,
   score: WebPolicy, audit = false,
 ) {
   const profile = TUTORIAL_PLANNING_PROFILE;
@@ -65,12 +91,12 @@ export async function planWithWebPolicy(
   const context = { ...ctx, observationJson: ctx.observationJson ?? observeMlParent(snapshot, ctx) };
   const prepared = prepareSearch(snapshot, context, profile);
   const { parent, incumbent, proposalPool } = prepared;
-  const pool = preparePolicy([parent, context, incumbent, proposalPool], { expanded: model.expanded });
+  const pool = preparePolicy([parent, context, incumbent, proposalPool], model);
   const logits = pool ? await score(pool.input) : [];
   const proposed = pool ? pool.choose(logits) : incumbent;
   const actions = finishSearch(prepared, context, model, proposed, profile).selected;
   if (!audit || !pool) return { actions, rows: logits.length };
-  const cpu = rankerForward(decodeFrozenWeights(artifact), pool.input).logits;
+  const cpu = rankerForward(model.policyWeights ?? decodeFrozenWeights(artifact), pool.input).logits;
   const maxError = Math.max(...cpu.map((value, i) => Math.abs(value - logits[i]!)));
   return { actions, rows: logits.length, maxError };
 }

@@ -2,7 +2,7 @@
  * Deep SCFEN validators — SC_BASELINE_FEN + SC_SPECIAL.
  * chess.js FEN load is never the oracle (sc-moves.puml).
  *
- * // SPEC: _spec/packages/starchess-core/sc-moves.puml, _spec/packages/starchess-core/scfen-queue.puml, _spec/packages/starchess-core/gas-phase-vacancy.puml
+ * // SPEC: _spec/turn-planning.puml, _spec/packages/starchess-core/sc-moves.puml, _spec/packages/starchess-core/scfen-queue.puml, _spec/packages/starchess-core/gas-phase-vacancy.puml
  */
 
 import type { Square } from "../model/square";
@@ -322,7 +322,8 @@ export const assertSpecialLegal = (
       if (mineAt(snap.mines, at)) {
         throw new ScValidateError("SC_SPECIAL", "mine already on square");
       }
-      if (minesFor(snap.mines, action.color).length >= MAX_MINES_PER_SIDE) {
+      const reserved = snap.queue?.actions.filter(a => a.color === action.color && a.kind === "spiderMine").length ?? 0;
+      if (minesFor(snap.mines, action.color).length + reserved >= MAX_MINES_PER_SIDE) {
         throw new ScValidateError(
           "SC_SPECIAL",
           `mine cap ${MAX_MINES_PER_SIDE} reached`,

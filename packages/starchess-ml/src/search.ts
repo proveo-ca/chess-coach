@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-challenger.puml, _spec/ml-webgpu-policy.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-challenger.puml, _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml
 import { planKey } from "@chess-coach/contracts/plan";
 import {
   applyCandidate,
@@ -26,6 +26,7 @@ import {
   type StarChessColor,
 } from "@chess-coach/starchess-core/engine";
 import type { MlPlanningContext } from "./context";
+import { ADAPTIVE_SEARCH } from "./policy";
 import { MIN_RUNNER_CONFIDENCE, nominatePromotionDefense } from "./promotion-defense";
 import { plantedMineValue, tacticalNominee, visibleMineFallback, visibleMineParent, type MlPlanningProfile } from "./tactics";
 import { VALUE_LIMITS } from "./value";
@@ -44,6 +45,7 @@ export type SearchProposer = (
 ) => readonly Plan[];
 export type SearchEvaluator = (snapshot: ScFenSnapshot, bank: Bank, side: Side, heuristic: number) => number;
 export type SearchHooks = {
+  adaptive?: boolean;
   predict?: (parent: ScFenSnapshot, side: Side, bank: Bank) => Plan;
   propose?: SearchProposer;
   evaluate?: SearchEvaluator;
@@ -305,19 +307,20 @@ export function finishSearch(
 ) {
   const { parent, incumbent, defense } = prepared;
   const baseline = incumbent[0] ?? [];
+  const limit = hooks.adaptive ? Math.min(ADAPTIVE_SEARCH.maximum, Math.max(LIMITS.ownPlans, proposed.length)) : LIMITS.ownPlans;
   if (hooks.propose && incumbent.length > 0) {
-    if (proposed.length === 0 || proposed.length > LIMITS.ownPlans ||
+    if (proposed.length === 0 || proposed.length > limit ||
         planKey(proposed[0]!) !== planKey(baseline) || new Set(proposed.map(planKey)).size !== proposed.length) {
       throw new Error("Invalid search proposals");
     }
   }
   const nominee = profile && tacticalNominee(parent, ctx.side, proposed, profile);
   const tactical = nominee
-    ? [...(proposed.length ? proposed.slice(0, LIMITS.ownPlans - 1) : [baseline]), nominee]
+    ? [...(proposed.length ? proposed.slice(0, limit - 1) : [baseline]), nominee]
     : proposed;
   const candidates = defense ? [...new Map(
     [baseline, defense.plan, ...(nominee ? [nominee] : []), ...proposed].map((plan) => [planKey(plan), plan]),
-  ).values()].slice(0, LIMITS.ownPlans) : tactical;
+  ).values()].slice(0, limit) : tactical;
   let selected = baseline;
   let comparisons = 0;
   const fallback = () => profile?.visibleMines ? visibleMineFallback(parent, ctx.side, baseline) : baseline;

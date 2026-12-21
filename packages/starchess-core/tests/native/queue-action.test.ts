@@ -11,6 +11,17 @@ const step: ScActionInput = { timing: "B", kind: "stimStep", color: "w", from: "
 const code = (run: () => unknown) => { try { run(); return null; } catch (error) { return (error as { code: string }).code; } };
 
 describe("canonical authoritative queue edits", () => {
+  test("before and after mines reserve the same per-side capacity until removed", () => {
+    const initial: ScFenSnapshot = { ...snapshot("1n2k3/8/8/8/8/8/8/1N2K1N1"),
+      mines: [{ color: "w", at: "a3" }, { color: "w", at: "b3" }] };
+    const other = addScAction({ snapshot: initial, action: { kind: "spiderMine", timing: "B", color: "b", from: "b8" } });
+    const first = addScAction({ snapshot: other.snapshot, action: { kind: "spiderMine", timing: "B", color: "w", from: "b1" } });
+    const action = { kind: "spiderMine", timing: "F", color: "w", from: "g1" } as const;
+    expect(code(() => addScAction({ snapshot: first.snapshot, action }))).toBe("SC_SPECIAL");
+    const freed = removeScAction({ snapshot: first.snapshot, seq: first.action.seq });
+    expect(addScAction({ snapshot: freed.snapshot, action }).snapshot.queue?.actions).toHaveLength(2);
+  });
+
   test("charges each side independently, keeps C free and never mutates its source", () => {
     const initial = snapshot("3qk3/8/8/8/8/8/3P4/2B1K3");
     const before = structuredClone(initial);

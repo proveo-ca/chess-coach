@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-StarChess offers Naive, Strategic, and ML in Single Player. ML runs the frozen Float64 policy in a CPU Web Worker. The worker scores candidate plans from the Adjutant's recipient view. The engine admits the selected plan, and Strategic handles fallback turns. Review retains the opponent and the final engine turn. [Browser architecture](../apps/starchess/architecture/ml-adjutant.puml)
+StarChess offers Naive, Strategic, and ML in Single Player. The ML worker starts on CPU and warms the [WebLLM scorer](../ml-webgpu-policy.puml) when its assets are available. It scores plans from the Adjutant's recipient view. The worker rescans the same batch on CPU if WebLLM fails. The engine admits the selected plan. Strategic handles worker or admission failures. Review retains the opponent and the final engine turn. [Browser architecture](../apps/starchess/architecture/ml-adjutant.puml)
 
 The three-way ladder uses shared openings with swapped colors. The Stockfish gate gives both seats the same planning budget. Treat an aborted game separately from a completed draw. [Three-way ladder](../ml-three-way-ladder.puml) · [Stockfish gate](../ml-stockfish-gate.puml)
 
@@ -23,11 +23,67 @@ The three-way ladder uses shared openings with swapped colors. The Stockfish gat
 | 5 | Evaluated | Across 39 held-out forks, 15 defenses improved the result, 36 tied and 10 worsened it. Alternatives from the same game share evidence. |
 | 6 | Evaluated | Across 96 held-out Arena games, the value network achieved a Brier score of 0.480. The fixed evaluator scored 0.511 and Frozen scored 0.540. Both the network and fixed evaluator ordered 12 of 25 defense pairs correctly. |
 | 7 | Both refits rejected | The first refit used 112 population games and raised the Brier score to 0.486. The initial qualification used the stage 6 value network. A second refit used 168 games and scored 0.48175 against the baseline of 0.48025. Lower scores are better. |
-| 8 | Qualification failed | The first challenger completed 1,800 games without fallback and failed three of four criteria. A 288-game screen of six variants selected expanded proposals (`e117c8f0`) with frozen weights. The [second 1,800-game qualification](../../ML_SETUP.md) measured 0 direct Elo (95% interval −33.06 to +33.94). The challenger failed to show direct Elo improvement, Human Proxy improvement and Strategic noninferiority. Current Frozen remains the normal ML Adjutant. |
-| 9 | Software QA passed · hardware pending | The [compiled StarChess policy](../ml-webgpu-policy.puml) ran through WebLLM in `trial-qa` on SwiftShader. Each arm matched all eight Arena plans. Maximum absolute score error stayed below 0.000001. Host GPU verification remains open. |
-| 10 | Trial diagnostics ready | Both CPU workers matched eight Arena fixtures each. [Trial telemetry](../ml-blind-trial.puml) keeps CPU QA, WebLLM QA and human games in separate ledgers. Only Review reveals assignments and timing after 100 completions in that ledger. The diagnostic runs contributed zero human results. |
+| 8 | Three of four criteria passed | Retrained challenger `09d61fa8` gained 185.97 Elo against Current Frozen in the 1,800-game qualification. The lower bound against Naive reached the exclusion threshold. Current Frozen remains the normal ML Adjutant. |
+| 9 | Production WebLLM verified | Brave used a hardware adapter. Frozen and the retrained challenger each matched eight reference plans. Their p95 planning times were 21.5 and 61.0 ms. The production worker switched to WebLLM after its first CPU plan and continued on CPU when the download failed. Each new checkpoint requires separate parity evidence. |
+| 10 | Human admission withheld · 0/100 | The server rejected `09d61fa8` at startup. [Trial telemetry](../ml-blind-trial.puml) separates CPU and WebLLM as well as QA and human games. A fallback or unmeasured turn leaves the human slot open. Only Review reveals assignments and timing after 50 completions per arm. |
 
-### Paired qualification on 200 opening positions
+### Expanded policy comparison
+
+The [expanded ranker](../ml-expanded-learning.puml) trained on 101 games and held out 26.
+The replay audit accepted 122 complete games and five verified prefixes.
+Each of 2,232 decisions yielded 256 proposals.
+Of 1,810 training decisions, 895 contained the exact recorded human plan.
+Of 404 projected training positions, 394 gave a meaningful ranking.
+Seven lessons supplied 42 tactical positions, each repeated five times.
+
+| Policy over the same held-out pools | Best projected plan retained out of 104 | Recorded plan retained out of 210 available |
+|---|---:|---:|
+| Frozen, four slots | 11 | 2 |
+| Combined, four slots | 39 | 22 |
+| Combined, adaptive | 54 | 37 |
+
+These counts precede tactical overrides. The generator missed the recorded plan in 212 of 422 decisions.
+Adaptive search used eight slots on all 104 projected positions.
+The original four-slot baseline always reserved one slot for the Strategic plan.
+The corrected run reserves the earlier development and qualification positions.
+Its mine lessons accept a mine placed on the defended file before the hop.
+
+### Retrained challenger in December 2026
+
+The [336-game screen](../../ML_SETUP.md#retrain-and-compare-the-256-proposal-rankers) selected `full` with 37 wins, no draws and 11 losses.
+The same weights with four slots scored 30/1/17.
+Expanded proposals with the original weights and four slots scored 17/2/29.
+Each variant played Current Frozen on both colors of the same 24 development openings.
+
+The independent qualification used 200 new opening pairs and a 500 ms budget per decision.
+It included 1,100 challenger games and 700 matched Frozen controls.
+The paired bootstrap used 6,000 samples. Shared-opponent differences use percentage points of game score.
+
+| Opponent | Challenger W/D/L | Frozen control W/D/L | Difference and 95% interval | Criterion |
+| --- | ---: | ---: | --- | --- |
+| Current Frozen | 295/6/99 | Direct match | +185.97 Elo [+149.05, +224.61] | Passed |
+| Human Proxy | 354/5/41 | 312/11/77 | +9.75 points [+4.75, +14.75] | Passed |
+| Strategic | 189/1/10 | 180/4/16 | +3.75 points [−1.00, +8.75] | Passed |
+| Naive | 84/0/16 | 78/2/20 | +5.00 points [−5.00, +16.00] | Failed |
+
+Both control opponents require a lower bound strictly above −5.00 points.
+The 50 Naive pairs per arm reached exactly −5.00. The positive point estimate cannot establish noninferiority under that rule.
+Against the White proxy, the challenger scored 172/5/23 and Frozen scored 154/4/42.
+Against the Black proxy, they scored 182/0/18 and 158/7/35 respectively.
+Only the White proxy matches the recorded human player's color.
+
+The complete run had zero aborts and zero fallbacks.
+It used the same manifest (`340913d9`) as an interrupted attempt that exceeded the deadline on seed 96003.
+These results exclude that attempt and the superseded experiment that accepted incorrect mine placements.
+The verifier reconstructed the scores from the final records (`27f44415`) and returned exit 2.
+
+### Earlier comparisons
+
+A 288-game screen of six variants selected expanded proposals (`e117c8f0`) with frozen weights.
+The [expanded-only qualification](../../ML_SETUP.md#screen-architectural-changes-and-repeat-qualification) measured 0 direct Elo (95% interval −33.06 to +33.94).
+Only the Naive comparison passed.
+
+#### Initial paired qualification on 200 opening positions
 
 Challenger `96d3925a` played 1,100 games. Current Frozen `dec31870` played 700 additional controls on the same openings with the same colors. A draw earns half a point. The confidence intervals resample entire opening pairs. Shared-opponent deltas compare game score percentages.
 

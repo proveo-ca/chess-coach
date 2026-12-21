@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { initializeGame, openGame, settleGame } from "../../../packages/contracts/src/game-session";
@@ -7,6 +7,7 @@ import { mulberry32 } from "../../../packages/starchess-core/src";
 import { planMl, loadFrozenModel, TUTORIAL_PLANNING_PROFILE } from "../../../packages/starchess-ml/src";
 import { loadChallenger } from "../../../packages/starchess-ml/src/challenger";
 import { ablationModels, expandedModel, variants } from "./ablation";
+import { expandedCheckpoints, loadExpandedModels } from "./expanded-model";
 import { loadValue } from "./fit-value";
 import { snapshotContext } from "./panel";
 import { read, write } from "./population";
@@ -53,9 +54,16 @@ export async function prepareFixtures(reference: ReturnType<typeof loadFrozenMod
 
 if (import.meta.main) {
   const [sequence, value, manifest] = Bun.argv.slice(2);
+  const trained = sequence === "--trained-qa";
   const standalone = sequence === "--expanded-qa" && !value && !manifest;
   assert(standalone || (sequence && value && manifest), "Expected sequence trial, value weights and Arena manifest");
-  const data = standalone ? await prepareFixtures(expandedModel(), { variant: "expanded" }) :
+  async function trainedFixtures(dir: string, arm: string) {
+    const checkpoints = await expandedCheckpoints(dir);
+    assert(Object.hasOwn(checkpoints, arm), "Unknown training arm");
+    const variant = arm as keyof typeof checkpoints;
+    return prepareFixtures((await loadExpandedModels(dir))[variant], checkpoints[variant]);
+  }
+  const data = trained ? await trainedFixtures(value!, manifest!) : standalone ? await prepareFixtures(expandedModel(), { variant: "expanded" }) :
     await prepareTrial(sequence!, value!, manifest!);
   const dir = ".cache/ml/browser-" + data.id;
   mkdirSync(dir, { recursive: true, mode: 0o700 });

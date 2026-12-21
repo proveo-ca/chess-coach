@@ -118,7 +118,8 @@ export const knownAppendFailure = (
       if (land && Number(land[1]) === lastRank) return "timing";
     }
   }
-  if (action.timing !== "C" && action.kind === "spiderMine" && ownMines.size >= MAX_MINES_PER_SIDE) return "mineCap";
+  if (action.kind === "spiderMine" &&
+      ownMines.size + sidePrefix.filter(value => value.kind === "spiderMine").length >= MAX_MINES_PER_SIDE) return "mineCap";
   if (action.timing === "C") {
     const vacancy = classifyClassicalVacancy(prefix, side);
     if (!vacancy.gasPairs.has(gasPairKey(action.from, action.to)) && vacancy.transit.has(action.to)) return "ownOccupancy";

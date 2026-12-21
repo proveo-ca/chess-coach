@@ -1,5 +1,6 @@
-// SPEC: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml
 import { calibratedValue, VALUE_PARAMS, VALUE_VERSION } from "./calibrated";
+import { expandedPolicy } from "./expanded";
 import artifact from "./frozen-model.json";
 import { decodeFrozenWeights, loadFrozenModel } from "./model";
 import { opponentModel } from "./opponent";
@@ -16,6 +17,11 @@ async function digest(value: unknown) {
 export async function loadChallenger(raw: string, expected: string) {
   if (raw.length > 1024 * 1024 || !/^[0-9a-f]{64}$/.test(expected)) throw new Error("Invalid trial configuration");
   const data = JSON.parse(raw);
+  if (data?.variant === "expanded-v2") {
+    const model = await expandedPolicy(data);
+    if (expected !== model.modelId) throw new Error("Expanded checkpoint does not match Arena");
+    return model;
+  }
   const { sequence, value, variant = "combined" } = data;
   const frozen = loadFrozenModel();
   if (variant === "expanded") {

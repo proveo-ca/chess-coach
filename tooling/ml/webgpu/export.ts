@@ -7,6 +7,7 @@ import { FEATURE_VERSION, FEATURES, STATE_FEATURES } from "../../../packages/pol
 import frozen from "../../../packages/starchess-ml/src/frozen-model.json";
 import { decodeFrozenWeights, FROZEN_MODEL_ID } from "../../../packages/starchess-ml/src/model";
 import { HIDDEN } from "../../../packages/starchess-ml/src/ranker";
+import { convertPolicy, tensorCache } from "./tensor";
 import { policyBytes } from "../ranker";
 
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
@@ -17,16 +18,7 @@ export function exportPolicy(source = frozen) {
   assert.equal(original, "3156954bfca1f8f21ba87392c1eea6abcc5110692b46cb80d04d02f8e3eacaf3");
   assert.equal(hash(Buffer.from(JSON.stringify(source.valueCoefficients))),
     "4bfe54fab9b9b78362287c035f06928f14a8561242bc23c2ee94e1ce754f9222");
-  const values = new DataView(input.buffer, input.byteOffset, input.byteLength);
-  const policy = Buffer.alloc(input.length / 2);
-  let maxError = 0;
-  for (let i = 0; i < policy.length; i += 4) {
-    const w = values.getFloat64(i * 2, true);
-    policy.writeFloatLE(w, i);
-    maxError = Math.max(maxError, Math.abs(policy.readFloatLE(i) - w));
-  }
-  assert(maxError < 1e-6);
-  return { policy, original, maxError };
+  return { ...convertPolicy(input), original };
 }
 
 export function buildPolicy(dir: string) {
@@ -39,13 +31,8 @@ export function buildPolicy(dir: string) {
     tokenizer_files: ["tokenizer.json"], vocab_size: 1 };
   const tokenizer = { version: "1.0", added_tokens: [],
     model: { type: "WordLevel", vocab: { "[UNK]": 0 }, unk_token: "[UNK]" } };
-  const tensor = { name: "policy", shape: [policy.length / 4], dtype: "float32",
-    format: "raw", nbytes: policy.length, byteOffset: 0 };
-  const cache = { metadata: { ParamSize: 1, ParamBytes: policy.length, BitsPerParam: 32 },
-    records: [{ dataPath: "policy.bin", format: "raw-shard", nbytes: policy.length,
-      md5sum: createHash("md5").update(policy).digest("hex"), records: [tensor] }] };
   const files = { "policy.bin": policy, "mlc-chat-config.json": Buffer.from(JSON.stringify(config)),
-    "tokenizer.json": Buffer.from(JSON.stringify(tokenizer)), "tensor-cache.json": Buffer.from(JSON.stringify(cache)) };
+    "tokenizer.json": Buffer.from(JSON.stringify(tokenizer)), "tensor-cache.json": tensorCache(policy) };
   for (const [name, data] of Object.entries(files)) writeFileSync(join(dir, name), data);
   const manifest = { version: 1, model: FROZEN_MODEL_ID, policy: frozen.policyId, features: FEATURE_VERSION,
     shape: [FEATURES, STATE_FEATURES, HIDDEN], original, maxError,

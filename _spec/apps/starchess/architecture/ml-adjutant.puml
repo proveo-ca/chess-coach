@@ -92,8 +92,10 @@ note right of WORKER
 end note
 
 note bottom of WORKER
-  The local worker runs Float64 inference on CPU.
-  The WebLLM runtime decision is open.
+  The worker starts with the Float64 CPU policy.
+  If the build includes the local WebLLM scorer,
+  the worker warms it after the first decision.
+  CPU scoring resumes on WebGPU failure.
 end note
 
 note left of MATCH

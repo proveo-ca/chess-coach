@@ -13,6 +13,7 @@ const challenger = "test-challenger";
 const diagnosticKey = "starchess_ml_trial_diagnostic_v1";
 const webllmKey = "starchess_ml_trial_diagnostic_webllm_v1";
 const humanKey = "starchess_ml_trial_v1";
+const humanGpuKey = "starchess_ml_trial_webllm_v1";
 const start = (matchId: string) => beginTrial(matchId, frozen, challenger, true);
 const resume = (matchId: string) => canResumeTrial(matchId, frozen, challenger, true);
 const report = () => trialReport(frozen, challenger, true);
@@ -23,6 +24,44 @@ afterEach(() => {
   vi.unstubAllEnvs();
   localStorage.removeItem(diagnosticKey);
   localStorage.removeItem(webllmKey);
+  localStorage.removeItem(humanGpuKey);
+});
+
+it("isolates the 50/50 human WebLLM ledger and keeps identities hidden through game 99", () => {
+  vi.stubEnv("MODE", "trial");
+  vi.stubEnv("VITE_STARC_WEBGPU", "1");
+  const old = localStorage.getItem(humanKey);
+  const other = localStorage.getItem(webllmKey);
+  const missing = beginTrial("no-device", frozen, challenger)!;
+  missing.record(0, "strategic", { backend: "strategic", fallback: "unavailable", elapsedMs: 7 });
+  missing.finish("win");
+  const partial = beginTrial("device-lost", frozen, challenger)!;
+  expect(partial.modelId).toBe(missing.modelId);
+  partial.record(0, partial.modelId, { backend: "webllm", elapsedMs: 3, fallback: null });
+  partial.record(1, "strategic", { backend: "strategic", fallback: "rejected", elapsedMs: 23 });
+  partial.finish("loss");
+  const unmeasured = beginTrial("no-samples", frozen, challenger)!;
+  unmeasured.record(0, unmeasured.modelId);
+  unmeasured.finish("draw");
+  expect(JSON.parse(localStorage.getItem(humanGpuKey)!).retired).toEqual(["no-device", "device-lost", "no-samples"]);
+  for (let n = 0; n < 100; n++) {
+    const id = "sample-" + n;
+    expect(trialReport(frozen, challenger)).toEqual({ completed: n, target: 100, diagnostic: false, blinded: true });
+    const assignment = beginTrial(id, frozen, challenger)!;
+    expect(assignment.backend).toBe("webllm");
+    const resumed = beginTrial(id, frozen, challenger)!;
+    expect(assignment.modelId).toBe(resumed.modelId);
+    resumed.record(0, resumed.modelId, { backend: "webllm", elapsedMs: 12, fallback: null });
+    resumed.finish("draw");
+  }
+  expect(trialReport(frozen, challenger)).toMatchObject({
+    blinded: false, diagnostic: false, completed: 100,
+    frozen: { games: 50, telemetry: { webllm: 50 } },
+    challenger: { games: 50, telemetry: { webllm: 50 } },
+  });
+  expect(localStorage.getItem(humanGpuKey)).not.toBeNull();
+  expect(localStorage.getItem(humanKey)).toBe(old);
+  expect(localStorage.getItem(webllmKey)).toBe(other);
 });
 
 describe("blinded local CPU trial", () => {

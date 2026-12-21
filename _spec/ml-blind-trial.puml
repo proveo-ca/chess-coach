@@ -1,12 +1,16 @@
 @startuml ml-blind-trial
 ' purpose: Keep CPU and WebLLM diagnostics separate from the blinded human comparison.
 ' covers: tooling/ml/series/browser-trial.ts
+' covers: tooling/ml/series/admit-trial.ts
+' covers: tooling/ml/series/expanded-arena.ts
+' covers: tooling/tests/expanded-policy.test.ts
 ' covers: apps/e2e/starchess-ml.config.ts
 ' covers: apps/e2e/tests/starchess/starchess-webllm.spec.ts
 ' covers: apps/e2e/tests/starchess/starchess-trial.spec.ts
 ' covers: apps/starchess/src/ml/trial.ts
 ' covers: apps/starchess/src/ml/opponent.ts
 ' covers: apps/starchess/src/ml/opponent.worker.ts
+' covers: apps/starchess/src/ml/webPolicy.ts
 ' covers: apps/starchess/src/screens/SingleScreen.tsx
 ' covers: apps/starchess/src/screens/ReviewScreen.tsx
 ' covers: apps/starchess/vite.config.ts
@@ -15,9 +19,11 @@
 ' covers: apps/starchess/src/types/mlOpponent.ts
 ' covers: apps/starchess/src/__tests__/ml/trial.test.ts
 ' covers: packages/starchess-ml/src/challenger.ts
+' covers: packages/starchess-ml/src/expanded.ts
 ' covers: ML_SETUP.md
 ' Related: _spec/ml-challenger.puml, _spec/ml-live-evaluation.puml, _spec/_plans/PLAN-ml-adjutant.md
 ' Related: _spec/ml-webgpu-policy.puml, _spec/ml-infrastructure.puml
+' Related: _spec/ml-expanded-learning.puml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 title StarChess · Browser qualification and blinded human trial
 
@@ -25,15 +31,20 @@ package "Stage 9 · WebLLM qualification" {
   component "starchess-webllm.spec.ts\nWebLLM capability check" as CHECK <<app>>
   component "Parity gate\nWeight identity and selected plans\nSame recipient fixtures" as PARITY <<app>>
   component "WebLLM qualification result\nSeparate software and hardware evidence" as RESULT <<app>>
+  database "hardware.json\nModel, checkpoint and fixture digests\nTwo hardware timing and parity reports" as BENCH <<db>>
+  component "verifyExpandedQualification\nRecompute paired strength and selection" as STRENGTH <<app>>
+  component "admit-trial.ts\nMatch both asset paths, selection, IDs\nand the verified training report digest" as ADMIT <<app>>
+  component "Keep human WebLLM trial closed" as CLOSED <<error>>
   component "Missing compatible GPU or MLC library\nWebLLM qualification remains open" as ABSENT <<error>>
 }
 
 package "Stage 10 · Local Vite trial and isolated diagnostics" {
   component "browser-trial.ts\nVerify Arena selection and model IDs\nEight reference positions per arm" as PREP <<app>>
-  component "trial.ts\nRandomized A/B assignment\nOne assignment per match ID" as ASSIGN <<app>>
+  component "trial.ts\nShuffle 50 assignments per arm\nOne assignment per match ID" as ASSIGN <<app>>
   database "CPU QA ledger\nSimulated games" as CPU <<db>>
   database "WebLLM QA ledger\nSimulated games" as GPU <<db>>
   database "Private CPU trial ledger\nHuman games only" as LOCAL <<db>>
+  database "Private WebLLM trial ledger\nHuman games only" as HUMAN <<db>>
   component "opponent.ts · mlOpponent.ts\nStart or resume the assigned seat" as HOST <<app>>
   component "opponent.worker.ts\nCurrent Frozen or challenger.ts" as WORKER <<app>>
   component "Completion gate per ledger\n100 distinct completed games" as COUNT <<app>>
@@ -47,23 +58,37 @@ component "ReviewScreen.tsx\nFull-board evaluation graph\nTrial progress and res
 CHECK ARROW_MAIN PARITY : runtime available
 PARITY ARROW_MAIN RESULT : record pass or failure
 CHECK ARROW_ERROR ABSENT : runtime unavailable
-PREP ARROW_MAIN ASSIGN : isolated checkpoint
+RESULT ARROW_MAIN BENCH : hardware pass only
+BENCH ARROW_MAIN ADMIT : both arms
+STRENGTH ARROW_MAIN ADMIT : selected challenger
+ADMIT ARROW_ERROR CLOSED : failure or missing evidence
+ADMIT ARROW_MAIN ASSIGN : admitted WebLLM trial
+PREP ARROW_OPTIONAL ASSIGN : diagnostic or legacy CPU trial
 PREP ARROW_MAIN PARITY : same Arena fixtures
 ASSIGN ARROW_MAIN HOST : same match ID on resume
 HOST ARROW_MAIN WORKER : assigned policy
 WORKER ARROW_MAIN HOST : backend, model ID and plan
-HOST ARROW_MAIN LOCAL : trial
+HOST ARROW_MAIN LOCAL : legacy CPU trial
+HOST ARROW_MAIN HUMAN : admitted WebLLM trial
 HOST ARROW_OPTIONAL CPU : trial-qa
 HOST ARROW_OPTIONAL GPU : trial-qa and STARC_WEBGPU=1
 CPU ARROW_OPTIONAL COUNT : CPU simulation
 GPU ARROW_OPTIONAL COUNT : WebLLM simulation
-LOCAL ARROW_MAIN COUNT : human results
+LOCAL ARROW_MAIN COUNT : CPU human results
+HUMAN ARROW_MAIN COUNT : WebLLM human results
 COUNT ARROW_MAIN BLIND : fewer than 100
 COUNT ARROW_MAIN REVEAL : 100 complete
 BLIND ARROW_MAIN REVIEW : progress only
 REVEAL ARROW_MAIN REVIEW : results by model
 DEFAULT ARROW_MAIN REVIEW : finished game
 HOST ARROW_MAIN REVIEW : finished game with blind intact
+
+note right of ADMIT
+  Hardware results cover eight reference plans
+  and 24 timed decisions for each policy.
+  Software adapters and previous checkpoints
+  cannot qualify a new challenger.
+end note
 
 note right of HOST
   Match ID · assigned model ID · outcome
@@ -85,6 +110,7 @@ end note
 
 legend bottom
   Review labels diagnostic results as simulated.
+  A human WebLLM game with any fallback or unmeasured turn leaves its slot open.
   Only measured ML plans contribute to backend latency.
   CPU results cannot satisfy WebLLM parity or promote a checkpoint.
   The isolated trial leaves the normal Single Player path unchanged.

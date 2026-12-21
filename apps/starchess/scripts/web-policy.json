@@ -1,0 +1,11 @@
+{
+  "model": "dec3187087734463557ebec0d274a7295d0c5d67e597f8aed2edb0affa64fe13",
+  "sha256": {
+    "policy.wasm": "d6ba1994238fe26e6788ed4829bf035a5f75be2718e22981d26ed0bee687dcb2",
+    "engine.js": "4917bf1b8969ca20a0b74b2773cbc9c14f77ce7427df491cd56c252f9a6070c7",
+    "policy.bin": "e94fa48eb7781d4b90740117e92e2f86e4f56c481ef94e9bd706fa889a21e2b6",
+    "mlc-chat-config.json": "c6d570c8dca781235eed1c1aadf3719d3706f0f005968db8034ef52e9aa42b46",
+    "tokenizer.json": "f4c7ee08a9bb6338ff45a8dc3b06780d8a0fab7d56aaac19a1721697ec04852c",
+    "tensor-cache.json": "8ffb11285ab8d177c94014080356f68c24d6ee469cf71c77687151e85614ec20"
+  }
+}
