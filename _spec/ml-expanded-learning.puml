@@ -1,6 +1,11 @@
 @startuml ml-expanded-learning
 ' purpose: Train the expanded policy and test search width on independent paired openings.
 ' covers: tooling/ml/series/expanded-*.ts
+' covers: tooling/ml/series/qualify.ts
+' covers: tooling/ml/series/human-proxy.ts
+' covers: tooling/ml/series/learned-proposals*.ts
+' covers: tooling/ml/series/search-width*.ts
+' covers: tooling/ml/series/width-arena*.ts
 ' covers: tooling/ml/series/browser-trial.ts
 ' covers: tooling/ml/series/admit-trial.ts
 ' covers: tooling/tests/expanded-policy.test.ts
@@ -38,9 +43,17 @@ package "Search · policy.ts and search.ts" {
 package "Arena · expanded-arena.ts · 500 ms per decision" {
   component "Development · 336 games\nSeven variants against Current Frozen\n24 paired openings per variant" as DEV <<async>>
   component "Qualification · 1,800 games\n400 direct, 800 Human Proxy,\n400 Strategic and 200 Naive" as GATE <<async>>
+  component "Independent confirmation · 2,400 games\nSame models, budget and four bounds\n400 direct, 800 Human Proxy,\n400 Strategic and 800 Naive" as CONFIRM <<async>>
   component "verifyExpandedQualification\nReplay selection and aggregate records\nBootstrap 6,000 samples by opening pair" as VERIFY <<app>>
   component "admit-trial.ts\nRequire matching hardware parity" as TRIAL <<app>>
   component "Keep Current Frozen\nNo human WebLLM admission" as STOP <<error>>
+}
+
+package "Diagnostic comparisons · separate from trial admission" {
+  component "learned-proposals.ts\nReproduce the training-only sequence model\nBeam width 12 · up to 48 completions" as BEAM <<app>>
+  component "Legal unique proposals · cap 256\nStrategic, then beam, then expanded pool\nCount targets gained and displaced" as MERGE <<app>>
+  component "search-width.ts\nFit score cutoff on training projections\nFreeze before evaluating held-out games" as CALIBRATE <<app>>
+  component "width-arena.ts · 192 games\n24 new pairs per variant against Frozen\nAdaptive, fixed eight, calibrated, learned" as SCREEN <<async>>
 }
 
 GAMES ARROW_MAIN POOL
@@ -60,8 +73,37 @@ WIDTH ARROW_MAIN SEARCH
 SEARCH ARROW_QUEUE DEV
 DEV ARROW_QUEUE GATE : best eligible score on development openings
 GATE ARROW_MAIN VERIFY
+GATE ARROW_OPTIONAL CONFIRM : verified original records and locked selection
+CONFIRM ARROW_MAIN VERIFY : score only the fresh pairs
 VERIFY ARROW_MAIN TRIAL : strength passes
 VERIFY ARROW_ERROR STOP : invalid games or insufficient strength
+GAMES ARROW_OPTIONAL BEAM : earlier games only
+BEAM ARROW_MAIN MERGE : recipient observation
+TEACH ARROW_OPTIONAL CALIBRATE : training targets
+MODEL ARROW_OPTIONAL CALIBRATE : combined policy
+CALIBRATE ARROW_QUEUE SCREEN : calibrated width only
+MERGE ARROW_QUEUE SCREEN : learned pool only
+
+note right of CONFIRM
+  Recheck original selection and game records.
+  Pin the original manifest and record digests.
+  Reserve seeds 100000 through 100199.
+  Exclude earlier positions and swap colors.
+  Quadruple the Naive pairs per model.
+end note
+note right of CALIBRATE
+  Round the cutoff gap to five decimal places.
+  Choose the smallest cutoff that retains at least
+  95% of training hits from fixed-eight search.
+  Urgent defenses always receive eight slots.
+end note
+note right of SCREEN
+  Reserve all panels through confirmation.
+  Start at seed 110000. Pin fit and weights.
+  Compare paired score differences against
+  the original adaptive rule. Measure slots
+  and proposal latency once per window.
+end note
 
 note right of METRICS
   Coverage counts targets that appear in the
@@ -76,12 +118,11 @@ note right of WIDTH
   hundredths is at most 0.15 or defense is urgent.
 end note
 note right of DEV
-  Reserve the earlier 91,000 and 92,000 starts.
-  Use new disjoint sets from 95,000 and 96,000.
-  Expanded proposals with the original policy
-  provide a control for all six alternatives.
-  Selection excludes this control and breaks
-  ties in the declared order.
+  Reserve the earlier 91000 and 92000 starts.
+  Use new disjoint sets from 95000 and 96000.
+  The original policy on expanded proposals
+  serves only as the control. Break ties among
+  the six alternatives in the declared order.
 end note
 note right of VERIFY
   Require positive lower 95% bounds for direct

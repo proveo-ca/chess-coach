@@ -220,6 +220,11 @@
       "spec": "_spec/ml-expanded-learning.puml",
       "covers": [
         "tooling/ml/series/expanded-*.ts",
+        "tooling/ml/series/qualify.ts",
+        "tooling/ml/series/human-proxy.ts",
+        "tooling/ml/series/learned-proposals*.ts",
+        "tooling/ml/series/search-width*.ts",
+        "tooling/ml/series/width-arena*.ts",
         "tooling/ml/series/browser-trial.ts",
         "tooling/ml/series/admit-trial.ts",
         "tooling/tests/expanded-policy.test.ts",

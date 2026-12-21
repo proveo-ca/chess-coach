@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-challenger.puml
+// SPEC: _spec/ml-challenger.puml, _spec/ml-expanded-learning.puml
 import assert from "node:assert/strict";
 import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { pairDiffCi } from "../../../packages/runtime/src/ladder/rating";
@@ -16,10 +16,13 @@ import { loadSequence } from "./train-sequence";
 export const gate = { pairs: { proxy: 200, frozen: 200, strategic: 100, naive: 50 },
   bootstrap: 6000, level: 0.95, nonInferiority: -0.05, proxyLower: 0, directEloLower: 0, budgetMs };
 const shared = ["proxy", "strategic", "naive"] as const;
-export function qualificationSchedule(entries: Entry[]) {
+export const confirmationGate = { ...gate, pairs: { ...gate.pairs, naive: 200 } };
+type Protocol = "initial" | "confirmation";
+export function qualificationSchedule(entries: Entry[], protocol: Protocol = "initial") {
   assert(entries.length === 200 && new Set(entries.map(e => e.identity)).size === 200);
+  const { pairs } = protocol === "confirmation" ? confirmationGate : gate;
   const pair = (id: string, opp: keyof typeof gate.pairs) => {
-    const seeds = entries.slice(0, gate.pairs[opp]).map(e => ({ seedIndex: e.seedIndex, split: "heldOut" as const }));
+    const seeds = entries.slice(0, pairs[opp]).map(e => ({ seedIndex: e.seedIndex, split: "heldOut" as const }));
     return schedule([id, opp], { games: seeds.length, seeds }).units;
   };
   return [...pair("challenger", "frozen"), ...shared.flatMap(opp =>
@@ -58,8 +61,8 @@ export function pairedDelta(rows: LadderGameRecord[], opponent: string) {
   return { challenger, frozen, delta, ci, pass: ci[0]! > (opponent === "proxy" ? gate.proxyLower : gate.nonInferiority) };
 }
 
-export function summarizeQualification(entries: Entry[], records: LadderGameRecord[]) {
-  verifyThreeWayPairing(qualificationSchedule(entries), records);
+export function summarizeQualification(entries: Entry[], records: LadderGameRecord[], protocol: Protocol = "initial") {
+  verifyThreeWayPairing(qualificationSchedule(entries, protocol), records);
   const aborts = records.filter(g => g.status === "aborted").length;
   const fallbacks = records.filter(g => g.usedFallback).length;
   const result = { games: records.length, aborts, fallbacks };

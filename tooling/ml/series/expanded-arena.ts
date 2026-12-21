@@ -1,6 +1,6 @@
 // SPEC: _spec/ml-expanded-learning.puml, _spec/ml-blind-trial.puml
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { openGame, settleGame } from "../../../packages/contracts/src/game-session";
 import { pairDiffCi } from "../../../packages/runtime/src/ladder/rating";
 import { decodeLadderGame, type LadderGameRecord } from "../../../packages/runtime/src/ladder/record";
@@ -11,7 +11,7 @@ import { loadExpandedModels } from "./expanded-model";
 import { digest } from "./fit-value";
 import { snapshotContext, tutorialOpeningForSeed } from "./panel";
 import { distribute, openings, playPair, positionKey, read, reservedOpenings, write, type Entry } from "./population";
-import { gate, pairedDelta, qualificationSchedule, summarizeQualification } from "./qualify";
+import { confirmationGate, gate, pairedDelta, qualificationSchedule, summarizeQualification } from "./qualify";
 import { proxyIdentity } from "./refine-proxy";
 import { verifyThreeWayPairing } from "./three-way-ladder";
 import { loadSequence } from "./train-sequence";
@@ -45,7 +45,7 @@ function score(games: LadderGameRecord[], id: string) {
   return { wins, draws, losses: games.length - wins - draws, points, score: points / games.length };
 }
 
-function verifyFinished(rows: LadderGameRecord[]) {
+export function verifyFinished(rows: LadderGameRecord[]) {
   for (const row of rows) {
     assert(row.status === "finished" && row.outcome && !row.abort && !row.usedFallback, "Invalid game");
     assert.equal(row.outcome.draw, row.outcome.winner === null);
@@ -95,6 +95,18 @@ export function gateManifest(screen: Screen, records: string, selection: Selecti
 }
 type Qualification = ReturnType<typeof gateManifest>;
 
+const confirmationVersion = "starchess.expanded-confirmation.v2";
+
+export function confirmationManifest(original: Qualification, records: string, entries: Entry[]) {
+  assert.equal(original.version, protocol.version);
+  assert.match(records, /^[0-9a-f]{64}$/);
+  const reserved = new Set(original.entries.map(entry => entry.identity));
+  assert(entries.every(entry => !reserved.has(entry.identity)), "Original opening reused");
+  assert(entries.every((entry, i) => entry.seedIndex === 100000 + i), "Unexpected confirmation seed");
+  return { ...original, version: confirmationVersion, gate: confirmationGate, entries, heldOut: digest(entries),
+    parent: { manifest: digest(original), records }, units: qualificationSchedule(entries, "confirmation") };
+}
+
 function modelId(unit: Pick<PairedUnit, "a" | "b">, manifest: Screen | Qualification) {
   if (manifest.selection) return [unit.a, unit.b].includes("challenger") ? manifest.ids.challenger : manifest.ids.frozen;
   return manifest.modelIds[(unit.a === "frozen" ? unit.b : unit.a) as Variant];
@@ -116,7 +128,8 @@ function summarizeScreen(manifest: Screen, rows: LadderGameRecord[]) {
 
 export function summarizeGate(manifest: Qualification, rows: LadderGameRecord[]) {
   for (const row of rows) assert.equal(row.provenance.modelId, modelId(row, manifest));
-  const result = summarizeQualification(manifest.entries, rows);
+  const result = summarizeQualification(manifest.entries, rows,
+    manifest.version === confirmationVersion ? "confirmation" : "initial");
   const meta = { selection: manifest.selection, ids: manifest.ids, manifest: digest(manifest), records: digest(rows) };
   if (!("direct" in result)) return { ...meta, ...result };
   verifyFinished(rows);
@@ -125,7 +138,7 @@ export function summarizeGate(manifest: Qualification, rows: LadderGameRecord[])
   return { ...meta, ...result, direct: { ...result.direct, ...score(direct, "challenger") } };
 }
 
-export async function verifyExpandedQualification(directory: string) {
+async function verifyOriginal(directory: string) {
   const manifest: Qualification = JSON.parse(await read(directory + "/manifest.json"));
   const evidence = JSON.parse(await read(directory + "/screen.json"));
   const { source, training, population, previousScreen, previousGate, proxy, warmup, heldOut, modelIds } = manifest;
@@ -147,10 +160,29 @@ export async function verifyExpandedQualification(directory: string) {
     assert(!starts.has(key), "Opening reuse");
     starts.add(key);
   }
-  return { manifest, summary };
+  return { manifest, summary, starts };
 }
 
-function warmup(entry: Entry, challenger: FrozenMlModel, frozen: FrozenMlModel) {
+export async function verifyExpandedQualification(directory: string) {
+  const manifest: Qualification = JSON.parse(await read(directory + "/manifest.json"));
+  if (manifest.version !== confirmationVersion) return verifyOriginal(directory);
+  const original = await verifyOriginal(directory + "/original");
+  assert.deepEqual(manifest, confirmationManifest(original.manifest, original.summary.records, manifest.entries));
+  for (const entry of manifest.entries) {
+    assert(Number.isSafeInteger(entry.seedIndex) && entry.seedIndex >= 100000);
+    const opening = tutorialOpeningForSeed(entry.seedIndex);
+    assert.equal(entry.identity, opening.identity);
+    const key = positionKey(opening);
+    assert(!original.starts.has(key), "Opening reuse");
+    original.starts.add(key);
+  }
+  const summary = summarizeGate(manifest, await results(directory));
+  assert(summary.valid && "direct" in summary, "Aborted or fallback confirmation");
+  assert.deepEqual(summary, JSON.parse(await read(directory + "/summary.json")));
+  return { manifest, summary, starts: original.starts };
+}
+
+export function warmup(entry: Entry, challenger: FrozenMlModel, frozen: FrozenMlModel) {
   const opening = tutorialOpeningForSeed(entry.seedIndex);
   assert.equal(opening.identity, entry.identity);
   let session = opening.opening.session;
@@ -163,9 +195,32 @@ function warmup(entry: Entry, challenger: FrozenMlModel, frozen: FrozenMlModel) 
   }
 }
 
+const readManifest = async (dir: string) => JSON.parse(await read(dir + "/manifest.json"));
+
+export async function expandedPanels(history: string, source: string, proxyId: string,
+  population: string, previousScreen: string, previousGate: string) {
+  const pop = await readManifest(population);
+  const oldScreen = await readManifest(previousScreen);
+  const oldGate = await readManifest(previousGate);
+  assert(pop.source === source && pop.reserved.length === 208 && pop.entries.length === 12 && pop.seeds.length === 40);
+  for (const old of [oldScreen, oldGate]) {
+    assert(old.population === digest(pop) && old.inputs.source === source && old.inputs.proxy === proxyId);
+    assert.equal(old.modelIds.frozen, loadFrozenModel().modelId);
+  }
+  assert(oldScreen.entries.length === 24 && oldGate.entries.length === 200 && oldGate.ids.challenger === oldScreen.modelIds.expanded);
+  const excluded = await reservedOpenings(history, source, pop.seeds,
+    [...pop.reserved, ...pop.entries, ...oldScreen.entries, ...oldGate.entries]);
+  openings(91000, protocol.screenPairs, excluded);
+  openings(92000, gate.pairs.frozen, excluded);
+  const development = openings(95000, protocol.screenPairs, excluded);
+  const heldOut = openings(96000, gate.pairs.frozen, excluded);
+  return { pop, oldScreen, oldGate, development, heldOut, excluded };
+}
+
 async function run(args: string[]) {
+  const confirm = args[0] === "--confirm" ? args[1] : undefined;
   const completed = args[0] === "--from-screen" ? args[1] : undefined;
-  const paths = args.slice(completed ? 2 : 0);
+  const paths = args.slice(completed || confirm ? 2 : 0);
   const [history, proxyFile, trained, population, previousScreen, previousGate, out, sha, rank] = paths;
   assert(history && proxyFile && trained && population && previousScreen && previousGate);
   const proxy = await loadSequence(proxyFile);
@@ -173,7 +228,6 @@ async function run(args: string[]) {
   assert(proxy.split === "full" && training.source === proxy.source && training.stage === "complete");
   const arms = await loadExpandedModels(trained);
   const modelIds = Object.fromEntries(Object.entries(arms).map(([id, m]) => [id, m.modelId])) as Inputs["modelIds"];
-  const readManifest = async (dir: string) => JSON.parse(await read(dir + "/manifest.json"));
   if (out) {
     assert(rank && /^[0-7]$/.test(rank));
     const manifest: Screen | Qualification = await readManifest(out);
@@ -194,33 +248,38 @@ async function run(args: string[]) {
     return;
   }
   assert.equal(paths.length, 6);
-  const pop = await readManifest(population);
-  const oldScreen = await readManifest(previousScreen);
-  const oldGate = await readManifest(previousGate);
-  assert(pop.source === proxy.source && pop.reserved.length === 208 && pop.entries.length === 12 && pop.seeds.length === 40);
-  for (const old of [oldScreen, oldGate]) {
-    assert(old.population === digest(pop) && old.inputs.source === proxy.source && old.inputs.proxy === proxyIdentity(proxy.id));
-    assert.equal(old.modelIds.frozen, modelIds.frozen);
-  }
-  assert(oldScreen.entries.length === 24 && oldGate.entries.length === 200 && oldGate.ids.challenger === oldScreen.modelIds.expanded);
-  const excluded = await reservedOpenings(history, proxy.source, pop.seeds,
-    [...pop.reserved, ...pop.entries, ...oldScreen.entries, ...oldGate.entries]);
-  openings(91000, protocol.screenPairs, excluded);
-  openings(92000, gate.pairs.frozen, excluded);
-  const development = openings(95000, protocol.screenPairs, excluded);
-  const heldOut = openings(96000, gate.pairs.frozen, excluded);
+  const { pop, oldScreen, oldGate, development, heldOut, excluded } = await expandedPanels(
+    history, proxy.source, proxyIdentity(proxy.id), population, previousScreen, previousGate);
   const screen = screenManifest({ modelIds, source: proxy.source, training: digest(training), population: digest(pop),
     previousScreen: digest(oldScreen), previousGate: digest(oldGate), proxy: proxyIdentity(proxy.id),
     warmup: pop.entries[0], heldOut: digest(heldOut) }, development);
   const play = async (manifest: Screen | Qualification, evidence?: object) => {
-    const dir = mkdtempSync(".cache/ml/expanded-" + (manifest.selection ? "gate-" : "screen-"));
+    const dir = mkdtempSync(".cache/ml/expanded-" + (confirm ? "confirmation-" : manifest.selection ? "gate-" : "screen-"));
     console.log(dir, manifest.units.length, digest(manifest));
     write(dir + "/manifest.json", manifest);
     if (evidence) write(dir + "/screen.json", evidence);
+    if (confirm) {
+      mkdirSync(dir + "/original", { mode: 0o700 });
+      const shards = Array.from({ length: protocol.workers }, (_, i) => "games-" + i + ".jsonl");
+      for (const file of ["manifest.json", "screen.json", "summary.json", ...shards])
+        writeFileSync(dir + "/original/" + file, await read(confirm + "/" + file), { flag: "wx", mode: 0o600 });
+    }
     await distribute(import.meta.path, [...paths, dir, digest(manifest)], protocol.workers);
     assert.equal(digest(await readManifest(dir)), digest(manifest));
     return dir;
   };
+  if (confirm) {
+    const previous = await verifyOriginal(confirm);
+    assert.deepEqual(previous.manifest, gateManifest(screen, previous.manifest.screenRecords, previous.manifest.selection, heldOut));
+    const manifest = confirmationManifest(previous.manifest, previous.summary.records, openings(100000, 200, excluded));
+    const dir = await play(manifest);
+    const summary = summarizeGate(manifest, await results(dir));
+    write(dir + "/summary.json", summary);
+    console.log(JSON.stringify(summary));
+    if (!summary.valid) process.exitCode = 1;
+    else if (!summary.strengthPass) process.exitCode = 2;
+    return;
+  }
   const dir = completed ?? await play(screen);
   assert.deepEqual(await readManifest(dir), screen);
   const rows = await results(dir);

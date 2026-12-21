@@ -1,8 +1,8 @@
-// SPEC: _spec/ml-human-proxy.puml
+// SPEC: _spec/ml-human-proxy.puml, _spec/ml-expanded-learning.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { decodeObservation } from "../../../packages/contracts/src";
+import { decodeObservation, type Observation } from "../../../packages/contracts/src";
 import { FEATURE_VERSION } from "../../../packages/policy/src";
 import { readBoundedCorpusFile } from "../../../packages/runtime/src/corpus";
 import type { LadderSideDriver } from "../../../packages/runtime/src/ladder/drivers";
@@ -40,9 +40,7 @@ export async function loadHumanProxy(path: string) {
   return { modelId, sourceSha256, weights: decodePolicyBytes(bytes) };
 }
 
-export function proxyPool(observationJson: string) {
-  const { side, turn, cells, own, beliefs } = decodeObservation(observationJson);
-  if (!own.ccLives || turn >= MAX_GAME_TURNS) return encodePolicyPlans([[]], side);
+export function proxyParent({ side, turn, cells, own, beliefs }: Observation) {
   const board = new Map<Square, ScPiece>();
   const fog = new Set<Square>();
   for (const cell of cells) {
@@ -63,6 +61,14 @@ export function proxyPool(observationJson: string) {
     ccLives: { w: CC_MAX_LIVES, b: CC_MAX_LIVES, [side]: own.ccLives },
     queue: { actions: [] }, siegedTanks: own.siegedTanks, mines: own.mines.map(at => ({ color: side, at })),
   };
+  return { snapshot, bank };
+}
+
+export function proxyPool(observationJson: string) {
+  const observation = decodeObservation(observationJson);
+  const { side, turn, own } = observation;
+  if (!own.ccLives || turn >= MAX_GAME_TURNS) return encodePolicyPlans([[]], side);
+  const { snapshot, bank } = proxyParent(observation);
   const plans = expandedPlans(snapshot, { side, bank }, observationJson, [[]]);
   return encodePolicyPlans([[], ...plans], side);
 }

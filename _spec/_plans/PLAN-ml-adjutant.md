@@ -23,9 +23,9 @@ The three-way ladder uses shared openings with swapped colors. The Stockfish gat
 | 5 | Evaluated | Across 39 held-out forks, 15 defenses improved the result, 36 tied and 10 worsened it. Alternatives from the same game share evidence. |
 | 6 | Evaluated | Across 96 held-out Arena games, the value network achieved a Brier score of 0.480. The fixed evaluator scored 0.511 and Frozen scored 0.540. Both the network and fixed evaluator ordered 12 of 25 defense pairs correctly. |
 | 7 | Both refits rejected | The first refit used 112 population games and raised the Brier score to 0.486. The initial qualification used the stage 6 value network. A second refit used 168 games and scored 0.48175 against the baseline of 0.48025. Lower scores are better. |
-| 8 | Three of four criteria passed | Retrained challenger `09d61fa8` gained 185.97 Elo against Current Frozen in the 1,800-game qualification. The lower bound against Naive reached the exclusion threshold. Current Frozen remains the normal ML Adjutant. |
-| 9 | Production WebLLM verified | Brave used a hardware adapter. Frozen and the retrained challenger each matched eight reference plans. Their p95 planning times were 21.5 and 61.0 ms. The production worker switched to WebLLM after its first CPU plan and continued on CPU when the download failed. Each new checkpoint requires separate parity evidence. |
-| 10 | Human admission withheld · 0/100 | The server rejected `09d61fa8` at startup. [Trial telemetry](../ml-blind-trial.puml) separates CPU and WebLLM as well as QA and human games. A fallback or unmeasured turn leaves the human slot open. Only Review reveals assignments and timing after 50 completions per arm. |
+| 8 | Independent confirmation passed | Retrained challenger `09d61fa8` gained 181.43 Elo against Current Frozen across 400 direct games. It cleared all four bounds in the 2,400-game independent comparison. Current Frozen remains the normal ML Adjutant. |
+| 9 | Hardware parity verified | Brave used a hardware adapter. Frozen and the retrained challenger each matched eight reference plans. Their p95 planning times were 20.6 and 69.8 ms in the confirmation suite. An earlier cold start under load exceeded four seconds. Each new checkpoint requires separate parity evidence. |
+| 10 | Human trial admitted · 0/100 at launch | The trial server accepted `09d61fa8` after the independent confirmation. [Trial telemetry](../ml-blind-trial.puml) separates CPU and WebLLM as well as QA and human games. A fallback or unmeasured turn leaves the human slot open. Only Review reveals assignments and timing after 50 completions per arm. |
 
 ### Expanded policy comparison
 
@@ -76,6 +76,56 @@ The complete run had zero aborts and zero fallbacks.
 It used the same manifest (`340913d9`) as an interrupted attempt that exceeded the deadline on seed 96003.
 These results exclude that attempt and the superseded experiment that accepted incorrect mine placements.
 The verifier reconstructed the scores from the final records (`27f44415`) and returned exit 2.
+
+### Independent confirmation on new openings
+
+The follow-up used the original selection, training run and opponents.
+It raised the number of Naive pairs from 50 to 200 per model.
+The manifest (`38d462ae`) fixed 200 unused opening positions, swapped colors, the 500 ms turn budget
+and all four original bounds before the first game.
+The verifier reconstructed the first comparison and then scored the new records (`bb3e09cf`) separately.
+All 2,400 games completed without an abort or fallback.
+
+| Opponent | Challenger W/D/L | Frozen control W/D/L | Difference and paired 95% interval |
+| --- | ---: | ---: | --- |
+| Current Frozen | 290/12/98 | Direct match | +181.43 Elo [+145.95, +219.52] |
+| Human Proxy | 346/12/42 | 308/12/80 | +9.50 points [+4.75, +14.25] |
+| Strategic | 192/0/8 | 171/2/27 | +10.00 points [+5.50, +14.75] |
+| Naive | 354/4/42 | 309/5/86 | +11.125 points [+6.25, +16.125] |
+
+The lower bound against Naive cleared −5 points.
+The proxy result measures simulated play. Only the blinded trial can measure human transfer.
+
+### Learned proposals and calibrated search
+
+The [proposal and width comparisons](../../ML_SETUP.md#compare-learned-proposals-and-search-width)
+keep the qualified checkpoint separate from experimental changes.
+The training-only sequence model reproduced all weights from 5,475 action prefixes.
+Both generators passed plan admission for all 108,032 proposals per arm.
+The learned beam recovered 39 human plans and displaced one, raising coverage from 210 to 248 of 422 decisions.
+On the 357 observations absent from training, coverage rose from 155 to 192.
+
+The fitted cutoff was zero. Ties at five decimal places and urgent defenses get eight slots.
+Training retained 177 of the 180 targets that fixed-eight search retained.
+On 104 held-out positions, the original adaptive rule and fixed-eight search both retained
+54 targets in 832 slots. The calibrated rule retained 54 in 804 slots, using four slots seven times.
+These counts measure the shortlist before tactical overrides.
+
+On 24 new paired starts, every variant used the combined ranker against Current Frozen.
+The paired 95% intervals compare game score with the original adaptive rule in percentage points.
+Timing covers the proposal and ranking step. The complete run used manifest `b0fc11b1`.
+All 170 games from an interrupted attempt reproduced exactly in the complete 192-game run.
+No game aborted or used a fallback.
+
+| Variant | W/D/L | Paired difference and 95% interval | Mean slots | Proposal p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Original adaptive | 35/0/13 | Control | 7.95 | 71.3 ms |
+| Fixed eight | 35/0/13 | 0.00 [0.00, 0.00] | 8.00 | 71.9 ms |
+| Calibrated | 36/0/12 | +2.08 [0.00, +6.25] | 7.88 | 61.3 ms |
+| Learned proposals | 41/1/6 | +13.54 [−2.08, +29.17] | 7.94 | 86.8 ms |
+
+The learned proposal variant scored highest. Its interval includes zero.
+The human trial retains `09d61fa8`. None of the three new variants has qualified independently.
 
 ### Earlier comparisons
 

@@ -31,6 +31,8 @@ export function encodePolicyPlans(plans: readonly Plan[], side: StarChessColor) 
 type Options = {
   expanded?: boolean;
   adaptive?: boolean;
+  width?: typeof searchWidth;
+  additions?: typeof expandedPlans;
   onPool?: (rows: ReturnType<typeof encodePolicyPlans>, strategicCount: number) => void;
 };
 
@@ -47,7 +49,7 @@ export function preparePolicy(
   const rows = encodePolicyPlans(shortlist, context.side);
   const strategicCount = rows.length;
   if (options?.expanded) {
-    const additions = expandedPlans(snapshot, context, observation, shortlist);
+    const additions = (options.additions ?? expandedPlans)(snapshot, context, observation, shortlist);
     for (const row of encodePolicyPlans(additions, context.side)) {
       rows.push({ ...row, index: shortlist.length + row.index });
     }
@@ -59,7 +61,7 @@ export function preparePolicy(
     return;
   }
   const input = encodeRankingInput(observation, rows.map(row => row.row));
-  function choose(logits: number[], adaptive = options?.adaptive) {
+  function choose(logits: number[], adaptive = options?.adaptive, width = options?.width ?? searchWidth) {
     if (logits.length !== rows.length) throw new Error("Invalid policy batch size");
     if (!logits.every(Number.isFinite)) throw new Error("Non-finite policy scores");
     const ranked = rows.map((row, index) => ({ ...row, score: logits[index]! }))
@@ -73,7 +75,7 @@ export function preparePolicy(
         if (scores.length === SEARCH_SLOTS) break;
       }
     }
-    const slots = adaptive ? searchWidth(scores, snapshot.ccLives[context.side] === 1 ||
+    const slots = adaptive ? width(scores, snapshot.ccLives[context.side] === 1 ||
       !!context.runnerMemory?.ghosts.some(ghost => ghost.confidence >= ADAPTIVE_SEARCH.runnerConfidence)) : SEARCH_SLOTS;
     for (const plan of [...ranked.map(row => row.plan), ...incumbent]) {
       const key = planKey(plan);

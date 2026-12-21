@@ -85,12 +85,12 @@ function policyConfig(mode: string, command: string): UserConfig {
     if (!gpu || !process.env.STARC_QUALIFICATION) throw new Error("Requires WebLLM and STARC_QUALIFICATION");
     execFileSync("bun", ["--no-env-file", "--no-install", "tooling/ml/series/admit-trial.ts",
       resolve(process.env.STARC_QUALIFICATION), trial.id, createHash("sha256").update(trial.checkpoint).digest("hex"),
-      gpu.prefix, gpu.challenger], { cwd: fileURLToPath(new URL("../../", import.meta.url)), timeout: 30000 });
+      gpu.prefix, gpu.challenger], { cwd: fileURLToPath(new URL("../../", import.meta.url)), timeout: 120000 });
   }
   return {
     ...(trial && {
       cacheDir: gpu ? "node_modules/.vite-webgpu" : "node_modules/.vite-trial",
-      server: { port: 5174 },
+      server: { port: 5174, warmup: { clientFiles: ["./src/ml/opponent.worker.ts"] } },
     }),
     define: {
       "import.meta.env.VITE_STARC_TRIAL_ID": JSON.stringify(trial?.id ?? ""),

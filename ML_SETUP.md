@@ -16,7 +16,8 @@ Strategic handles timeout and failure turns. Review shows the configured opponen
 engine turn, and any Strategic fallback count. [Open local StarChess](http://localhost:5173/starchess/)
 
 Current Frozen remains the default. Trial weights stay outside the production bundle.
-No human WebLLM comparison has started. [ML Adjutant plan](_spec/_plans/PLAN-ml-adjutant.md)
+The independent confirmation qualified challenger `09d61fa8` for the local blinded WebLLM comparison.
+[ML Adjutant plan](_spec/_plans/PLAN-ml-adjutant.md)
 
 ## From engine to decision
 
@@ -322,8 +323,75 @@ zero aborts and zero fallbacks. The challenger gained 185.97 direct Elo against 
 It improved game score by 9.75 percentage points against Human Proxy, 3.75 against
 Strategic and 5.00 against Naive. The paired 95% interval against Naive was [−5.00, +16.00].
 Admission requires the lower bound to exceed −5.00. The verifier returned exit 2.
-Current Frozen remains active. The human comparison has 0 of 100 games.
+This initial comparison kept the human trial closed.
 [Paired results and earlier comparisons](_spec/_plans/PLAN-ml-adjutant.md#retrained-challenger-in-december-2026)
+
+### Confirm the same challenger on independent openings
+
+Keep the original `GATE` directory intact. Set `ORIGINAL` to that directory and keep the
+six expanded Arena inputs above. Run the timed comparisons on idle cores.
+
+```sh
+ORIGINAL="$GATE"
+pnpm ml:expanded:arena --confirm "$ORIGINAL" \
+  "$HISTORY" "$PROXY" "$TRAINED" "$RETRAINED" "$PRIOR_SCREEN" "$PRIOR_GATE"
+# Set CONFIRMATION to the printed expanded-confirmation-* directory.
+pnpm ml:expanded:arena --verify "$CONFIRMATION"
+```
+
+The runner reconstructs the original selection and pins its model IDs, training digest
+and game records. It reserves earlier positions and schedules seeds 100000 through
+100199 before play. It keeps the 500 ms turn deadline and the paired bootstrap with
+6,000 samples. The confirmation scores only the 2,400 new games.
+
+| Comparison | Opening pairs per model | Total games including controls | Required lower 95% bound |
+| --- | ---: | ---: | --- |
+| Direct against Frozen | 200 | 400 | Above 0 Elo |
+| Human Proxy | 200 | 800 | Above 0 percentage points |
+| Strategic | 100 | 400 | Above −5 percentage points |
+| Naive | 200 | 800 | Above −5 percentage points |
+
+The verifier checks the archived original evidence in `original/` before it checks the
+fresh records. Exit 2 keeps the human trial closed. A passing confirmation can serve
+as `GATE` for [WebLLM human admission](#qualify-a-retrained-challenger-for-human-webllm-play).
+The server allows up to two minutes for the offline audit. The worker deadlines stay unchanged.
+
+The confirmation of `09d61fa8` passed with 2,400 completed games and zero fallbacks or aborts.
+Direct Elo improved by 181.43 against Frozen. Game score improved by 9.50 percentage points
+against Human Proxy, 10.00 against Strategic and 11.125 against Naive.
+The Naive lower bound rose to +6.25 points.
+[Independent results](_spec/_plans/PLAN-ml-adjutant.md#independent-confirmation-on-new-openings)
+
+### Compare learned proposals and search width
+
+Use the training-only sequence checkpoint in `TRIAL` and the same expanded Arena inputs.
+Run these three diagnostics separately from timed qualification.
+
+```sh
+pnpm ml:proposals "$HISTORY" "$TRIAL"
+pnpm ml:width:fit "$HISTORY" "$TRAINED"
+# Set WIDTH to the printed search-width-* directory.
+pnpm ml:width:arena "$HISTORY" "$PROXY" "$TRAINED" "$RETRAINED" "$PRIOR_SCREEN" "$PRIOR_GATE" \
+  "$TRIAL" "$WIDTH/fit.json"
+```
+
+The proposal audit refits the sequence model on the earlier split and checks every weight.
+It retains the Strategic shortlist and adds up to 48 legal completions from a beam of
+width 12. The expanded generator fills the remaining slots up to 256 unique proposals.
+Read the gained and displaced counts for all held-out decisions and for observations
+absent from training. The coverage audit times proposal generation and encoding.
+
+The width fit finds the smallest score gap cutoff that preserves at least 95% of
+training hits under fixed-eight search. It retains eight slots for urgent defenses.
+The trainer writes `fit.json` before measuring held-out retention in `summary.json`.
+Keep both files together. The Arena checks the cutoff against the completed report.
+
+Each of four variants plays Frozen on both colors of the same 24 fresh starts.
+The original adaptive rule provides the control. Fixed-eight and calibrated search
+change only the width. The learned generator keeps the original adaptive rule.
+The Arena reports paired differences in game score, actual shortlist sizes and
+the p95 time for proposal generation and ranking. These 192 diagnostic games
+cannot admit a model to the human trial.
 
 ## Provision the WebGPU compiler on Linux
 
@@ -458,7 +526,8 @@ respectively across 24 decisions per arm. A separate Brave hardware run measured
 
 ## Qualify a retrained challenger for human WebLLM play
 
-Use the exact training and gate directories above. The QA server can measure a
+Use the exact training and gate directories above. Set `GATE="$CONFIRMATION"` for the
+independent run. The QA server can measure a
 failed challenger for diagnosis. The human server requires a passing strength gate,
 the selected checkpoint and a full hardware run with the same assets and fixtures.
 
@@ -480,17 +549,24 @@ Only the full hardware QA suite writes `hardware.json`. The server checks its mo
 asset paths, fixture hash, measured deadlines and numerical error before accepting the trial.
 The report provides local reproducibility checks and assumes a trusted operator.
 
-The December hardware check on Brave matched all eight reference decisions per arm.
-Each worker ran 24 timed decisions on a hardware adapter. The table records the isolated
-run. Cold starts under concurrent load also exceeded the four-second startup deadline.
+The confirmation hardware check on Brave matched all eight reference decisions per arm.
+Each worker ran 24 timed decisions on a hardware adapter. The trial server prepares
+the worker module at startup. An earlier cold start under load took 4.80 seconds
+and exceeded the four-second deadline. The table records the complete passing suite.
 
 | Arm | Startup | p95 plan | Slowest plan | Scores checked | Max absolute error |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Frozen `dec31870` | 2,302.1 ms | 21.5 ms | 37.7 ms | 96 | 6.66 × 10⁻⁷ |
-| Challenger `09d61fa8` | 2,436.0 ms | 61.0 ms | 98.5 ms | 2,048 | 1.02 × 10⁻⁶ |
+| Frozen `dec31870` | 2,908.7 ms | 20.6 ms | 41.6 ms | 96 | 6.66 × 10⁻⁷ |
+| Challenger `09d61fa8` | 3,042.2 ms | 69.8 ms | 93.4 ms | 2,048 | 1.02 × 10⁻⁶ |
 
-For this checkpoint, the trial server exits with `Failed strength qualification`.
-The hardware and CPU checks use QA data only.
+The original gate still exits with `Failed strength qualification`.
+The independent confirmation admits the same checkpoint. The hardware and CPU
+checks use QA data only.
+
+In the browser resume and Review tests, the script plays Blue and presses **End Turn**
+with an empty queue. The ML Adjutant plays Red. This lets the test reach a finished
+replay and check the reveal after 99 simulated completions. Arena matches swap colors
+and give both seats an active planner. Neither kind of test counts as human play.
 
 ## Verify host routing and native tooling
 

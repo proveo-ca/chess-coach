@@ -32,7 +32,7 @@ package "Stage 9 · WebLLM qualification" {
   component "Parity gate\nWeight identity and selected plans\nSame recipient fixtures" as PARITY <<app>>
   component "WebLLM qualification result\nSeparate software and hardware evidence" as RESULT <<app>>
   database "hardware.json\nModel, checkpoint and fixture digests\nTwo hardware timing and parity reports" as BENCH <<db>>
-  component "verifyExpandedQualification\nRecompute paired strength and selection" as STRENGTH <<app>>
+  component "verifyExpandedQualification\nRecompute selection and paired strength\nCheck parent evidence for a confirmation" as STRENGTH <<app>>
   component "admit-trial.ts\nMatch both asset paths, selection, IDs\nand the verified training report digest" as ADMIT <<app>>
   component "Keep human WebLLM trial closed" as CLOSED <<error>>
   component "Missing compatible GPU or MLC library\nWebLLM qualification remains open" as ABSENT <<error>>
@@ -82,6 +82,12 @@ BLIND ARROW_MAIN REVIEW : progress only
 REVEAL ARROW_MAIN REVIEW : results by model
 DEFAULT ARROW_MAIN REVIEW : finished game
 HOST ARROW_MAIN REVIEW : finished game with blind intact
+
+note right of STRENGTH
+  A confirmation inherits the original selection.
+  It must clear all four bounds on fresh starts.
+  No diagnostic width or beam can enter this trial.
+end note
 
 note right of ADMIT
   Hardware results cover eight reference plans
