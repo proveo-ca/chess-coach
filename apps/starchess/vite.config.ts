@@ -77,6 +77,13 @@ function localTrial(command: string) {
   return { id, checkpoint };
 }
 
+export function dependencyCache(cacheDir: string): UserConfig {
+  return {
+    cacheDir,
+    optimizeDeps: { esbuildOptions: { define: { __STARCHESS_VITE_CACHE__: JSON.stringify(cacheDir) } } },
+  };
+}
+
 function policyConfig(mode: string, command: string): UserConfig {
   const trial = ["trial", "trial-qa"].includes(mode) ? localTrial(command) : undefined;
   const enabled = trial ? process.env.STARC_WEBGPU === "1" : process.env.STARC_WEBGPU !== "0";
@@ -87,9 +94,10 @@ function policyConfig(mode: string, command: string): UserConfig {
       resolve(process.env.STARC_QUALIFICATION), trial.id, createHash("sha256").update(trial.checkpoint).digest("hex"),
       gpu.prefix, gpu.challenger], { cwd: fileURLToPath(new URL("../../", import.meta.url)), timeout: 120000 });
   }
+  const cacheDir = trial ? (gpu ? "node_modules/.vite-webgpu" : "node_modules/.vite-trial") : "node_modules/.vite";
   return {
+    ...(command === "serve" && dependencyCache(cacheDir)),
     ...(trial && {
-      cacheDir: gpu ? "node_modules/.vite-webgpu" : "node_modules/.vite-trial",
       server: { port: 5174, warmup: { clientFiles: ["./src/ml/opponent.worker.ts"] } },
     }),
     define: {

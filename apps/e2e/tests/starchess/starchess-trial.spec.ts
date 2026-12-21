@@ -135,8 +135,16 @@ test("both workers reproduce Arena fixtures within the planning budget", async (
   }
 });
 
-test("Single Player keeps its assignment through resume without revealing scores or weights", async ({ page }) => {
-  await page.goto("single?team=w&opponent=ml&map=eclipse");
+test("Vermeer starts from the menu and resumes the same blinded ML assignment", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.addInitScript(() => localStorage.setItem("starchess_tutorial_cleared", "true"));
+  await page.goto("./");
+  await page.getByText("Single Player", { exact: true }).click();
+  await page.getByTestId("map-swatch-vermeer").click();
+  await page.getByTestId("new-game-opponent").selectOption("ml");
+  await page.getByTestId("new-game-start").click();
+  await expect(page).toHaveURL(/\/single\?map=vermeer&team=w&opponent=ml$/);
   const layout = page.getByTestId("starchess-play-layout");
   const ledger = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? "null"), key);
   for (let turn = 0; turn < 2; turn++) {
@@ -165,6 +173,7 @@ test("Single Player keeps its assignment through resume without revealing scores
     expect(sample.elapsedMs).toBeLessThanOrEqual(500);
   }
   expect(game.result).toBeNull();
+  expect(errors).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem("starchess_ml_trial_v1"))).toBeNull();
   await page.goto("review?color=w&page=1");
   await expect(page.getByText("A/B test fixtures · 0 of 100 completed")).toBeVisible();

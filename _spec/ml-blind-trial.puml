@@ -3,6 +3,7 @@
 ' covers: tooling/ml/series/browser-trial.ts
 ' covers: tooling/ml/series/admit-trial.ts
 ' covers: tooling/ml/series/expanded-arena.ts
+' covers: tooling/tests/starchess-vite-modes.test.mjs
 ' covers: tooling/tests/expanded-policy.test.ts
 ' covers: apps/e2e/starchess-ml.config.ts
 ' covers: apps/e2e/tests/starchess/starchess-webllm.spec.ts
@@ -94,6 +95,13 @@ note right of ADMIT
   and 24 timed decisions for each policy.
   Software adapters and previous checkpoints
   cannot qualify a new challenger.
+end note
+
+note left of ASSIGN
+  Vite assigns each cache directory a distinct
+  browser version for optimized dependencies.
+  The router and Single Player share one Solid
+  runtime within each mode.
 end note
 
 note right of HOST

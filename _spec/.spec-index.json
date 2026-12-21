@@ -140,6 +140,7 @@
         "tooling/ml/series/browser-trial.ts",
         "tooling/ml/series/admit-trial.ts",
         "tooling/ml/series/expanded-arena.ts",
+        "tooling/tests/starchess-vite-modes.test.mjs",
         "tooling/tests/expanded-policy.test.ts",
         "apps/e2e/starchess-ml.config.ts",
         "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
