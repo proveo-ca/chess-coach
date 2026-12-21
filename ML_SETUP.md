@@ -208,6 +208,79 @@ The lower 95% bound must exceed zero for direct Elo and the proxy comparison.
 The lower bounds against Strategic and Naive must each exceed −0.05.
 The script never replaces shipped weights. Check human transfer separately.
 
+## Provision the WebGPU compiler on Linux
+
+The [MLC provisioning diagram](_spec/ml-mlc-provisioning.puml) covers the reference build.
+It reproduces the [Gemma 3 commentary model](https://huggingface.co/NAKSTStudio/chess-gemma-commentary/tree/213c50a408d640c1c20abc8d298c8929534487f6)
+used by `apps/chess`. Maia runs through lc0. The StarChess policy uses a separate
+Float64 interface. This build neither exports that policy nor changes either application.
+
+Use Linux x86_64 with glibc 2.39 or newer, Bash, Node, Git, curl, GNU coreutils,
+util-linux, tar and xz. The locked Conda sysroot requires glibc 2.39.
+The build cross-compiles for WebGPU on the CPU. It needs no local CUDA toolkit or GPU.
+
+Run from the repository root. Choose an unused directory under a trusted parent
+on a writable, executable volume. Omit the first line to use `.cache/ml/mlc`.
+A pre-existing directory must belong to you and have mode `0700`. Keep it at the
+same absolute path after installation.
+
+```bash
+export MLC_ROOT=/mnt/large-disk/starchess-mlc
+export MLC_JOBS=4
+pnpm ml:mlc:check
+pnpm ml:mlc:download
+pnpm ml:mlc:check --ready
+pnpm ml:mlc:run
+```
+
+Without pnpm, use `bash tooling/ml/mlc/mlc.sh` followed by `check`, `download`,
+`check --ready` or `run`. The preflight checks the filesystem that will hold
+the compiler, temporary files, package caches, weights and outputs. If it fails,
+choose a larger volume and repeat the commands there. Reduce `MLC_JOBS` to 2
+on hosts with less RAM. No command changes your shell startup files or system Conda.
+
+| Stage | Measured disk usage | Free space allowance before starting |
+| --- | ---: | ---: |
+| Empty workspace through dependency install | 8.04 GiB | 16 GiB and 160,000 inodes |
+| Peak sampled during build, including installed dependencies | 9.34 GiB | 6 GiB and 30,000 inodes after install |
+| Completed workspace, including caches | 9.33 GiB | Included |
+| Gemma output included above | 555 MiB | Included |
+
+The clean run used 127,920 inodes and sampled disk usage about every ten seconds.
+Shorter spikes can fall between samples. The allowances include room for temporary
+files and build variation. Measure a single root with `du -sh "$MLC_ROOT"` so Conda
+hard links count once. A partial install receives credit for cached data.
+Rechecking an existing bundle reserves no compilation space.
+The figures cover this CPU build with shallow submodules.
+CUDA, debug symbols, browser caches and unrelated environments fall outside this budget.
+
+`download` installs a private micromamba environment, Python wheels, Rust dependencies,
+the pinned compiler sources and SDK, and a SHA-256 checked model snapshot.
+`check --ready` verifies the provisioned inputs. `run` builds the matching TVM FFI,
+TVM, MLC and Emscripten runtime, converts the weights, and compiles a WebGPU library.
+It validates the configuration, tokenizer files, 218 tensors, seven shards and WASM
+before renaming `output.partial` to `output`. Repeat `run` to revalidate an existing
+bundle against `output/build.json`. Use a new root if pins change or validation fails.
+Two local builds produced matching weight and tokenizer digests. Their WASM
+binaries differed, so each build records its own digest for subsequent checks.
+
+The output directory contains `mlc-chat-config.json`, `tensor-cache.json`, the
+tokenizer and shards, and `gemma-3-270m-q0f32-webgpu.wasm`. TVM stores the
+weights in 511.36 MiB of bfloat16 data on disk. The q0f32 model uses
+1,022.71 MiB for parameters at runtime. Keep
+`STARCHESS_MLC_WASM` unset for this build. The StarChess browser probe needs
+its own policy library and a runner that reproduces the Arena's choices.
+
+To test the host scripts against a completed build, run the following from the repository root.
+
+```sh
+MLC_E2E_ROOT="${MLC_ROOT:-$PWD/.cache/ml/mlc}" bun --no-env-file --no-install test tooling/tests/mlc-provisioning.test.ts
+```
+
+Reference sources include the [MLC revision](https://github.com/mlc-ai/mlc-llm/tree/5e9f6805419a6050e3752092bfafaaf2c568ea9c),
+[Emscripten setup](https://llm.mlc.ai/docs/install/emcc.html) and
+[MLC compilation guide](https://llm.mlc.ai/docs/compilation/compile_models.html).
+
 ## Verify browser prerequisites
 
 ```sh

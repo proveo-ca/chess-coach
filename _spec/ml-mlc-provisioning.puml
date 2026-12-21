@@ -1,0 +1,46 @@
+@startuml ml_mlc_provisioning
+' purpose: reproduce the chess commentary WebGPU compiler without changing either game's models
+' covers: tooling/ml/mlc/**
+' covers: tooling/tests/mlc-provisioning.test.ts
+' covers: ML_SETUP.md
+' covers: package.json
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title MLC · Linux host provisioning and reference compilation
+node "Linux x86_64 host\nMLC_ROOT volume" as HOST <<host>>
+component "check\nCapacity, tools and cache identity" as CHECK <<app>>
+component "download\nVerify pinned inputs" as GET <<app>>
+cloud "Conda Forge, PyPI, PyTorch\nGitHub, Emscripten, Hugging Face" as REMOTE <<cloud>>
+database "Isolated toolchain, caches, scratch\nGemma 3 commentary checkpoint" as ROOT <<db>>
+component "run\nCPU conversion and WebGPU cross-compilation" as RUN <<app>>
+component "Validate tensors, tokenizer\nconfiguration and WASM" as VERIFY <<app>>
+database "MLC_ROOT/output\nGemma 3 q0f32" as OUT <<db>>
+component "Stop before publishing output" as STOP <<error>>
+component "StarChess WebLLM qualification\nPolicy export, device and plan parity" as GATE <<host>>
+HOST --> CHECK
+CHECK --> STOP : unsupported host or insufficient capacity
+CHECK --> GET : cold
+REMOTE --> GET : locked dependencies
+GET --> ROOT
+ROOT --> CHECK : verify warm cache
+CHECK --> RUN : build required
+CHECK --> VERIFY : cached output
+RUN --> VERIFY : staged artifacts
+VERIFY --> STOP : invalid bundle
+VERIFY --> OUT : valid bundle
+OUT ..> GATE : compiler evidence only
+note bottom of HOST
+  Only the owner may use this workspace.
+  Public checksums identify dependencies.
+  They cannot establish who owns a cache.
+end note
+note bottom of ROOT
+  Count hard links once on the selected volume.
+  MLC pins TVM and its FFI through Git.
+  CPU conversion needs no CUDA toolkit.
+end note
+note bottom of GATE
+  Gemma writes commentary. Maia uses lc0.
+  StarChess must verify that its WebLLM
+  policy matches the plans the Arena selects.
+end note
+@enduml

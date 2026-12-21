@@ -151,6 +151,16 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/ml-mlc-provisioning.puml",
+      "covers": [
+        "tooling/ml/mlc/**",
+        "tooling/tests/mlc-provisioning.test.ts",
+        "ML_SETUP.md",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/ml-human-proxy.puml",
       "covers": [
         "package.json",
