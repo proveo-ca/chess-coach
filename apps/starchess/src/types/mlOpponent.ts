@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml, _spec/ml-direct-policy.puml
 import type { PackedResolves, ScAction, ScActionInput, ScFenSnapshot } from "@chess-coach/starchess-core";
 import type { MlPlanningContext } from "@chess-coach/starchess-ml";
 
@@ -12,6 +12,7 @@ export type StagedOpponentTurn = { state: MatchState; committed: () => void };
 export type PlanningOpponent = {
   open: (state: MatchState) => void;
   stage: (state: MatchState) => StagedOpponentTurn | undefined;
+  deferSubmit?: (state: MatchState, resume: () => void) => boolean;
   reset: () => void;
 };
 

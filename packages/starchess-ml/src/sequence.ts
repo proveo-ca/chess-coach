@@ -11,7 +11,7 @@ export const SEQUENCE_VERSION = "starchess.sequence.v1";
 export type Prefix = readonly Action[];
 export type SequenceRow = { action: Action | null; features: number[] };
 
-function token(key: string) {
+export function token(key: string) {
   let hash = 2166136261;
   for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
   return hash & (TOKENS - 1);
@@ -75,7 +75,7 @@ export function sequenceForward(weights: Float64Array, rows: SequenceRow[]) {
   const peak = Math.max(...scores);
   const normalizer = peak + Math.log(scores.reduce((sum, score) => sum + Math.exp(score - peak), 0));
   if (!Number.isFinite(normalizer)) throw new Error("Invalid sequence logits");
-  return { hidden, logp: scores.map(x => x - normalizer) };
+  return { hidden, logits: scores, logp: scores.map(x => x - normalizer) };
 }
 
 export function sequencePlans(observation: string, weights: Float64Array, width = 24, limit = 64) {

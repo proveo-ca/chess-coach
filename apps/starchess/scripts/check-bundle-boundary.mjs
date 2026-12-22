@@ -18,6 +18,8 @@ const FORBIDDEN = [
   "useChessBoard",
   "/chess/pieces/",
   "__trial",
+  "__direct/checkpoint.json",
+  "starchess.direct-policy.v1",
   "starchess_ml_trial",
   "CPU trial results",
   "WebLLM trial results",

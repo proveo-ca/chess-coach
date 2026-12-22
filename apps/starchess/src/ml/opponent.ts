@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml, _spec/ml-direct-policy.puml
 import {
   MAX_STORED_MATERIAL,
   SPECIAL_REGISTRY,
@@ -123,6 +123,9 @@ export function createMlOpponent({
   delay?: (ms: number, callback: () => void) => Cancel;
   now?: () => number;
 }) {
+  const direct = import.meta.env.DEV && import.meta.env.MODE === "direct";
+  if (direct && (trial || !/^[a-f0-9]{64}$/.test(import.meta.env.VITE_STARC_DIRECT_ID)))
+    throw new Error("Invalid direct configuration");
   type Window = {
     key: string;
     request: MlWorkerRequest;
@@ -130,6 +133,8 @@ export function createMlOpponent({
     startedAt?: number;
     elapsedMs?: number;
     fallback?: FallbackReason;
+    retried?: boolean;
+    resume?: () => void;
   };
   type Job = { window: Window; expiresAt: number; cancel: Cancel };
 
@@ -178,6 +183,12 @@ export function createMlOpponent({
   const fail = (reason: FallbackReason = "unavailable") => {
     if (window) measure(window, reason);
     stopWorker();
+    if (direct && window && !window.retried && !window.actions) {
+      window.retried = true;
+      window.request = { ...window.request, requestId: ++requestId };
+      start();
+      return;
+    }
     unavailable = true;
   };
 
@@ -196,6 +207,7 @@ export function createMlOpponent({
 
   const expire = (requestId: number, reason: FallbackReason = "timeout") => {
     if (!job || job.window.request.requestId !== requestId) return;
+    if (direct) return fail(reason);
     measure(job.window, reason);
     const nextIsWaiting = window && window !== job.window;
     stopWorker();
@@ -233,14 +245,18 @@ export function createMlOpponent({
         finished.cancel();
         job = undefined;
         if (window === finished.window) {
-          if (data.kind !== "plan") measure(window, "rejected");
-          else if (trial && data.modelId !== trial.modelId) measure(window, "model-mismatch");
-          else if (trial && data.backend !== trial.backend) measure(window, "backend-mismatch");
-          else if (!validActions(data.actions, side, window.request.snapshot.gas[side] + 1)) measure(window, "invalid-plan");
+          const reject = (reason: FallbackReason) => direct ? fail(reason) : measure(finished.window, reason);
+          if (data.kind !== "plan") reject("rejected");
+          else if (direct && data.modelId !== import.meta.env.VITE_STARC_DIRECT_ID) reject("model-mismatch");
+          else if (direct && data.backend !== "webllm" && data.backend !== "cpu") reject("backend-mismatch");
+          else if (trial && data.modelId !== trial.modelId) reject("model-mismatch");
+          else if (trial && data.backend !== trial.backend) reject("backend-mismatch");
+          else if (!validActions(data.actions, side, window.request.snapshot.gas[side] + 1)) reject("invalid-plan");
           else {
             measure(window);
             window.actions = data.actions;
             setReady(true);
+            window.resume?.();
           }
         } else {
           send();
@@ -254,7 +270,7 @@ export function createMlOpponent({
   const capture = (state: MatchState): Window => {
     const snapshot = planningParent(state);
     const firstSnapshot = state.settledSnapshots[0] ?? snapshot;
-    if (firstSnapshot !== opening) {
+    if (!direct && firstSnapshot !== opening) {
       opening = firstSnapshot;
       seen = seedKvsForOpening(opening);
       cursor = 0;
@@ -262,7 +278,7 @@ export function createMlOpponent({
       runners = seedRunnerMemory();
       attackers = seedAttackerMemory();
     }
-    for (const result of state.settledResolves.slice(cursor)) {
+    for (const result of direct ? [] : state.settledResolves.slice(cursor)) {
       const witness = witnessFromEndTurn(result);
       seen = updateKvsForSnap(seen ?? seedKvsForOpening(firstSnapshot), result.next, witness);
       intel = updateCcIntelForSnap(intel, result.next);
@@ -276,7 +292,7 @@ export function createMlOpponent({
         requestId: ++requestId,
         snapshot,
         seed: turnSeed(matchId, snapshot.turn),
-        context: {
+        context: direct ? { side, bank: snapshot.stored! } : {
           side,
           bank: snapshot.stored!,
           kvs: seen?.perSide[side],
@@ -303,6 +319,7 @@ export function createMlOpponent({
       return;
     }
     window = capture(state);
+    if (direct) unavailable = false;
     if (trial) {
       window.startedAt = now();
       if (unavailable) measure(window, "unavailable");
@@ -321,6 +338,7 @@ export function createMlOpponent({
     const fallback = turn.fallback ?? (!fresh ? "stale" : turn.actions === undefined ? "pending" : "admission");
     let staged = turn.actions !== undefined && admitOpponentPlan(state, side, turn.actions);
     let source: PlanSource = "ml";
+    if (!staged && direct) return;
     if (!staged) {
       const { snapshot, context, seed } = turn.request;
       const { kvs, ccIntel, runnerMemory, attackerMemory } = context;
@@ -373,5 +391,20 @@ export function createMlOpponent({
     setLastSource(undefined);
   };
 
-  return { open, stage, reset, ready, lastSource, finishTrial: trial?.finish };
+  const deferSubmit = (state: MatchState, resume: () => void) => {
+    if (state.opponentPlanTurn === state.liveSnapshot.turn ||
+        state.liveSnapshot.queue?.actions.some((action) => action.color === side)) return false;
+    if (unavailable || !window || window.key !== formatScFen(planningParent(state))) open(state);
+    if (window) {
+      window.resume = resume;
+      if (window.actions !== undefined) {
+        window.actions = undefined;
+        setReady(false);
+        fail("admission");
+      }
+    }
+    return true;
+  };
+
+  return { open, stage, reset, ready, lastSource, finishTrial: trial?.finish, deferSubmit: direct ? deferSubmit : undefined };
 }

@@ -28,7 +28,7 @@ test("a safe deployment remains available when the Marine advance crosses a know
   const visibility = { visibleMines: true } as const;
   const openContext = { ...context, observationJson };
   const noForecast = { ...openContext, ccIntel: { ...emptyCCIntel("b"), dist: [] } };
-  expect(replyScenarios(snapshot, noForecast, visibility)).toHaveLength(0);
+  expect(replyScenarios(snapshot, noForecast, visibility)).toHaveLength(2);
 
   for (const testContext of [openContext, noForecast]) {
     const plan = planMl(snapshot, testContext, model, visibility);

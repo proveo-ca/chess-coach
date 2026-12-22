@@ -207,7 +207,11 @@ export const runMatch = async (options: ArenaRunOptions): Promise<ArenaRun> => {
         };
         if (script.recipientObservation && mlHistory && planningParent) {
           ctx.planningParent = planningParent;
-          Object.assign(ctx, observers[color]?.observe(planningParent.snapshot, color, planningParent.bank, mlHistory));
+          const observed = observers[color]?.observe(planningParent.snapshot, color, planningParent.bank, mlHistory);
+          if (observed) {
+            const { ccIntel, enemyCcLives, ...recipient } = observed;
+            Object.assign(ctx, recipient, { mlCc: { ccIntel, enemyCcLives } });
+          }
         }
         const plan = await script.play(snap, ctx);
         snap = plan.snapshot;

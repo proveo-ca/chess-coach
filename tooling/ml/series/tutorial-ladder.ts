@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-tutorial-curriculum.puml
+// SPEC: _spec/ml-tutorial-curriculum.puml, _spec/ml-cc-tracking.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync } from "node:fs";
@@ -9,7 +9,6 @@ import type { LadderSideDriver } from "../../../packages/runtime/src/ladder/driv
 import { gate } from "../../../packages/runtime/src/ladder/gate";
 import { EXPERIMENT_OPENING_VERSION } from "../../../packages/runtime/src/ladder/openings";
 import { ladderGameShape, type LadderGameRecord } from "../../../packages/runtime/src/ladder/record";
-import { runLadderGame } from "../../../packages/runtime/src/ladder/runner";
 import { schedule, type PairedUnit } from "../../../packages/runtime/src/ladder/schedule";
 import { mulberry32 } from "../../../packages/starchess-core/src/index";
 import {
@@ -19,6 +18,7 @@ import {
   type FrozenMlModel,
   type MlPlanningProfile,
 } from "../../../packages/starchess-ml/src/index";
+import { runMlLadderGame } from "./ml-cc-session";
 import {
   PROMOTION_OPENING_PANELS,
   TUTORIAL_OPENING_PANELS,
@@ -244,8 +244,9 @@ async function playPair(declaration: Predeclaration, predeclarationSha256: strin
     },
     provenance: { modelId: model.modelId },
   } as const;
-  const white = await runLadderGame(unit, 0, config);
-  const black = await runLadderGame(unit, 1, config);
+  const mlIds = [declaration.baseline, declaration.candidate];
+  const white = await runMlLadderGame(unit, 0, config, mlIds);
+  const black = await runMlLadderGame(unit, 1, config, mlIds);
   return { predeclarationSha256, openingIdentity: identity, records: [white, black], incumbent, challenger };
 }
 

@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-live-evaluation.puml
+// SPEC: _spec/ml-live-evaluation.puml, _spec/ml-cc-tracking.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -7,11 +7,11 @@ import { readBoundedCorpusFile } from "../../../packages/runtime/src/corpus";
 import type { LadderSideDriver } from "../../../packages/runtime/src/ladder/drivers";
 import { EXPERIMENT_OPENING_VERSION } from "../../../packages/runtime/src/ladder/openings";
 import { decodeLadderGame } from "../../../packages/runtime/src/ladder/record";
-import { runLadderGame } from "../../../packages/runtime/src/ladder/runner";
 import { schedule, type PairedUnit } from "../../../packages/runtime/src/ladder/schedule";
 import { strategicDriver, naiveDriver } from "../../../packages/runtime/src/ladder/strategic-script";
 import { mulberry32, type ScFenSnapshot, type ScActionInput } from "../../../packages/starchess-core/src";
 import { loadFrozenModel, planMl, TUTORIAL_PLANNING_PROFILE } from "../../../packages/starchess-ml/src";
+import { runMlLadderGame } from "./ml-cc-session";
 import { tutorialOpeningForSeed } from "./panel";
 import { verifyThreeWayPairing } from "./three-way-ladder";
 import { loadTrainingCandidate } from "./train-history";
@@ -75,10 +75,10 @@ export async function reconstructLeague(league: string, candidate: string, out: 
           return { actions };
         },
       });
-      const actual = await runLadderGame(unit, half, {
+      const actual = await runMlLadderGame(unit, half, {
         scripts: { [unit.a]: driver(unit.a), [unit.b]: driver(unit.b) },
         openingSource: { version: EXPERIMENT_OPENING_VERSION, load: () => entry.opening },
-      });
+      }, Object.keys(models));
       const prior = expected.get(actual.recordId)!;
       assert(prior.outcome && actual.outcome && !prior.usedFallback && !actual.usedFallback);
       assert.deepEqual(actual.integrity, prior.integrity, actual.recordId);

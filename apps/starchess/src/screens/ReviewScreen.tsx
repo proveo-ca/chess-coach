@@ -486,7 +486,7 @@ const ArenaLibrary: Component = () => {
   );
 };
 
-// SPEC: _spec/ml-blind-trial.puml
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-cc-tracking.puml
 const TrialResults: Component<{ report: ReturnType<typeof trialReport> }> = (props) => {
   const report = props.report;
   if (!report) return <p role="alert">Trial record unavailable. Check this browser’s storage.</p>;
@@ -495,20 +495,28 @@ const TrialResults: Component<{ report: ReturnType<typeof trialReport> }> = (pro
   if (report.blinded) return <p>{title} · {report.completed} of {report.target} completed</p>;
   const percent = (x: number) => (x * 100).toFixed(1);
   const player = report.diagnostic ? "Player" : "Human";
+  const groups = "groups" in report ? report.groups : [{ revision: null, arms: [report.frozen, report.challenger] }];
   return (
     <section class={styles.tile} aria-label={backend + " trial results"}>
       <strong>{title} · {report.diagnostic ? "simulated" : "human"} results</strong>
-      <For each={[report.frozen, report.challenger]}>{(arm, index) =>
-        <p>{player} vs {index() ? "Challenger" : "Current Frozen"} ({arm.modelId.slice(0, 8)}) · {arm.wins} wins,
-          {" "}{arm.draws} draws, {arm.losses} losses · {percent(arm.humanScore)}% score
-          {" "}· {arm.fallbackTurns} fallback turns
-          <Show when={arm.telemetry.planningMs.p95 !== null}>
-            {" "}· {backend} p95 {arm.telemetry.planningMs.p95?.toFixed(1)} ms
-          </Show>
-        </p>
+      <For each={groups}>{group =>
+        <>
+          <Show when={group.revision}><p>Planner · {group.revision}</p></Show>
+          <For each={group.arms}>{arm =>
+            <p>{player} vs {arm.modelId === report.frozen.modelId ? "Current Frozen" : "Challenger"} ({arm.modelId.slice(0, 8)}) · {arm.wins} wins,
+              {" "}{arm.draws} draws, {arm.losses} losses · {percent(arm.humanScore)}% score
+              {" "}· {arm.fallbackTurns} fallback turns
+              <Show when={arm.telemetry.planningMs.p95 !== null}>
+                {" "}· {backend} p95 {arm.telemetry.planningMs.p95?.toFixed(1)} ms
+              </Show>
+            </p>
+          }</For>
+        </>
       }</For>
-      <p>{player} score change against Challenger · {percent(report.humanScoreDelta)} percentage points
-        {" "}(95% interval {percent(report.delta95[0])} to {percent(report.delta95[1])}, assuming independent games)</p>
+      {"groups" in report
+        ? <p>These games span planner revisions. Scores appear separately for each revision.</p>
+        : <p>{player} score change against Challenger · {percent(report.humanScoreDelta)} percentage points
+          {" "}(95% interval {percent(report.delta95[0])} to {percent(report.delta95[1])}, assuming independent games)</p>}
     </section>
   );
 };

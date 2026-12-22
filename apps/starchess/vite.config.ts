@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
+// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml, _spec/ml-direct-policy.puml
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
@@ -9,9 +9,10 @@ import { defineConfig, mergeConfig, type UserConfig } from "vite";
 import oxlintPlugin from "vite-plugin-oxlint";
 import { VitePWA } from "vite-plugin-pwa";
 import solid from "vite-plugin-solid";
+import { loadDirect } from "../../tooling/ml/webgpu/direct";
 import { convertPolicy, tensorCache } from "../../tooling/ml/webgpu/tensor";
 
-function policyAssets(trial?: { id: string; checkpoint: string }) {
+function policyAssets(trial?: { id: string; checkpoint: string }, direct?: ReturnType<typeof loadDirect>) {
   const root = resolve(fileURLToPath(new URL("../../", import.meta.url)), process.env.MLC_ROOT || ".cache/ml/mlc");
   const folder = join(root, "starchess");
   if (process.env.STARC_WEBGPU !== "1" && !existsSync(join(folder, "manifest.json"))) return;
@@ -35,7 +36,7 @@ function policyAssets(trial?: { id: string; checkpoint: string }) {
     throw new Error("Wrong WebLLM policy. Rebuild the frozen model library.");
   const digests: Record<string, string> = { ...pins.sha256 };
   if (process.env.STARC_WASM_SHA256) digests["policy.wasm"] = process.env.STARC_WASM_SHA256;
-  const versionHash = hash(Object.values(digests).sort().join(""));
+  const versionHash = hash(Object.values(digests).sort().join("") + (direct ? direct.id + hash(direct.policy) : ""));
   const prefix = "/starchess/" + (trial ? "__trial/" : "ml-policy/") + versionHash + "/";
   const assets = new Map<string, Buffer>();
   for (const [file, expected] of Object.entries(digests)) {
@@ -44,7 +45,9 @@ function policyAssets(trial?: { id: string; checkpoint: string }) {
     if (hash(data) !== expected || (!engine && sha256[file] !== expected)) throw new Error("Invalid WebLLM artifact " + file);
     if (file === "policy.wasm" && !data.includes("starchess_policy_v1"))
       throw new Error("Unexpected StarChess policy ABI");
-    assets.set(prefix + (engine ? "" : "resolve/main/") + file, data);
+    const bytes = direct && file === "policy.bin" ? direct.policy :
+      direct && file === "tensor-cache.json" ? tensorCache(direct.policy) : data;
+    assets.set(prefix + (engine ? "" : "resolve/main/") + file, bytes);
   }
   const sri = (file: string) => "sha256-" + Buffer.from(digests[file], "hex").toString("base64");
   let challenger = prefix;
@@ -85,22 +88,30 @@ export function dependencyCache(cacheDir: string): UserConfig {
 }
 
 function policyConfig(mode: string, command: string): UserConfig {
+  if (mode === "direct" && (command !== "serve" || process.env.STARC_TRIAL_ID))
+    throw new Error("The direct policy requires a separate local server without a trial");
+  const direct = mode === "direct" ? loadDirect(fileURLToPath(new URL("../../.cache/ml/", import.meta.url)),
+    process.env.STARC_DIRECT_ID ?? "") : undefined;
   const trial = ["trial", "trial-qa"].includes(mode) ? localTrial(command) : undefined;
   const enabled = trial ? process.env.STARC_WEBGPU === "1" : process.env.STARC_WEBGPU !== "0";
-  const gpu = enabled ? policyAssets(trial) : undefined;
+  const gpu = enabled ? policyAssets(trial, direct) : undefined;
   if (trial && mode === "trial" && (gpu || JSON.parse(trial.checkpoint).variant === "expanded-v2")) {
     if (!gpu || !process.env.STARC_QUALIFICATION) throw new Error("Requires WebLLM and STARC_QUALIFICATION");
     execFileSync("bun", ["--no-env-file", "--no-install", "tooling/ml/series/admit-trial.ts",
       resolve(process.env.STARC_QUALIFICATION), trial.id, createHash("sha256").update(trial.checkpoint).digest("hex"),
       gpu.prefix, gpu.challenger], { cwd: fileURLToPath(new URL("../../", import.meta.url)), timeout: 120000 });
   }
-  const cacheDir = trial ? (gpu ? "node_modules/.vite-webgpu" : "node_modules/.vite-trial") : "node_modules/.vite";
+  const cacheDir = direct ? "node_modules/.vite-direct" :
+    trial ? (gpu ? "node_modules/.vite-webgpu" : "node_modules/.vite-trial") : "node_modules/.vite";
+  const local = direct ?? trial;
+  const checkpointPath = direct ? "/starchess/__direct/checkpoint.json" : "/starchess/__trial/checkpoint.json";
   return {
     ...(command === "serve" && dependencyCache(cacheDir)),
     ...(trial && {
       server: { port: 5174, warmup: { clientFiles: ["./src/ml/opponent.worker.ts"] } },
     }),
     define: {
+      "import.meta.env.VITE_STARC_DIRECT_ID": JSON.stringify(direct?.id ?? ""),
       "import.meta.env.VITE_STARC_TRIAL_ID": JSON.stringify(trial?.id ?? ""),
       "import.meta.env.VITE_STARC_WEBGPU": JSON.stringify(gpu ? "1" : "0"),
       "import.meta.env.VITE_STARC_POLICY_URL": JSON.stringify(gpu?.prefix ?? ""),
@@ -117,8 +128,8 @@ function policyConfig(mode: string, command: string): UserConfig {
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const asset = gpu?.assets.get(req.url ?? "");
-          if (!asset && (!trial || req.url !== "/starchess/__trial/checkpoint.json")) return next();
-          if (req.method !== "GET" || (trial && !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host ?? "")) ||
+          if (!asset && (!local || req.url !== checkpointPath)) return next();
+          if (req.method !== "GET" || (local && !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(req.headers.host ?? "")) ||
               (req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin")) {
             res.statusCode = 403;
             return res.end();
@@ -128,7 +139,7 @@ function policyConfig(mode: string, command: string): UserConfig {
             "application/wasm" : suffix === "bin" ? "application/octet-stream" : "application/json");
           res.setHeader("Cache-Control", "no-store");
           res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-          res.end(asset ?? trial?.checkpoint);
+          res.end(asset ?? local?.checkpoint);
         });
       },
     }],

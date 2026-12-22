@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-challenger.puml
+// SPEC: _spec/ml-challenger.puml, _spec/ml-cc-tracking.puml
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -6,7 +6,6 @@ import { readBoundedCorpusFile } from "../../../packages/runtime/src/corpus";
 import type { LadderSideDriver } from "../../../packages/runtime/src/ladder/drivers";
 import { MAX_CORPUS_FILE_BYTES, MAX_CORPUS_GAMES, isMatchHistoryGame } from "../../../packages/runtime/src/ladder/match-history";
 import { EXPERIMENT_OPENING_VERSION } from "../../../packages/runtime/src/ladder/openings";
-import { runLadderGame } from "../../../packages/runtime/src/ladder/runner";
 import { schedule, type PairedUnit } from "../../../packages/runtime/src/ladder/schedule";
 import { naiveDriver, strategicDriver } from "../../../packages/runtime/src/ladder/strategic-script";
 import { formatScFen, mulberry32, normalizeSnapGas } from "../../../packages/starchess-core/src";
@@ -16,6 +15,7 @@ import { opponentModel, predictedPlans } from "../../../packages/starchess-ml/sr
 import type { Plan } from "../../../packages/starchess-ml/src/search";
 import type { ArenaFrame } from "./arena-corpus";
 import { branchOrdering, checkedForks, digest, examples, fitValue, loadValue, splitFamilies, validateValue, type Game } from "./fit-value";
+import { runMlLadderGame } from "./ml-cc-session";
 import { trainingOpenings, tutorialOpeningForSeed, tryTutorialOpeningForSeed, valueCurveOpenings, type PanelOpening } from "./panel";
 import { readVerifiedCorpus } from "./plan-audit";
 import { withPlanningDeadline } from "./stockfish-gate";
@@ -108,11 +108,11 @@ export async function playPair(unit: PairedUnit, identity: string, models: Recor
         },
       };
     };
-    const record = await runLadderGame(unit, half, {
+    const record = await runMlLadderGame(unit, half, {
       scripts: { [unit.a]: driver(unit.a), [unit.b]: driver(unit.b) },
       mlBudgetMs: budgetMs, provenance: { modelId: provenance },
       openingSource: { version: EXPERIMENT_OPENING_VERSION, load: () => entry.opening },
-    });
+    }, Object.keys(models));
     if (record.abort || record.usedFallback) console.error(record.recordId, record.abort, record.usedFallback);
     results.push({ frames, record });
   }

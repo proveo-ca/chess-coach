@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-challenger.puml, _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-challenger.puml, _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml, _spec/ml-cc-tracking.puml
 import { planKey } from "@chess-coach/contracts/plan";
 import {
   applyCandidate,
@@ -25,6 +25,8 @@ import {
   type Square,
   type StarChessColor,
 } from "@chess-coach/starchess-core/engine";
+import { checkingPlans, ccNominees } from "./cc-tactics";
+import { recoverMlCc } from "./cc-tracking";
 import type { MlPlanningContext } from "./context";
 import { ADAPTIVE_SEARCH } from "./policy";
 import { MIN_RUNNER_CONFIDENCE, nominatePromotionDefense } from "./promotion-defense";
@@ -34,8 +36,8 @@ import { VALUE_LIMITS } from "./value";
 type Side = StarChessColor;
 type Bank = Record<Side, number>;
 export type Plan = readonly ScActionInput[];
-type Hypothesis = { parent: ScFenSnapshot; bank: Bank; weight: number };
-type ReplyScenario = Hypothesis & { replies: readonly Plan[] };
+export type Hypothesis = { parent: ScFenSnapshot; bank: Bank; weight: number };
+export type ReplyScenario = Hypothesis & { replies: readonly Plan[]; threat?: Square };
 
 export type SearchProposer = (
   snapshot: ScFenSnapshot,
@@ -117,11 +119,10 @@ export function hypotheses(snapshot: ScFenSnapshot, ctx: MlPlanningContext, prof
     !board.has(at) && !vision.litSquares.has(at);
   const visibleCC = [...board].find(([, piece]) => piece.color === enemy && piece.type === "k")?.[0];
   const intel = ctx.ccIntel ?? emptyCCIntel(enemy);
-  const excluded = new Set(intel.excluded);
+  const remaining = intel.dist.filter(({ square, p }) => p > 0 && Number.isFinite(p) && openFog(square));
   const guesses = visibleCC
     ? [{ square: visibleCC, p: 1 }]
-    : [...intel.dist]
-      .filter(({ square, p }) => p > 0 && !excluded.has(square) && openFog(square))
+    : (remaining.length ? remaining : [...recoverMlCc(snapshot, side, intel).dist])
       .sort((left, right) => right.p - left.p || left.square.localeCompare(right.square))
       .slice(0, LIMITS.ccHypotheses);
   const bank = { w: LIMITS.assumedEnemyBank, b: LIMITS.assumedEnemyBank, [side]: ctx.bank[side] };
@@ -141,7 +142,7 @@ export function hypotheses(snapshot: ScFenSnapshot, ctx: MlPlanningContext, prof
         placement: mapToPlacement(imagined),
         phase: "P",
         turn: snapshot.turn,
-        ccLives: { w: CC_MAX_LIVES, b: CC_MAX_LIVES, [side]: snapshot.ccLives[side] },
+        ccLives: { w: ctx.enemyCcLives ?? CC_MAX_LIVES, b: ctx.enemyCcLives ?? CC_MAX_LIVES, [side]: snapshot.ccLives[side] },
         gas: { w: snapshot.gasIncome[side], b: snapshot.gasIncome[side], [side]: snapshot.gas[side] },
         gasIncome: { w: snapshot.gasIncome[side], b: snapshot.gasIncome[side] },
         stored: bank,
@@ -163,6 +164,16 @@ export function replyScenarios(snapshot: ScFenSnapshot, context: MlPlanningConte
       storedFor: (side) => hypothesis.bank[side],
       rng: () => 0.5,
     }, LIMITS.enemyPlans);
+    if (hypothesis.parent.ccLives[context.side] === 1) {
+      for (const { plan, from } of checkingPlans(hypothesis, enemy)) {
+        const pair = enemy === "w" ? { w: plan, b: [] } : { w: [], b: plan };
+        const result = resolvePlans(hypothesis.parent, hypothesis.bank, pair);
+        if (!result || openResolved(result.settled).ccLives[context.side] !== 0) continue;
+        const replies = ranked.some(reply => planKey(reply) === planKey(plan))
+          ? ranked : [...ranked.slice(0, LIMITS.enemyPlans - 1), plan];
+        return { ...hypothesis, replies, threat: from };
+      }
+    }
     if (predict) {
       const plan = predict(parent, enemy, hypothesis.bank);
       if (plan.every(a => a.color === enemy) && (!ranked.length || planKey(plan) !== planKey(ranked[0]!)) &&
@@ -318,18 +329,25 @@ export function finishSearch(
   const tactical = nominee
     ? [...(proposed.length ? proposed.slice(0, limit - 1) : [baseline]), nominee]
     : proposed;
-  const candidates = defense ? [...new Map(
+  const ordinary = defense ? [...new Map(
     [baseline, defense.plan, ...(nominee ? [nominee] : []), ...proposed].map((plan) => [planKey(plan), plan]),
   ).values()].slice(0, limit) : tactical;
   let selected = baseline;
   let comparisons = 0;
   const fallback = () => profile?.visibleMines ? visibleMineFallback(parent, ctx.side, baseline) : baseline;
-  if (candidates.length < 2) return { baseline, selected: fallback(), comparisons };
+  const critical = parent.ccLives[ctx.side] === 1 || ctx.enemyCcLives === 1;
+  if (!critical && ordinary.length < 2) return { baseline, selected: fallback(), comparisons };
   const scenarios = replyScenarios(parent, ctx, profile, hooks.predict);
   if (scenarios.length === 0) return { baseline, selected: fallback(), comparisons };
+  const checks = critical ? ccNominees(scenarios, ctx.side) : [];
+  const candidates = checks.length ? [...new Map(
+    [baseline, checks[0]!, ...(defense ? [defense.plan] : []), ...(nominee ? [nominee] : []),
+      ...checks.slice(1), ...ordinary].map(plan => [planKey(plan), plan]),
+  ).values()].slice(0, limit) : ordinary;
+  if (candidates.length < 2) return { baseline, selected: fallback(), comparisons };
   let bestScore = scorePlan(baseline, ctx.side, scenarios, hooks.evaluate, profile, defense?.mineAt);
   if (bestScore !== null) hooks.onScored?.(baseline);
-  const hasTacticalAlternative = defense !== undefined || nominee !== undefined ||
+  const hasTacticalAlternative = checks.length > 0 || defense !== undefined || nominee !== undefined ||
     (profile?.visibleMines && parent.mines?.some((mine) => mine.color !== ctx.side));
   if (bestScore === null && !hasTacticalAlternative) return { baseline, selected, comparisons };
   for (const plan of candidates.slice(1)) {

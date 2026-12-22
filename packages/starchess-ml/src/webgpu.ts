@@ -1,7 +1,7 @@
-// SPEC: _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml
+// SPEC: _spec/ml-webgpu-policy.puml, _spec/ml-expanded-learning.puml, _spec/ml-cc-tracking.puml
 import { FEATURES, STATE_FEATURES } from "@chess-coach/policy";
 import { scOutcome, type ScFenSnapshot } from "@chess-coach/starchess-core/engine";
-import { observeMlParent, type MlPlanningContext } from "./context";
+import { policyContext, type MlPlanningContext } from "./context";
 import artifact from "./frozen-model.json";
 import { decodeFrozenWeights, FROZEN_MODEL_ID, type FrozenMlModel } from "./model";
 import { preparePolicy } from "./policy";
@@ -88,7 +88,7 @@ export async function planWithWebPolicy(
   const profile = TUTORIAL_PLANNING_PROFILE;
   if (snapshot.phase !== "P" || scOutcome(snapshot)) return { actions: [], rows: 0 };
   if (snapshot.queue?.actions.length) throw new Error("ML planning requires an empty turn queue");
-  const context = { ...ctx, observationJson: ctx.observationJson ?? observeMlParent(snapshot, ctx) };
+  const context = policyContext(snapshot, ctx);
   const prepared = prepareSearch(snapshot, context, profile);
   const { parent, incumbent, proposalPool } = prepared;
   const pool = preparePolicy([parent, context, incumbent, proposalPool], model);

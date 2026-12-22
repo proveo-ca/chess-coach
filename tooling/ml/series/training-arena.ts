@@ -1,14 +1,15 @@
-// SPEC: _spec/ml-architecture-series.puml
+// SPEC: _spec/ml-architecture-series.puml, _spec/ml-cc-tracking.puml
 import { strict as assert } from "node:assert";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LadderSideDriver } from "../../../packages/runtime/src/ladder/drivers";
 import { gate } from "../../../packages/runtime/src/ladder/gate";
 import { EXPERIMENT_OPENING_VERSION } from "../../../packages/runtime/src/ladder/openings";
-import { runLadderGame, type LadderGameRecord } from "../../../packages/runtime/src/ladder/runner";
+import type { LadderGameRecord } from "../../../packages/runtime/src/ladder/runner";
 import { schedule, type PairedUnit } from "../../../packages/runtime/src/ladder/schedule";
 import { formatScFen, mulberry32, normalizeSnapGas } from "../../../packages/starchess-core/src";
 import { loadFrozenModel, planMl, TUTORIAL_PLANNING_PROFILE, type FrozenMlModel } from "../../../packages/starchess-ml/src";
+import { runMlLadderGame } from "./ml-cc-session";
 import { tryTutorialOpeningForSeed, type PanelOpening } from "./panel";
 import { withPlanningDeadline } from "./stockfish-gate";
 import { verifyThreeWayPairing } from "./three-way-ladder";
@@ -108,7 +109,7 @@ export async function runTrainingArena(
       },
     } as const;
     for (const half of [0, 1] as const) {
-      const record = await runLadderGame(unit, half, config);
+      const record = await runMlLadderGame(unit, half, config, [baseline, candidate]);
       appendFileSync(gamePath, JSON.stringify(record) + "\n");
       records.push(record);
     }

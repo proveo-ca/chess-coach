@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-blind-trial.puml
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-cc-tracking.puml
 import { MAX_GAME_TURNS } from "@chess-coach/starchess-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -81,7 +81,7 @@ describe("blinded local CPU trial", () => {
     reloaded.finish("draw");
     reloaded.finish("loss");
     expect(read().games).toEqual([
-      { matchId: "one", modelId: first.modelId, result: "draw", turns: [first.modelId, "strategic"] },
+      { matchId: "one", modelId: first.modelId, plannerRevision: "ml-cc-v1", result: "draw", turns: [first.modelId, "strategic"] },
     ]);
     expect(resume("one")).toBe(false);
     expect(start("one")).toBeUndefined();
@@ -138,7 +138,7 @@ describe("blinded local CPU trial", () => {
     expect(start("extra")).toBeUndefined();
     expect(localStorage.getItem(humanKey)).toBe(humanBefore);
     const result = report();
-    if (!result || result.blinded) throw new Error("Expected complete diagnostic");
+    if (!result || result.blinded || "groups" in result) throw new Error("Expected complete single-revision diagnostic");
     expect(result.completed).toBe(100);
     expect(new Set(result.assignments.map(game => game.matchId))).toEqual(seen);
     expect(result.frozen).toMatchObject({
@@ -158,6 +158,42 @@ describe("blinded local CPU trial", () => {
     expect(result.delta95[1]).toBeCloseTo(-0.5 + Math.sqrt(Math.log(40) / 50));
   });
 
+  it("preserves prior games and slots and only separates planner revisions after game 100", () => {
+    const prior = start("prior")!;
+    prior.record(0, prior.modelId);
+    prior.finish("win");
+    const pending = start("pending")!;
+    pending.record(0, pending.modelId);
+    const old = read();
+    for (const game of old.games) delete game.plannerRevision;
+    localStorage.setItem(diagnosticKey, JSON.stringify(old));
+    const continued = start("pending")!;
+    expect(continued.modelId).toBe(pending.modelId);
+    continued.record(0, pending.modelId);
+    expect(read().games).toEqual(old.games);
+    continued.record(1, pending.modelId);
+    continued.finish("draw");
+    expect(read().games[1].plannerRevision).toBe("mixed");
+    for (let i = 2; i < 100; i++) {
+      const game = start("current-" + i)!;
+      game.record(0, game.modelId);
+      expect(report()).toEqual({ completed: i, target: 100, diagnostic: true, blinded: true });
+      game.finish("loss");
+    }
+    expect(read().games[0]).toEqual(old.games[0]);
+    expect(read().schedule).toEqual(old.schedule);
+    const result = report();
+    expect(result).not.toHaveProperty("humanScoreDelta");
+    expect(result).not.toHaveProperty("delta95");
+    expect(result).toMatchObject({
+      completed: 100, blinded: false, groups: [
+        { revision: "legacy", arms: [{ games: 1, wins: 1, humanScore: 1 }] },
+        { revision: "mixed", arms: [{ games: 1, draws: 1, humanScore: 0.5 }] },
+        { revision: "ml-cc-v1", arms: [{ humanScore: 0 }, { humanScore: 0 }] },
+      ],
+    });
+  });
+
   it("leaves malformed, incompatible and cross-mode ledgers untouched", () => {
     const first = start("one")!;
     first.record(0, first.modelId);
@@ -174,6 +210,7 @@ describe("blinded local CPU trial", () => {
         { schedule: Array(100).fill(1) }, { schedule: ledger.schedule.slice(1) },
         { games: [game, { ...active, matchId: "one" }] },
         { games: [{ ...game, modelId: "other" }] },
+        { games: [{ ...game, plannerRevision: "unknown" }] },
         { games: [{ ...game, result: "victory" }] },
         { games: [{ ...game, turns: [] }] },
         { games: [{ ...game, turns: ["unknown"] }] },

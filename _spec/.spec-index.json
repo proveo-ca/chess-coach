@@ -242,6 +242,48 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/ml-cc-tracking.puml",
+      "covers": [
+        "packages/starchess-ml/src/cc-tracking.ts",
+        "packages/starchess-ml/src/cc-tactics.ts",
+        "packages/starchess-ml/src/observation-history.ts",
+        "packages/starchess-ml/src/context.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/index.ts",
+        "packages/starchess-ml/src/webgpu.ts",
+        "tooling/ml/series/ml-cc-session.ts",
+        "apps/starchess/src/ml/trial.ts",
+        "apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts",
+        "packages/starchess-arena/src/players/ml.ts",
+        "packages/starchess-arena/src/__tests__/ml.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-direct-policy.puml",
+      "covers": [
+        "packages/starchess-ml/src/direct-policy.ts",
+        "packages/starchess-ml/src/direct-webgpu.ts",
+        "packages/starchess-ml/tests/direct-policy.test.ts",
+        "packages/starchess-ml/tests/direct-webgpu.test.ts",
+        "tooling/ml/series/direct-policy.ts",
+        "tooling/ml/series/direct-policy.test.ts",
+        "tooling/ml/series/train-sequence.ts",
+        "tooling/ml/webgpu/direct.ts",
+        "apps/starchess/src/app/MatchStoreContext.tsx",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/src/ml/opponent.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/__tests__/ml/directWorker.test.ts",
+        "apps/starchess/src/__tests__/mlOpponent.test.ts",
+        "apps/starchess/vite.config.ts",
+        "apps/starchess/scripts/check-bundle-boundary.mjs",
+        "apps/e2e/tests/starchess/starchess-direct.spec.ts",
+        "apps/e2e/starchess-ml.config.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/turn-planning.puml",
       "covers": [
         "packages/starchess-core/src/engine/planning-intents.ts",

@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-human-proxy.puml, _spec/ml-challenger.puml
+// SPEC: _spec/ml-human-proxy.puml, _spec/ml-challenger.puml, _spec/ml-cc-tracking.puml
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -9,12 +9,13 @@ import type { LadderSideDriver } from "../../../packages/runtime/src/ladder/driv
 import { isMatchHistoryGame, MAX_CORPUS_FILE_BYTES, MAX_CORPUS_GAMES } from "../../../packages/runtime/src/ladder/match-history";
 import { EXPERIMENT_OPENING_VERSION } from "../../../packages/runtime/src/ladder/openings";
 import { pairDiffCi } from "../../../packages/runtime/src/ladder/rating";
-import { runLadderGame, type LadderGameRecord } from "../../../packages/runtime/src/ladder/runner";
+import type { LadderGameRecord } from "../../../packages/runtime/src/ladder/runner";
 import { schedule } from "../../../packages/runtime/src/ladder/schedule";
 import { naiveDriver, NAIVE_SCRIPT_ID, strategicDriver, STRATEGIC_SCRIPT_ID } from "../../../packages/runtime/src/ladder/strategic-script";
 import { formatScFen, mulberry32, normalizeSnapGas } from "../../../packages/starchess-core/src";
 import { loadFrozenModel, planMl, TUTORIAL_PLANNING_PROFILE, type FrozenMlModel } from "../../../packages/starchess-ml/src";
 import { loadHumanProxy, proxyDriver } from "./human-proxy";
+import { runMlLadderGame } from "./ml-cc-session";
 import { tryTutorialOpeningForSeed, type PanelOpening } from "./panel";
 import { withPlanningDeadline } from "./stockfish-gate";
 import { verifyThreeWayPairing } from "./three-way-ladder";
@@ -132,7 +133,7 @@ export async function runProxyArena(
     const seed = Number.parseInt(entry.identity.slice(0, 8), 16);
     const scripts = { [proxy]: driver, [id]: opponent(id, models, seed) };
     for (const half of [0, 1] as const) {
-      const record = await runLadderGame(unit, half, {
+      const record = await runMlLadderGame(unit, half, {
         scripts, mlBudgetMs: budgetMs, provenance: { modelId: model.modelId },
         openingSource: {
           version: EXPERIMENT_OPENING_VERSION,
@@ -141,7 +142,7 @@ export async function runProxyArena(
             return entry.opening;
           },
         },
-      });
+      }, Object.keys(models));
       appendFileSync(join(directory, "arena-games.jsonl"), JSON.stringify(record) + "\n");
       records.push(record);
     }

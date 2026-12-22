@@ -1,7 +1,8 @@
-// SPEC: _spec/ml-blind-trial.puml
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-cc-tracking.puml
 import { MAX_GAME_TURNS } from "@chess-coach/starchess-core";
 
 const TARGET = 100;
+const PLANNER_REVISION = "ml-cc-v1";
 const backendFor = (diagnostic: boolean) =>
   (diagnostic || import.meta.env.MODE === "trial") && import.meta.env.VITE_STARC_WEBGPU === "1" ? "webllm" as const : "cpu" as const;
 const storageKey = (diagnostic: boolean) => {
@@ -21,7 +22,10 @@ type Sample = { elapsedMs: number } & (
 );
 
 type Result = "win" | "loss" | "draw";
-type Game = { matchId: string; modelId: string; turns: string[]; result: Result | null; telemetry?: (Sample | null)[] };
+type Game = {
+  matchId: string; modelId: string; turns: string[]; result: Result | null; telemetry?: (Sample | null)[];
+  plannerRevision?: typeof PLANNER_REVISION | "mixed";
+};
 type Ledger = {
   v: 1;
   diagnostic: boolean;
@@ -82,6 +86,7 @@ function validLedger(ledger: Ledger, frozenId: string, challengerId: string, dia
   if (seen.size !== ledger.retired.length) return false;
   return ledger.games.every((game, i) => {
     if (!validId(game?.matchId) || seen.has(game.matchId) || game.modelId !== assigned(ledger, i) ||
+        (game.plannerRevision !== undefined && game.plannerRevision !== PLANNER_REVISION && game.plannerRevision !== "mixed") ||
         !Array.isArray(game.turns) || game.turns.length > MAX_GAME_TURNS ||
         !game.turns.every(id => id === game.modelId || id === "strategic")) return false;
     if (game.telemetry !== undefined && (!Array.isArray(game.telemetry) ||
@@ -145,7 +150,7 @@ export function beginTrial(matchId: string, frozenId: string, challengerId: stri
   if (last?.result === null && last.matchId !== matchId) retire(ledger);
   if (last?.matchId !== matchId) {
     if (ledger.games.length >= TARGET) return;
-    ledger.games.push({ matchId, modelId: assigned(ledger, ledger.games.length), turns: [], result: null });
+    ledger.games.push({ matchId, modelId: assigned(ledger, ledger.games.length), plannerRevision: PLANNER_REVISION, turns: [], result: null });
   }
 
   const generation = ++ledger.generation;
@@ -178,6 +183,7 @@ export function beginTrial(matchId: string, frozenId: string, challengerId: stri
           return;
         }
         if (turn < game.turns.length) return;
+        game.plannerRevision ??= turn === 0 ? PLANNER_REVISION : "mixed";
         if (sample || game.telemetry) {
           game.telemetry ??= Array(turn).fill(null);
           game.telemetry.push(sample ?? null);
@@ -230,6 +236,19 @@ export function trialReport(frozenId: string, challengerId: string, diagnostic =
   const completed = ledger?.games.filter(game => game.result !== null).length ?? 0;
   const progress = { completed, target: TARGET, diagnostic };
   if (!ledger || completed < TARGET) return { ...progress, blinded: true as const };
+  const revisionOf = (game: Game) => game.plannerRevision ?? "legacy";
+  const revisions = new Set(ledger.games.map(revisionOf));
+  if (revisions.size > 1 || revisions.has("mixed")) {
+    const groups = Array.from(revisions, revision => {
+      const games = ledger.games.filter(game => revisionOf(game) === revision);
+      const arms = [frozenId, challengerId].filter(id => games.some(game => game.modelId === id));
+      return { revision, arms: arms.map(id => summarize(games, id)) };
+    });
+    return {
+      ...progress, blinded: false as const, groups, assignments: ledger.games,
+      frozen: { modelId: frozenId }, challenger: { modelId: challengerId },
+    };
+  }
   const frozen = summarize(ledger.games, frozenId);
   const challenger = summarize(ledger.games, challengerId);
   const humanScoreDelta = challenger.humanScore - frozen.humanScore;

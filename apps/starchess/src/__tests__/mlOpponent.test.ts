@@ -1,6 +1,6 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-direct-policy.puml
 import { addScAction, type ScActionInput } from "@chess-coach/starchess-core";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMatchStore } from "~/app/MatchStoreContext";
 import { createMatchStateFromScfen, matchReducer } from "~/app/matchReducer";
@@ -73,6 +73,107 @@ describe("ML admission", () => {
     expect(admitOpponentPlan(state, "b", [deploy, illegalMove])).toBeNull();
     expect(state.liveSnapshot.queue?.actions).toEqual([]);
     expect(state.economies.b.stored).toBe(3);
+  });
+});
+
+describe("direct ML opponent", () => {
+  const modelId = "a".repeat(64);
+  const plan = { kind: "plan", modelId, backend: "cpu", actions: [opponentMove] } as const;
+  beforeEach(() => {
+    vi.stubEnv("MODE", "direct");
+    vi.stubEnv("VITE_STARC_DIRECT_ID", modelId);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  function startDirect() {
+    const worker = harness();
+    const store = createMatchStore({ initial: seed(), autoArmTimer: false, planningOpponent: worker.opponent });
+    store.ensureTurnOpenChecks();
+    store.dispatch({ type: "QUEUE_ACTION", action: humanMove });
+    return { store, ...worker };
+  }
+
+  it.each(["end", "timeout"] as const)("defers %s until the direct worker supplies a plan", reason => {
+    const { store, requests, reply, opponent } = startDirect();
+    store.submitTurn(reason);
+    expect(store.shell().phase).toBe("planning");
+    store.dispatch({ type: "APPLY_SNAPSHOT", snapshot: opened().liveSnapshot });
+    expect(store.shell().liveSnapshot.queue?.actions).toEqual([{ ...humanMove, seq: 0 }]);
+    expect(opponent.lastSource()).toBeUndefined();
+    reply({ kind: "ready" });
+    const { requestId, snapshot, context } = requests[0]!;
+    expect(snapshot.queue?.actions).toEqual([]);
+    expect(context).toEqual({ side: "b", bank: { w: 3, b: 3 } });
+    reply({ ...plan, requestId, backend: reason === "end" ? "cpu" : "webllm" });
+    expect(store.shell().phase).toBe("resolving");
+    expect(store.shell().lastResolve?.queue).toEqual([{ ...humanMove, seq: 0 }, { ...opponentMove, seq: 1 }]);
+    expect(opponent.lastSource()).toBe("ml");
+    reply({ ...plan, requestId });
+    expect(store.shell().opponentPlanCounts).toEqual({ ml: 1, strategic: 0 });
+    store.cancelEffects();
+  });
+
+  it("accepts a deliberate STOP from the pinned model", () => {
+    const { store, requests, reply } = startDirect();
+    reply({ kind: "ready" });
+    reply({ ...plan, requestId: requests[0]!.requestId, actions: [] });
+    store.submitTurn();
+    expect(store.shell().lastResolve?.queue).toEqual([{ ...humanMove, seq: 0 }]);
+    expect(store.shell().opponentPlanCounts).toEqual({ ml: 1, strategic: 0 });
+    store.cancelEffects();
+  });
+
+  it.each([
+    { ...plan, modelId: "b".repeat(64) },
+    { ...plan, backend: undefined },
+    { ...plan, actions: [humanMove] },
+    { ...plan, actions: [{ ...opponentMove, from: "h7", to: "h6" } as const] },
+    { kind: "rejected" as const },
+  ])("retries rejected direct output without submitting a pass %#", invalid => {
+    const { store, requests, reply, startWorker, opponent } = startDirect();
+    store.submitTurn();
+    reply({ kind: "ready" });
+    const first = requests[0]!.requestId;
+    reply({ ...invalid, requestId: first });
+    expect(startWorker).toHaveBeenCalledTimes(2);
+    expect(opponent.ready()).toBe(false);
+    reply({ kind: "ready" });
+    const second = requests[1]!.requestId;
+    expect(second).not.toBe(first);
+    reply({ ...plan, requestId: first });
+    expect(store.shell().phase).toBe("planning");
+    expect(store.shell().opponentPlanCounts).toEqual({ ml: 0, strategic: 0 });
+    reply({ ...plan, requestId: second });
+    expect(store.shell().opponentPlanCounts).toEqual({ ml: 1, strategic: 0 });
+    store.cancelEffects();
+  });
+
+  it("bounds retries after a timeout and resumes on the next End", () => {
+    const { store, requests, reply, jobs, startWorker } = startDirect();
+    store.submitTurn("timeout");
+    reply({ kind: "ready" });
+    jobs.find(job => !job.cancelled && job.delay === 500)!.run();
+    reply({ kind: "unavailable" });
+    expect(startWorker).toHaveBeenCalledTimes(2);
+    expect(store.shell().phase).toBe("planning");
+    expect(store.shell().opponentPlanCounts).toEqual({ ml: 0, strategic: 0 });
+    store.submitTurn();
+    expect(startWorker).toHaveBeenCalledTimes(3);
+    reply({ kind: "ready" });
+    reply({ ...plan, requestId: requests[1]!.requestId });
+    expect(store.shell().opponentPlanCounts).toEqual({ ml: 1, strategic: 0 });
+    store.cancelEffects();
+  });
+
+  it("drops the pending submit on reset", () => {
+    const { store, requests, reply, worker } = startDirect();
+    store.submitTurn();
+    reply({ kind: "ready" });
+    const previous = worker.onmessage!;
+    store.cancelEffects();
+    previous.call(worker as Worker, new MessageEvent("message", { data: { ...plan, requestId: requests[0]!.requestId } }));
+    expect(store.shell().phase).toBe("planning");
+    expect(store.shell().opponentPlanCounts).toEqual({ ml: 0, strategic: 0 });
   });
 });
 

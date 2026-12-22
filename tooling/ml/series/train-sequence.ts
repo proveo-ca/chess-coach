@@ -1,4 +1,4 @@
-// SPEC: _spec/ml-challenger.puml
+// SPEC: _spec/ml-challenger.puml, _spec/ml-direct-policy.puml
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -17,7 +17,10 @@ type Decision = { observation: string; target: Plan };
 type Sample = { rows: SequenceRow[]; label: number };
 const sha = (x: string | Uint8Array) => createHash("sha256").update(x).digest("hex");
 export function encodeDecision({ observation, target }: Decision): Sample[] {
-  const next = sequenceContext(observation);
+  return encodeSteps(sequenceContext(observation), target);
+}
+
+export function encodeSteps(next: ReturnType<typeof sequenceContext>, target: Plan): Sample[] {
   const prefix = [];
   const samples: Sample[] = [];
   for (let i = 0; i <= target.length; i++) {
@@ -39,7 +42,8 @@ export function boundedEncoder(remaining = 850_000) {
   };
 }
 
-export function fitSequence(train: Sample[], validation: Sample[], epochs = 9, publish = (_entry: object) => {}) {
+export function fitSequence(train: Sample[], validation: Sample[], epochs = 9,
+  publish: (entry: { epoch: number; train: number; validation: number | null }, params: Float64Array) => void = () => {}) {
   assert(train.length && train.length < 100000);
   const rng = mulberry32(20261220);
   const weights = Float64Array.from({ length: PARAMS }, () => (rng() - 0.5) * 0.12);
@@ -79,7 +83,7 @@ export function fitSequence(train: Sample[], validation: Sample[], epochs = 9, p
     const nll = validation.reduce((sum, { rows, label }) => sum - sequenceForward(weights, rows).logp[label]!, 0);
     const entry = { epoch, train: loss / train.length, validation: validation.length ? nll / validation.length : null };
     curve.push(entry);
-    publish(entry);
+    publish(entry, weights);
   }
   return { weights, curve };
 }

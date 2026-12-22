@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/observations.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/observations.puml, _spec/ml-cc-tracking.puml
 import {
   foldBeliefStates,
   projectBeliefs,
@@ -10,6 +10,7 @@ import { formatScFen } from "@chess-coach/starchess-core";
 import type { ScAction, ScFenSnapshot, StarChessColor } from "@chess-coach/starchess-core/engine";
 import { refillTurnGas } from "@chess-coach/starchess-core/engine";
 import { beginWithJournal, endWithJournal, seedCausalState, type CausalState } from "@chess-coach/starchess-core/causal-producer";
+import { advanceMlCc, seedMlCc, type MlCcState } from "./cc-tracking";
 
 type Bank = Readonly<Record<StarChessColor, number>>;
 type HistoryPly = { readonly actions: readonly ScAction[]; readonly next: ScFenSnapshot };
@@ -19,11 +20,13 @@ type HistoryState = {
   key: string;
   side: StarChessColor;
   cursor: number;
+  prefix: string[];
   opened: boolean;
   snapshot: ScFenSnapshot;
   native: CausalState;
   recipient: RecipientState;
   beliefs: BeliefStates;
+  cc: MlCcState;
 };
 
 const queueFree = (snapshot: ScFenSnapshot): boolean => (snapshot.queue?.actions.length ?? 0) === 0;
@@ -40,7 +43,8 @@ function seedHistory(opening: ScFenSnapshot, side: StarChessColor, key: string):
   }
   const native = seedCausalState(opening);
   const recipient = seedRecipient(opening, native, side, opening.stored[side]).state;
-  return { key, side, cursor: 0, opened: false, snapshot: opening, native, recipient, beliefs: seedBeliefStates(opening) };
+  return { key, side, cursor: 0, prefix: [], opened: false, snapshot: opening, native, recipient,
+    beliefs: seedBeliefStates(opening), cc: seedMlCc(opening, side) };
 }
 
 function openTurn(state: HistoryState, chip: HistoryPly | undefined): void {
@@ -50,6 +54,7 @@ function openTurn(state: HistoryState, chip: HistoryPly | undefined): void {
   if (opened.result.asResolve) {
     if (!chip || chip.actions.length !== 0) throw new Error("Missing ML turn-open history");
     assertSameSnapshot(chip.next, next);
+    state.cc = advanceMlCc(state.cc, side, opened.result.asResolve, "opened");
     state.cursor++;
   }
   foldBeliefStates(beliefs, { session: { snapshot: next }, native: { kind: "opened", value: opened } });
@@ -66,6 +71,7 @@ function settleTurn(state: HistoryState, ply: HistoryPly): void {
   const queued = refillTurnGas({ ...snapshot, queue: { actions: [...ply.actions] } });
   const settled = endWithJournal(queued, state.native, { skipTurnStartChecks: true });
   assertSameSnapshot(ply.next, settled.result.next);
+  state.cc = advanceMlCc(state.cc, side, settled.result, "settled");
   foldBeliefStates(beliefs, { session: { snapshot: ply.next }, native: { kind: "settled", value: settled } });
   state.recipient = produceRecipient(state.recipient, ply.next, settled.state, settled.journal,
     "settled", ply.next.stored[side], ply.actions, projectBeliefs(beliefs, side)).state;
@@ -81,7 +87,8 @@ export function createObservationHistory() {
     observe(snapshot: ScFenSnapshot, side: StarChessColor, bank: Bank, history: MlObservationHistory) {
       try {
         const key = formatScFen(history.opening);
-        if (!state || state.key !== key || state.side !== side || state.cursor > history.turns.length) {
+        const prefix = history.turns.map(ply => JSON.stringify(ply));
+        if (!state || state.key !== key || state.side !== side || state.prefix.some((ply, i) => prefix[i] !== ply)) {
           state = seedHistory(history.opening, side, key);
         }
         while (state.cursor < history.turns.length) {
@@ -94,10 +101,11 @@ export function createObservationHistory() {
           throw new Error("ML planning parent does not match its history");
         }
         assertSameSnapshot(snapshot, state.snapshot);
+        state.prefix = prefix;
         return {
           observationJson: JSON.stringify(state.recipient.observation),
           kvs: state.beliefs.kvs.perSide[side],
-          ccIntel: state.beliefs.ccIntel.perSide[side],
+          ...state.cc,
           runnerMemory: state.beliefs.runner.perSide[side],
           attackerMemory: state.beliefs.attacker.perSide[side],
         };

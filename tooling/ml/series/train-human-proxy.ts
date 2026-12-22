@@ -11,6 +11,7 @@ import {
   isMatchHistoryGame, MAX_CORPUS_FILE_BYTES, MAX_CORPUS_GAMES, replayMatchHistoryGame, type MatchHistoryGame,
 } from "../../../packages/runtime/src/ladder/match-history";
 import { parseScFen, scOutcome } from "../../../packages/starchess-core/src";
+import type { Square } from "../../../packages/starchess-core/src/engine";
 import frozen from "../../../packages/starchess-ml/src/frozen-model.json";
 import { decodeFrozenWeights } from "../../../packages/starchess-ml/src/model";
 import { encodeRankingInput, type RankingInput, type RankerWeights } from "../../../packages/starchess-ml/src/ranker";
@@ -63,12 +64,15 @@ export function splitHumanGames(input: unknown, legacyHistory = false) {
     const expected = game.result === "draw" ? null : game.result === "win" ? side : side === "w" ? "b" : "w";
     const outcome = scOutcome(parseScFen(game.scfens.at(-1)!));
     assert(outcome && outcome.winner === expected, "Historical outcome mismatch");
-    const decisions: { observation: string; target: Plan }[] = [];
+    const decisions: { observation: string; target: Plan; visibleMines?: Square[] }[] = [];
     const replay = replayMatchHistoryGame(game, (session, plans) => {
       const observation = JSON.stringify(session.recipients[side].observation);
       observationBytes += Buffer.byteLength(observation);
       assert(observationBytes <= MAX_CORPUS_FILE_BYTES, "Proxy observation budget exceeded");
-      decisions.push({ observation, target: plans[side] });
+      const cells = session.recipients[side].observation.cells;
+      const visibleMines = session.snapshot.mines?.filter(m => m.color !== side &&
+        cells.some(cell => cell.square === m.at && cell.visibility === "lit")).map(m => m.at);
+      decisions.push({ observation, target: plans[side], ...(visibleMines?.length && { visibleMines }) });
     }, legacyHistory ? { onSpecialsUsedDifference() { markerDifferences++; } } : undefined);
     if (replay.truncatedAt !== null) {
       assert(legacyHistory, "Proxy replay drift");
@@ -79,7 +83,7 @@ export function splitHumanGames(input: unknown, legacyHistory = false) {
         "Proxy replay outcome mismatch");
     }
     const trajectory = hash(JSON.stringify(decisions.map(d => [d.observation, planKey(d.target)])));
-    return { game, decisions, trajectory };
+    return { game, decisions, trajectory, ...(replay.truncatedAt !== null && { truncated: true }) };
   });
   const validation = eligible.slice(-Math.ceil(eligible.length / 5));
   const heldOut = new Set(validation.map(entry => entry.trajectory));

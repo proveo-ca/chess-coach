@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/match-store.puml, _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/core/turn/playback-interpreter.puml, _spec/apps/starchess/core/turn/turn-bonus-broadcast.puml, _spec/apps/starchess/core/engine-boundary.puml, _spec/apps/starchess/architecture/timeline-perf.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/match-store.puml, _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/core/turn/playback-interpreter.puml, _spec/apps/starchess/core/turn/turn-bonus-broadcast.puml, _spec/apps/starchess/core/engine-boundary.puml, _spec/apps/starchess/architecture/timeline-perf.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-direct-policy.puml
 /**
  * Match store — Solid signal + reducer; timeline / timer / DualNav review runners.
  */
@@ -135,11 +135,14 @@ export const createMatchStore = (opts?: {
   let cancelReviewTurn: (() => void) | null = null;
   let cancelDeferredSubmit: (() => void) | null = null;
   let cancelArmWhenIdle: (() => void) | null = null;
+  let waitingForOpponent = false;
   let reviewBusy = false;
   /** Settled index when the in-flight one-arrow turn began. */
   let reviewTurnStart = 0;
 
   const dispatch = (action: MatchAction, staged?: StagedOpponentTurn) => {
+    if (action.type === "LOAD_SCFEN" || action.type === "CANCEL_EFFECTS") waitingForOpponent = false;
+    if (waitingForOpponent) return;
     perfNoteDispatch(action.type);
     const prev = peek();
     const reduced = matchReducer(staged?.state ?? prev, action);
@@ -308,6 +311,11 @@ export const createMatchStore = (opts?: {
       if (peek().phase === "resolving") return;
     }
     const staged = opts?.planningOpponent?.stage(peek());
+    if (!staged && opts?.planningOpponent?.deferSubmit?.(peek(), () => submitTurn(reason))) {
+      waitingForOpponent = true;
+      return;
+    }
+    waitingForOpponent = false;
     dispatch({ type: "SUBMIT_TURN", reason }, staged);
     const after = peek();
     const result = after.lastResolve;

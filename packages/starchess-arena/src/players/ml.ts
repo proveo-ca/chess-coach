@@ -56,7 +56,7 @@ export const mlScript = (options: { model?: FrozenMlModel | null } = {}): Script
       if (model) {
         let planned: ScriptPlan | null;
         try {
-          const actions = planMl(parent, { side: color, bank, kvs, ccIntel, runnerMemory, attackerMemory, rng, observationJson },
+          const actions = planMl(parent, { side: color, bank, kvs, ccIntel, runnerMemory, attackerMemory, rng, observationJson, ...context.mlCc },
             model, TUTORIAL_PLANNING_PROFILE);
           planned = commitPlan(snapshot, context, actions);
         } catch {

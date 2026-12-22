@@ -1,6 +1,6 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-cc-tracking.puml
 import { scOutcome, type ScActionInput, type ScFenSnapshot } from "@chess-coach/starchess-core/engine";
-import { observeMlParent, type MlPlanningContext } from "./context";
+import { policyContext, type MlPlanningContext } from "./context";
 import type { FrozenMlModel } from "./model";
 import { select } from "./search";
 import type { MlPlanningProfile } from "./tactics";
@@ -17,6 +17,5 @@ export function planMl(
 ): readonly ScActionInput[] {
   if (snapshot.phase !== "P" || scOutcome(snapshot)) return [];
   if (snapshot.queue?.actions.length) throw new Error("ML planning requires an empty turn queue");
-  const observationJson = context.observationJson ?? observeMlParent(snapshot, context);
-  return select(snapshot, { ...context, observationJson }, model, profile).selected;
+  return select(snapshot, policyContext(snapshot, context), model, profile).selected;
 }

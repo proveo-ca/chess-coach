@@ -26,6 +26,7 @@ export type SideContext = {
   bank: { w: number; b: number };
   planningParent?: { snapshot: ScFenSnapshot; bank: Readonly<{ w: number; b: number }> };
   observationJson?: string;
+  mlCc?: { ccIntel: CCIntel; enemyCcLives: number };
   /** Known-vs-seen intel about the *opponent* accumulated so far. */
   kvs: KnownVsSeen;
   /** CC search state — the host threads the previous CCIntel and last Hoverbike probe. */

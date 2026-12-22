@@ -1,5 +1,40 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-cc-tracking.puml
 import { expect, test } from "@playwright/test";
+import { addScAction, beginScTurn, endScTurn, parseScFen, type ScActionInput } from "../../../../packages/starchess-core/src/index";
+
+test("the ML worker follows a visible CC departure and blocks a lethal Mecha diagonal", async ({ page }) => {
+  const opening = parseScFen("SCFEN|8/8/2k5/8/1N1N4/4K3/2b5/8|24|13|P|G:33:33|B:3:4|Q:w:;b:");
+  const hit = beginScTurn(opening);
+  const retreat = addScAction({
+    snapshot: hit.next, action: { kind: "classical", timing: "C", color: "b", from: "c6", to: "b7" },
+  });
+  const settled = endScTurn(retreat.snapshot, { skipTurnStartChecks: true });
+  const turns = [
+    { actions: [], next: { ...hit.next, stored: opening.stored } },
+    { actions: settled.queue, next: { ...settled.next, stored: opening.stored } },
+  ];
+  const snapshot = beginScTurn(turns[1]!.next).next;
+  expect(snapshot.ccLives).toEqual({ w: 1, b: 1 });
+  await page.goto("./");
+  const response = await page.evaluate(async (request) => {
+    const worker = new Worker("/starchess/src/ml/opponent.worker.ts?worker_file&type=module", { type: "module" });
+    try {
+      return await new Promise<{ kind: string; actions: ScActionInput[] }>((resolve, reject) => {
+        worker.onerror = event => reject(new Error(event.message));
+        worker.onmessage = ({ data }) => {
+          if (data.kind === "ready") worker.postMessage(request);
+          else resolve(data);
+        };
+      });
+    } finally { worker.terminate(); }
+  }, { snapshot, requestId: 1, seed: 42, context: { side: "w", bank: opening.stored }, history: { opening, turns } });
+  expect(response.kind).toBe("plan");
+  let queued = addScAction({ snapshot, action: { kind: "deploy", timing: "B", color: "b", unit: "b", from: "b7", to: "b6" } }).snapshot;
+  for (const action of response.actions) queued = addScAction({ snapshot: queued, action }).snapshot;
+  const result = beginScTurn(endScTurn(queued, { skipTurnStartChecks: true }).next);
+  expect(result.next.ccLives).toEqual({ w: 1, b: 0 });
+  expect(result.attacks).toMatchObject([{ kind: "ccShot", from: "c5", to: "b7" }]);
+});
 
 test("New Game plays an ML worker turn and resumes against ML", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("starchess_tutorial_cleared", "true"));

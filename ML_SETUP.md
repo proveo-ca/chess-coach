@@ -16,8 +16,57 @@ Strategic handles timeout and failure turns. Review shows the configured opponen
 engine turn, and any Strategic fallback count. [Open local StarChess](http://localhost:5173/starchess/)
 
 Current Frozen remains the default. Trial weights stay outside the production bundle.
-The independent confirmation qualified challenger `09d61fa8` for the local blinded WebLLM comparison.
+The earlier confirmation qualified hybrid challenger `09d61fa8` for its local blinded WebLLM comparison.
+That evidence predates the `ml-cc-v1` planner. Review separates trial results by planner revision.
 [ML Adjutant plan](_spec/_plans/PLAN-ml-adjutant.md)
+
+## Test the weights-only challenger
+
+The default ML seat stays hybrid while the weights-only checkpoint is under evaluation.
+The [ML tracker](_spec/ml-cc-tracking.puml) uses witnessed Command Center departures
+and projected replies. The [direct policy](_spec/ml-direct-policy.puml) learns from the
+hybrid offline. During play, weights score each legal continuation and STOP from the
+player's observations, resources and remembered sightings. The engine checks legality.
+
+Choose one training command from the repository root. The first generates 96 teacher games
+and holds out 16 by opening. The second trains on complete games from a Review export
+and holds out the later games. Both select the epoch with the lowest validation loss.
+
+```sh
+bun --no-env-file --no-install tooling/ml/series/direct-policy.ts --distill 10
+bun --no-env-file --no-install tooling/ml/series/direct-policy.ts "$HISTORY" 10
+```
+
+Each run writes its training curve, checkpoint and paired screen under `.cache/ml/direct-policy-*`.
+After a valid screen, copy the printed checkpoint ID into `STARC_DIRECT_ID` for the commands below.
+Keep this development server on a separate origin. It does not enroll games in the blind trial.
+
+```sh
+export STARC_DIRECT_ID='<64-character checkpoint ID>'
+STARC_WEBGPU=1 pnpm --dir apps/starchess dev --mode direct --port 5184
+```
+
+Open [Single Player → ML](http://127.0.0.1:5184/starchess/single?team=w&opponent=ml).
+WebLLM checks its scores against the pinned CPU weights at startup. If WebLLM fails,
+the CPU runs the same checkpoint. End waits for an admitted plan, including a learned STOP.
+Use `STARC_WEBGPU=0` for CPU-only diagnostics.
+
+Run confirmation and browser checks in another shell with the same checkpoint ID.
+
+```sh
+bun --no-env-file --no-install tooling/ml/series/direct-policy.ts --confirm "$STARC_DIRECT_ID" 32
+STARC_WEBGPU=1 pnpm --dir apps/e2e exec playwright test --config starchess-ml.config.ts
+```
+
+1. Confirmation uses a checkpoint-specific set of held-out openings. Both colors play against
+   Strategic and the upgraded Frozen hybrid on every opening. Each matchup needs at least
+   20 complete pairs, zero aborts or fallbacks and a paired 95% Elo interval entirely above zero.
+   Read `arenaPass` and both verdicts in `.cache/ml/direct-confirm-*/arena.json`.
+   A failed or inconclusive result exits nonzero and blocks the human trial.
+2. Verify CPU and WebLLM action parity on hardware. Keep the existing hybrid trial independent.
+   Only an arena-qualified checkpoint can enter a separate 100-game blinded human trial.
+3. Keep the default seat and draft PR unchanged until the Executor accepts that human trial
+   and the verified weights-only runtime replaces the hybrid. The diagnostic server cannot promote a model.
 
 ## From engine to decision
 
