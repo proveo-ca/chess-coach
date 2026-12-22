@@ -6,6 +6,7 @@
 ' covers: apps/starchess/src/presentation/timeline/cueLanes.ts
 ' covers: apps/starchess/src/presentation/timeline/resolveWaves.ts
 ' covers: apps/starchess/src/__tests__/timelinePlayer.test.ts
+' covers: apps/starchess/src/__tests__/collision/collisionContact.test.ts
 ' covers: apps/e2e/tests/starchess/starchess-promotion.spec.ts
 !include ../../../themes/proveo.puml
 
@@ -19,6 +20,7 @@ start
 :one **gas drop** per actor square per rank\n(a 2-gas special still absorbs a single canister);
 :emit the **B** drops;
 :**B gas steps** (""result.bMoves"") — stim hop timing;
+:For opposing gas steps that collide, project both deaths at contact\nimmediately after the paired moves (**bmc** in B, **fmc** in F).\nAt d5 → d6 ← d7 both Marines die at d6. The CC still moves e8 → f7;
 
 partition "B specials that need the pre-afterB board" {
   :**Charon** ""ch"" shot + ""chd"" victim read from the ""afterPending"" map;

@@ -1,3 +1,4 @@
+// SPEC: _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/timeline/cue-playback.puml
 import { describe, expect, it } from "vitest";
 
 import { addScAction, endScTurn, parseScFen, placementToMap } from "@chess-coach/starchess-core";
@@ -6,7 +7,7 @@ import type { Square } from "chess.js";
 import { moveDurationMs as pieceMoveDurationMs } from "~/presentation/animations/moveTiming";
 import { SETTLE_MS } from "~/presentation/constants";
 import { playTimeline, projectResolveTimeline } from "~/presentation/timeline/timelinePlayer";
-import { moveDurationMs } from "~/presentation/timeline/timings";
+import { GAS_DROP_MS, moveDurationMs } from "~/presentation/timeline/timings";
 import type { TimelineCommitPatch } from "~/types/match";
 
 type Commit = { t: number; patch: TimelineCommitPatch };
@@ -57,6 +58,49 @@ const firstCommitPlaying = (commits: Commit[], ids: string[]) =>
   commits.find((c) => ids.some((id) => c.patch.playingIds?.includes(id)));
 
 const slideMs = (from: Square, to: Square) => moveDurationMs(from, to, { stim: false });
+
+const gasContact = "SCFEN|4k3/2pp4/5p2/3Pp3/4P3/b7/2P2P2/3NK3|2|33|P|G:00:11|B:2:2|Q:";
+
+describe("opposing Marine gas steps", () => {
+  it.each([
+    ["preAfterB", "w:B=stimStep:d5:d6,C=d5d6;b:B=stimStep:d7:d6,C=e8f7"],
+    ["afterMove", "w:F=stimStep:d5:d6;b:F=stimStep:d7:d6"],
+  ])("plays both deaths on contact in %s", (board, orders) => {
+    const { cues, commits } = play(gasContact + orders);
+    const deaths = cues.filter(c => c.kind === "death");
+    expect(deaths.map(d => d.color).sort()).toEqual(["b", "w"]);
+    for (const death of deaths) expect(death).toMatchObject({
+      piece: "p", at: "d6", collision: true, board, lane: "collision",
+    });
+    const moves = cues.filter(c => c.kind === "move" && c.piece === "p");
+    expect(moves).toHaveLength(2);
+    expect(firstCommitPlaying(commits, moves.map(m => m.id))?.patch.playingIds).toEqual(moves.map(m => m.id));
+    const ids = deathIds(cues, "d6");
+    const hit = firstCommitPlaying(commits, ids)!;
+    expect(hit.t).toBe(GAS_DROP_MS + moveDurationMs("d5", "d6", { stim: true }));
+    expect(hit.patch.playingIds).toEqual(ids);
+    for (const { patch } of commits.slice(commits.indexOf(hit))) {
+      if (!patch.placement) continue;
+      const pieces = placementToMap(patch.placement);
+      for (const square of ["d5", "d6", "d7"] as const) expect(pieces.has(square)).toBe(false);
+    }
+  });
+
+  it("requires both gas deaths in one phase before replaying a collision", () => {
+    const { result } = play(gasContact + "w:B=stimStep:d5:d6;b:B=stimStep:d7:d6");
+    const [one, two] = result.events;
+    for (const events of [
+      result.events.map(({ victim: _victim, ...ev }) => ev),
+      [one!, { ...two!, phase: "specialAfter" as const }],
+      [one!, { ...two!, to: "e6" as const }],
+      [one!, { ...two!, color: one!.color }],
+      [one!, { ...two!, mineColor: "w" as const }],
+    ]) {
+      const cues = projectResolveTimeline({ ...result, events });
+      expect(cues.some(c => c.lane === "collision")).toBe(false);
+    }
+  });
+});
 
 describe("move-phase collisions meet at the contact square", () => {
   it("defense-4: Mecha e5→h2 and Tank e2→h2 die on h2 the moment they meet, not after parking", () => {

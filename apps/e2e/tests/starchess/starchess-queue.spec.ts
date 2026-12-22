@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-core/gas-phase-vacancy.puml
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -49,6 +50,20 @@ test.describe("StarChess queue edit + gas Marine", () => {
     await page.getByTestId("queue-remove-0").click();
     await expect(queue).not.toContainText(/stimStep/i);
     await expect(page.locator("[data-square='e2'][data-intent-canister]")).toHaveCount(0);
+  });
+
+  test("opposing gas steps kill both Marines on d6 before the Command Center moves", async ({ page }) => {
+    const scfen = "SCFEN|4k3/2pp4/5p2/3Pp3/4P3/b7/2P2P2/3NK3|2|33|P|G:00:11|B:2:2|Q:w:B=stimStep:d5:d6,C=d5d6;b:B=stimStep:d7:d6,C=e8f7|U:d5f6";
+    await page.goto(`single?team=b&opponent=ml&scfen=${encodeURIComponent(scfen)}`);
+    await page.getByTestId("turn-end").click();
+    await expect.poll(() => page.evaluate(() =>
+      JSON.parse(localStorage.getItem("starchess_match_session") ?? "null")?.scfen.split("|").slice(1, 3)),
+    { timeout: 15_000 }).toEqual(["8/2p2k2/5p2/4p3/4P3/b7/2P2P2/3NK3", "3"]);
+    await expect(settledPieceAt(page, "f7", "b k")).toBeVisible({ timeout: 15_000 });
+    for (const at of ["d5", "d6", "d7"]) {
+      await expect(settledPieceAt(page, at, "w p")).toHaveCount(0);
+      await expect(settledPieceAt(page, at, "b p")).toHaveCount(0);
+    }
   });
 
   test("stimStep gas then classical End advances two ranks", async ({ page }) => {

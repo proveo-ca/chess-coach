@@ -224,7 +224,24 @@ export const projectResolvePhases = (result: EndScTurnResult) => {
   }
   cues.push(...bGas);
 
-  for (const m of result.bMoves) cues.push(moveCue(m, `b${n++}`, { stim: true }));
+  const emitGasMoves = (phase: "specialBefore" | "specialAfter") => {
+    const before = phase === "specialBefore";
+    const moves = before ? result.bMoves : result.fMoves;
+    const prefix = before ? "b" : "f";
+    for (const m of moves) cues.push(moveCue(m, `${prefix}${n++}`, { stim: true }));
+    const fallen = moves.filter(m => m.piece === "p" && result.events.some(ev =>
+      ev.phase === phase && ev.kind === "stimStep" && ev.color === m.color &&
+      ev.from === m.from && ev.to === m.to && !ev.mineColor &&
+      ev.victim?.type === "p" && ev.victim.color === m.color,
+    ));
+    for (const m of fallen) {
+      if (!fallen.some(other => other.to === m.to && other.color !== m.color)) continue;
+      cues.push({
+        kind: "death", id: `${prefix}mc${n++}`, piece: "p", color: m.color, at: m.to, collision: true,
+      });
+    }
+  };
+  emitGasMoves("specialBefore");
 
   for (const ev of result.events) {
     if (ev.phase !== "specialBefore") continue;
@@ -641,7 +658,7 @@ export const projectResolvePhases = (result: EndScTurnResult) => {
   emitPromotions("C");
   cues = specialAfter;
   cues.push(...fGas);
-  for (const m of result.fMoves) cues.push(moveCue(m, `f${n++}`, { stim: true }));
+  emitGasMoves("specialAfter");
   for (const ev of result.events) {
     if (ev.phase !== "specialAfter" || ev.kind !== "tacticalJump") continue;
     if (!ev.from || !ev.to) continue;

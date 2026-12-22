@@ -70,6 +70,22 @@ test("mutual casualties share the same live preimage and both recipients retain 
   expect(losses.map(event => event.visibleTo)).toEqual([["w", "b"], ["w", "b"]]);
 });
 
+for (const timing of ["B", "F"] as const) {
+  test(`phase ${timing} gas collision at e5 destroys both original Marine identities in one group`, () => {
+    const snapshot = board([["a1", "k", "w"], ["e4", "p", "w"], ["e6", "p", "b"], ["h8", "k", "b"]]);
+    const { journal, initial, state } = run(snapshot, [
+      { kind: "stimStep", timing, color: "w", from: "e4", to: "e5" },
+      { kind: "stimStep", timing, color: "b", from: "e6", to: "e5" },
+    ]);
+    const marineIds = initial.entities.flatMap(unit => unit.kind === "unit" && unit.type === "p" ? [unit.id] : []);
+    const losses = journal.events.filter(event => event.kind === "unit-destroyed");
+    expect(losses.map(event => event.entity.id).sort()).toEqual(marineIds.sort());
+    expect(losses.map(event => event.phase)).toEqual([timing, timing]);
+    expect(losses[0]!.group).toBe(losses[1]!.group);
+    expect(state.entities).toEqual(initial.entities.filter(unit => unit.kind === "unit" && unit.type === "k"));
+  });
+}
+
 test("starting snapshot checks reject substituted placement, ordered mines, native siege and turn", () => {
   const initial = board([["a1", "k", "w"], ["h8", "k", "b"], ["e7", "p", "w"]]);
   initial.mines = [{ color: "w", at: "d4" }, { color: "b", at: "d4" }];

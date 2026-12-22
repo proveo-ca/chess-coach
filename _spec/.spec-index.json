@@ -511,6 +511,9 @@
       "covers": [
         "packages/starchess-core/src/resolve/submit-turn.ts",
         "packages/starchess-core/src/__tests__/spawn/crushSpawn.test.ts",
+        "packages/starchess-core/src/__tests__/marine/marineGasCollision.test.ts",
+        "packages/starchess-core/tests/native/causal-events.test.ts",
+        "apps/e2e/tests/starchess/starchess-queue.spec.ts",
         "apps/e2e/tests/starchess/starchess-deploy-ally.spec.ts",
         "packages/starchess-core/src/resolve/resolve-turn.ts",
         "packages/starchess-core/src/rules/validation.ts",
@@ -701,6 +704,7 @@
         "apps/starchess/src/presentation/timeline/cueLanes.ts",
         "apps/starchess/src/presentation/timeline/resolveWaves.ts",
         "apps/starchess/src/__tests__/timelinePlayer.test.ts",
+        "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
         "apps/e2e/tests/starchess/starchess-promotion.spec.ts"
       ],
       "fingerprint": null

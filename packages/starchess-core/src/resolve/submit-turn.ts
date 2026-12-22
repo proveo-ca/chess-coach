@@ -812,6 +812,45 @@ export const endScTurnKernel = (
   const identities: NativeIdentities = { units: new Map(), transfers: new Map(), next: 0 };
   for (const [at, piece] of placementToMap(placement)) identities.units.set(at, { ...piece, id: `u:${identities.next++}` });
   const extrasBySeq = new Map<number, BeforeEvent>();
+  const collided = new Set<ScAction>();
+  const collideMarineSteps = (
+    step: Extract<ScAction, { timing: "B" | "F" }>,
+    from: Square,
+    to: Square,
+    phase: readonly ScAction[],
+    origin = (action: ScAction) => action.from,
+  ): boolean => {
+    const otherFrom = marineSingleTarget(to, step.color);
+    if (!otherFrom) return false;
+    const other = phase.find(action => action.kind === "stimStep" && action.color !== step.color &&
+      !collided.has(action) && origin(action) === otherFrom && (action.timing === "F" || action.to === to));
+    if (!other) return false;
+    const board = placementToMap(placement);
+    const first = board.get(from), second = board.get(otherFrom);
+    if (board.has(to) || first?.type !== "p" || first.color !== step.color ||
+        second?.type !== "p" || second.color !== other.color) return false;
+    effects?.bindBoard(board);
+    effects?.group(step.timing, () => {
+      effects.destroy(first, other.seq);
+      effects.destroy(second, step.seq);
+    });
+    for (const [action, at] of [[step, from], [other, otherFrom]] as const) {
+      collided.add(action);
+      board.delete(at);
+      const move = { piece: "p" as const, color: action.color, from: at, to };
+      const extra = { victim: { type: "p" as const, color: action.color } };
+      if (action.timing === "B") {
+        identities.units.delete(at);
+        bMoves.push(move);
+        extrasBySeq.set(action.seq, { action, extra });
+      } else {
+        fMoves.push(move);
+        log.special("specialAfter", { ...action, from: at, to }, extra);
+      }
+    }
+    placement = mapToPlacement(board);
+    return true;
+  };
   /** Marines mid-Extra-Step: their mine waits for the classical leg to land. */
   const heldExtraSteps: {
     at: Square;
@@ -842,10 +881,11 @@ export const endScTurnKernel = (
     orderBHeadsFirst(before.filter(a => a.color === color)),
   );
   for (const a of orderDeploysAfterMarineSteps(orderedB, identities.units)) {
-    if (a.timing !== "B") continue;
+    if (a.timing !== "B" || collided.has(a)) continue;
     if (a.kind === "stimStep") {
       const actor = identities.units.get(a.from);
       if (actor?.type !== "p" || actor.color !== a.color) continue;
+      if (a.to && collideMarineSteps(a, a.from, a.to, orderedB)) continue;
     }
     if (a.kind === "siegeMode") {
       if (toggleTankSiege(placement, sieged, a.color, a.from, effects, "B", a.seq)) {
@@ -905,7 +945,10 @@ export const endScTurnKernel = (
   // The rewrite is the authority on whether a held gas step hands its walk on;
   // it only reads occupancy of the *continuation* tile, which no held blast can
   // change, so asking it before the blast lands is exact rather than a guess.
-  const actionsAfterB = rewriteClassicalAfterB(actions, placement);
+  const lostSteps = [...collided];
+  const surviving = lostSteps.length ? actions.filter(a =>
+    a.timing !== "C" || !classicalRewriteCoordinatesAfterB(lostSteps, a)) : actions;
+  const actionsAfterB = rewriteClassicalAfterB(surviving, placement);
   for (const step of heldExtraSteps) {
     const { at, action } = step;
     const continues = actionsAfterB.some(
@@ -1036,9 +1079,10 @@ export const endScTurnKernel = (
       : a.from;
   };
 
-  const orderedF = orderDeploysAfterMarineSteps(byTiming(actions, "F"), boardAfterMove, a => afterOrigin(a, boardAfterMove));
+  const phaseOrigin = (a: ScAction) => afterOrigin(a, boardAfterMove);
+  const orderedF = orderDeploysAfterMarineSteps(byTiming(actions, "F"), boardAfterMove, phaseOrigin);
   for (const a of orderedF) {
-    if (a.timing !== "F") continue;
+    if (a.timing !== "F" || collided.has(a)) continue;
     const boardAfter = placementToMap(placement);
     const at = afterOrigin(a, boardAfter);
     const actor = boardAfter.get(at);
@@ -1063,6 +1107,7 @@ export const endScTurnKernel = (
     if (a.kind === "stimStep") {
       if (!actor || actor.type !== "p") continue;
       const to = marineSingleTarget(at, a.color);
+      if (to && collideMarineSteps(a, at, to, orderedF, phaseOrigin)) continue;
       if (!to || boardAfter.has(to)) {
         // The Extra Step never lands, so `at` *is* the destination: a mine the
         // classical leg held back for this hop has to fire here instead.
@@ -1164,7 +1209,7 @@ export const endScTurnKernel = (
     fMoves,
     queue: [...actions],
     specialsUsed: collectSpecialsUsed(
-      actions,
+      collided.size ? actions.filter(a => !collided.has(a)) : actions,
       actionsAfterB,
       placement,
       bMoves,

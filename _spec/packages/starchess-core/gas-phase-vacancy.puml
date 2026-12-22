@@ -3,6 +3,9 @@
 ' purpose: phase-aware vacancy (binding refinement) — only Marine stimStep + BattleShip tacticalJump vacate; transit vs origin matrix + canonical chains.
 ' covers: packages/starchess-core/src/resolve/submit-turn.ts
 ' covers: packages/starchess-core/src/__tests__/spawn/crushSpawn.test.ts
+' covers: packages/starchess-core/src/__tests__/marine/marineGasCollision.test.ts
+' covers: packages/starchess-core/tests/native/causal-events.test.ts
+' covers: apps/e2e/tests/starchess/starchess-queue.spec.ts
 ' covers: apps/e2e/tests/starchess/starchess-deploy-ally.spec.ts
 ' covers: packages/starchess-core/src/resolve/resolve-turn.ts
 ' covers: packages/starchess-core/src/rules/validation.ts
@@ -51,6 +54,35 @@ note as N_ORDER
   precedes C, and F concludes last.
 end note
 N_ORDER .. SUB
+
+note as N_CONTACT
+  Both live opposing Marines die on simultaneous
+  arrival at a vacant square in B or F.
+  Classical collision priority leaves any mine
+  on the contact square unspent.
+end note
+N_CONTACT .. SUB
+
+note as N_ACTOR
+  B cancels the dead Marine's paired classical
+  move. A replacement Hoverbike deployed at
+  that origin retains its independent
+  movement order.
+end note
+N_ACTOR .. SUB
+
+note as N_F_POSITION
+  Resolve F from actual positions
+  after classical movement.
+end note
+N_F_POSITION .. SUB
+
+note as N_CASUALTY
+  Preserve both movements in bMoves or fMoves.
+  Each stimStep event identifies its own
+  casualty without attributing a mineColor.
+end note
+N_CASUALTY .. SUB
 
 note as N_DEPLOY
   In B or F, resolve the opposing Marine's gas

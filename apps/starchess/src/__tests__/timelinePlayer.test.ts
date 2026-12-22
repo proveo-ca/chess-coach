@@ -24,6 +24,7 @@ describe("cueLanes routing", () => {
   const cases: Array<[string, string]> = [
     ["gd0", "gasDrop"],
     ["b0", "move"],
+    ["bmc0", "collision"],
     ["ch0", "bSpecial"],
     ["chd0", "bSpecial"],
     ["chf0", "bSpecial"],
@@ -55,6 +56,7 @@ describe("cueLanes routing", () => {
     ["prdm0", "approach"],
     ["pro0", "approach"],
     ["f0", "move"],
+    ["fmc0", "collision"],
     ["pw0", "promoWalk"],
     ["pd0", "promoDeploy"],
     ["pwb0", "promoWalk"],
