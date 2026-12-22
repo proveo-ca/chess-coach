@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/storybook-projection.puml
+// SPEC: _spec/apps/starchess/architecture/storybook-projection.puml, _spec/packages/starchess-core/gas-phase-vacancy.puml
 import type { TutorialStoryScript } from "~/tutorial/tutorialScript";
 import { and, not } from "~/tutorial/when";
 
@@ -12,7 +12,7 @@ export const ship = {
     armTimer: false,
     docs: "Tactical Jump costs 3 vespene: drag onto the BattleShip to arm targeting, click a highlighted visible empty square, then End to resolve.",
   },
-  comment: "The BattleShip can teleport anywhere visible in the map in an instant. \nGassing it takes all 3 canisters.",
+  comment: "Charon is aimed at a1. Use all 3 gas canisters to jump your BattleShip to a lit, empty square before the missiles hit.",
   emotion: "watching",
   restartWhen: {
     kind: "scfen",

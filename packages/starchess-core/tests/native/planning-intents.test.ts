@@ -12,6 +12,44 @@ const step: ScActionInput = { kind: "stimStep", timing: "B", color: "w", from: "
 const deploy: ScActionInput = { kind: "deploy", timing: "B", color: "w", from: "e1", to: "f2", unit: "p" };
 
 describe("canonical recipient append constraints", () => {
+  test("only earlier or same-phase friendly departures release the Marine's landing", () => {
+    const own = knowledge("4k3/8/8/8/8/3B4/3P4/4K3");
+    const later = { ...step, timing: "F" } as const;
+    expect(knownAppendFailure(own, [c("d3", "c4")], step)).toBe("ownOccupancy");
+    expect(knownAppendFailure(own, [c("d3", "c4")], later)).toBeNull();
+    expect(knownAppendFailure(own, [c("d2", "c3")], later)).toBeNull();
+    expect(knownAppendFailure(own, [c("d2", "d4")], later)).toBe("ownOccupancy");
+    const marines = knowledge("4k3/8/8/8/8/3P4/3P4/4K3");
+    const front = { ...later, from: "d3", to: "d4" } as const;
+    expect(knownAppendFailure(marines, [front], later)).toBeNull();
+    expect(knownAppendFailure(marines, [front], step)).toBe("ownOccupancy");
+    expect(knownAppendFailure(marines, [{ ...front, color: "b" }], later)).toBe("ownOccupancy");
+    const siege = knowledge("4k3/8/8/8/8/3R4/3P4/4K3");
+    expect(knownAppendFailure({ ...siege, ownSiegedTanks: new Set(["d3"]) }, [c("d3", "d7")], later)).toBe("ownOccupancy");
+  });
+
+  test("one side cannot jump and step onto the same effective square in one phase", () => {
+    const own = knowledge();
+    const jump = { kind: "tacticalJump", timing: "B", color: "w", from: "d1", to: "d3" } as const;
+    expect(knownAppendFailure(own, [jump], step)).toBe("ownOccupancy");
+    expect(knownAppendFailure(own, [step], jump)).toBe("ownOccupancy");
+    expect(knownAppendFailure(own, [jump], { ...step, timing: "F" })).toBeNull();
+    const after = { ...jump, timing: "F", to: "c4" } as const;
+    const extra = { ...step, timing: "F" } as const;
+    const capture = c("d2", "c3");
+    expect(knownAppendFailure(own, [capture, extra], after)).toBe("ownOccupancy");
+    expect(knownAppendFailure(own, [after, capture], extra)).toBe("ownOccupancy");
+    expect(knownAppendFailure(own, [after, extra], capture)).toBe("ownOccupancy");
+  });
+
+  test("only a known Command Center shot keeps a Marine's path blocked", () => {
+    const later = { ...step, timing: "F" } as const;
+    const hidden = knowledge("8/8/8/8/8/3B4/3P4/4K3");
+    expect(knownAppendFailure({ ...hidden, unknownSquares: new Set(["h7"]) }, [c("d3", "h7")], later)).toBeNull();
+    expect(knownAppendFailure(knowledge("8/8/8/8/4k3/3B4/3P4/4K3"), [c("d3", "e4")], later)).toBe("ownOccupancy");
+    expect(knownAppendFailure(knowledge("8/8/8/8/8/3Bk3/3P4/4K3"), [c("d2", "e3")], later)).toBe("ownOccupancy");
+  });
+
   test("counts pending mine placements before offering a fourth mine", () => {
     const own = knowledge("1n2k3/8/8/8/8/8/8/1N2K1N1");
     const prefix = [{ kind: "spiderMine", timing: "B", color: "w", from: "b1" }] as const;
@@ -91,6 +129,8 @@ describe("canonical recipient append constraints", () => {
     expect(knownAppendFailure(own, [], { ...last, promotion: "p" })).toBe("shape");
     const prior = knowledge("4k3/8/3P4/8/8/8/8/4K3");
     expect(knownAppendFailure(prior, [c("d6", "d7")], { kind: "stimStep", timing: "F", color: "w", from: "d6", to: "d7" })).toBe("timing");
+    const firing = knowledge("8/4k3/3P4/8/8/8/8/4K3");
+    expect(knownAppendFailure(firing, [c("d6", "e7")], { kind: "stimStep", timing: "F", color: "w", from: "d6", to: "d7" })).toBeNull();
   });
 
   test("applies mine cap and F anchors without requiring a known Charon victim", () => {

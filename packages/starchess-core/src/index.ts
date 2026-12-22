@@ -150,6 +150,8 @@ export {
   type ClassicalVacancy,
 } from "./rules/validation";
 
+export { plannedMarineOrigin } from "./engine/planning-intents";
+
 export {
   AddScActionError,
   RemoveScActionError,

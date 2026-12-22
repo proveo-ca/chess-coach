@@ -293,7 +293,11 @@
         "packages/starchess-core/src/commands/queue-action.ts",
         "packages/starchess-core/src/rules/validation.ts",
         "packages/starchess-core/tests/native/queue-action.test.ts",
-        "packages/starchess-core/tests/native/planning-intents.test.ts"
+        "packages/starchess-core/tests/native/planning-intents.test.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/tests/native/native-classical.test.ts",
+        "packages/starchess-core/tests/native/planning-corpus.ts",
+        "packages/starchess-core/tests/native/fixtures/canonical-planning.json"
       ],
       "fingerprint": null
     },
@@ -395,7 +399,10 @@
         "packages/contracts/src/causal-journal.ts",
         "packages/contracts/tests/causal-journal.test.ts",
         "packages/starchess-core/tests/native/causal-events.test.ts",
-        "packages/starchess-core/tests/native/causal-parity.test.ts"
+        "packages/starchess-core/tests/native/causal-parity.test.ts",
+        "packages/contracts/tests/game-session.test.ts",
+        "packages/starchess-core/src/__tests__/gas/deployLast.test.ts",
+        "packages/contracts/tests/recipient-privacy.test.ts"
       ],
       "fingerprint": null
     },
@@ -404,7 +411,13 @@
       "covers": [
         "packages/starchess-core/src/engine/resolve.ts",
         "packages/starchess-core/src/engine/queue-validation.ts",
-        "packages/starchess-core/src/resolve/submit-turn.ts"
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/tests/native/turn-resolution.test.ts",
+        "packages/starchess-core/tests/native/gas-symmetry.test.ts",
+        "packages/starchess-core/tests/native/canonical-turn.test.ts",
+        "packages/starchess-core/tests/native/turn-corpus.ts",
+        "packages/starchess-core/tests/native/fixtures/canonical-turn-resolution.json",
+        "packages/starchess-arena/src/__tests__/ml.test.ts"
       ],
       "fingerprint": null
     },
@@ -512,6 +525,25 @@
         "packages/starchess-core/src/resolve/submit-turn.ts",
         "packages/starchess-core/src/__tests__/spawn/crushSpawn.test.ts",
         "packages/starchess-core/src/__tests__/marine/marineGasCollision.test.ts",
+        "packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts",
+        "packages/starchess-core/src/__tests__/shipJumpCollision.test.ts",
+        "apps/starchess/src/tutorial/steps/specials/cc.ts",
+        "apps/starchess/src/tutorial/steps/live-play/live-play-defense-6.ts",
+        "apps/starchess/src/__tests__/tutorialScript.test.ts",
+        "packages/starchess-core/src/__tests__/gas/gasMoverContact.test.ts",
+        "apps/starchess/src/tutorial/steps/specials/marine.ts",
+        "packages/starchess-core/src/rules/specials/gasMovement.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/src/engine/planning-intents.ts",
+        "packages/starchess-core/src/__tests__/gas/gasDeparture.test.ts",
+        "packages/starchess-core/src/__tests__/turn/gasVacancy.test.ts",
+        "packages/starchess-core/tests/native/planning-intents.test.ts",
+        "packages/starchess-core/tests/native/gas-symmetry.test.ts",
+        "packages/contracts/tests/game-session.test.ts",
+        "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
+        "apps/e2e/tests/starchess/starchess-gas-vacancy.spec.ts",
+        "apps/starchess/src/tutorial/steps/specials/ship.ts",
+        "packages/starchess-core/src/__tests__/gas/deployLast.test.ts",
         "packages/starchess-core/tests/native/causal-events.test.ts",
         "apps/e2e/tests/starchess/starchess-queue.spec.ts",
         "apps/e2e/tests/starchess/starchess-deploy-ally.spec.ts",
@@ -665,7 +697,7 @@
       "covers": [
         "packages/starchess-core/src/resolve/resolve-turn.ts",
         "packages/starchess-core/src/resolve/submit-turn.ts",
-        "packages/starchess-core/src/__tests__/rook/**"
+        "packages/starchess-core/src/__tests__/tank/**"
       ],
       "fingerprint": null
     },
@@ -705,7 +737,9 @@
         "apps/starchess/src/presentation/timeline/resolveWaves.ts",
         "apps/starchess/src/__tests__/timelinePlayer.test.ts",
         "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
-        "apps/e2e/tests/starchess/starchess-promotion.spec.ts"
+        "apps/e2e/tests/starchess/starchess-promotion.spec.ts",
+        "apps/e2e/tests/starchess/starchess-queue.spec.ts",
+        "apps/starchess/src/__tests__/AttackAnimation.test.tsx"
       ],
       "fingerprint": null
     },
@@ -720,7 +754,14 @@
       "spec": "_spec/apps/starchess/core/board/planning-projection.puml",
       "covers": [
         "apps/starchess/src/presentation/combat/intentOverlays.ts",
-        "apps/starchess/src/presentation/specials/planning/occupancy.ts"
+        "apps/starchess/src/presentation/specials/planning/occupancy.ts",
+        "apps/starchess/src/presentation/specials/queue.ts",
+        "apps/starchess/src/presentation/specials/arms/marineGas.ts",
+        "apps/starchess/src/presentation/hud/components/TurnBar.tsx",
+        "apps/starchess/src/presentation/hud/components/TurnBarSidebar.tsx",
+        "apps/starchess/src/__tests__/gas/marineGasOrder.test.tsx",
+        "apps/e2e/tests/starchess/starchess-gas-vacancy.spec.ts",
+        "packages/starchess-core/src/index.ts"
       ],
       "fingerprint": null
     },
@@ -921,6 +962,39 @@
         "packages/runtime/src/process-transport.ts",
         "packages/runtime/tests/job.test.ts",
         "packages/runtime/tests/process-transport.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/packages/starchess-core/scfen-queue.puml",
+      "covers": [
+        "packages/starchess-core/src/scfen/codec.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/src/rules/specials/gasMovement.ts",
+        "packages/starchess-core/src/__tests__/gas/gasMoverContact.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/packages/starchess-core/turn-queue-sequence.puml",
+      "covers": [
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/specials/mecha-charon.puml",
+      "covers": [
+        "packages/starchess-core/src/rules/specials/mechaCharon.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts",
+        "packages/starchess-core/src/__tests__/gas/deployLast.test.ts",
+        "apps/starchess/src/tutorial/steps/live-play/live-play-defense-6.ts",
+        "apps/starchess/src/tutorial/steps/specials/ship.ts",
+        "apps/starchess/src/__tests__/AttackAnimation.test.tsx",
+        "apps/starchess/src/__tests__/charonArmed.test.ts"
       ],
       "fingerprint": null
     }

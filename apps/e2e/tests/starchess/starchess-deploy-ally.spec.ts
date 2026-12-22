@@ -24,7 +24,9 @@ const gotoScfen = async (page: Page, scfen: string) => {
 
 /** Drag a gas canister from the rack and release it over `square`. */
 const dropGasOn = async (page: Page, square: string) => {
-  const from = await page.getByTestId("gas-deploy").locator("button").first().boundingBox();
+  const rack = page.getByTestId("gas-deploy").locator("button").first();
+  await rack.scrollIntoViewIfNeeded();
+  const from = await rack.boundingBox();
   const to = await page.locator(`[data-square='${square}']`).boundingBox();
   if (!from || !to) throw new Error("no rack/square box");
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -41,6 +43,26 @@ test.describe("StarChess deployment onto an occupied square", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("./");
     await page.evaluate(() => localStorage.clear());
+  });
+
+  test("the Command Center lesson retries a miss and rewards intercepting the Marine on d2", async ({ page }) => {
+    await page.goto("tutorial/specials/cc");
+    const deploy = async (square: string) => {
+      await dropGasOn(page, "e1");
+      await expect(page.getByTestId("deploy-modal")).toBeVisible();
+      await page.getByTestId("deploy-modal").locator("button[data-spawn-piece='n']").click();
+      await page.locator(`[data-spawn-target][data-square='${square}']`).click();
+    };
+    await deploy("f2");
+    const retry = page.getByTestId("tutorial-selena-retry");
+    await expect(retry).toBeVisible({ timeout: 15_000 });
+    await expect(settledPieceAt(page, "d2", "b p")).toBeVisible();
+    await expect(page.getByTestId("tutorial-next-lesson")).toHaveCount(0);
+    await retry.click();
+    await deploy("d2");
+    await expect(settledPieceAt(page, "d2", "w n")).toBeVisible({ timeout: 15_000 });
+    await expect(settledPieceAt(page, "d2", "b p")).toHaveCount(0);
+    await expect(page.getByTestId("tutorial-next-lesson")).toBeVisible({ timeout: 15_000 });
   });
 
   test("CC deploys a hoverbike onto an ally Marine — e6 becomes the bike", async ({

@@ -2,19 +2,34 @@
 
 ## Scope
 
-The historical rebuild selectively adapted canonical `rules/planning-order.ts`, `rules/nativeClassical.ts`, `rules/planning-intents.ts` and their required geometry from the read-only reference at `b4b241481fb12de4a7344e6dba8eda775af57675`. Current ownership is `packages/starchess-core/src/engine`; **Move tests; retire shim** relocates the retained corpus to `packages/starchess-core/tests/native` and removes the forwarding workspace. Canonical source remains unchanged. Do not migrate legacy planners, economic estimators, ownership kernels or operational grants.
+The planning rules in `packages/starchess-core/src/engine` serve the game, the native engine and the recipient planner. The [gas interaction matrix](packages/starchess-core/gas-phase-vacancy.puml) defines move priority and contact outcomes.
 
-Current command: `bun test packages/starchess-core/tests/native`. Fresh layout verification is pending. Relative corpus paths below now live under that directory; recorded historical results and fixture source fields retain their original meanings and bytes.
+Use `bun test packages/starchess-core/tests/native` to check the planning corpus and turn rules.
 
 `knownAppendFailure` applies known-board actor, shape, timing, mine-cap and vacancy constraints. It accepts player knowledge, not a simulator snapshot. A caller must provide currently known pieces, not unseen occupancy or stale sightings as current blockers. Hidden paths remain resolution concerns. This recipient helper does not enforce gas/mineral affordability, charge resources, enforce the complete queue contract or resolve actions.
 
-`orderBHeadsFirst` sorts by authored sequence, repeatedly selects an unblocked dependency head, excludes a mover's own origin from head blocking, and retains sequence fallback for cycles. Deployments participate in the same predicate rather than a separate kind sort. Structural classical rewriting uses the first matching own B relocation and canonical Marine-band/warp requirements.
+A player can reserve an Extra Step into a square that an ally will leave by that phase. The player queues the front Marine first. The planner uses only that player's orders. The resolver checks actual occupancy again after collisions, attacks and blocked moves.
+
+| Plan | Result |
+|---|---|
+| e3 → e4 and e2 → e3 in B or F | The front Marine vacates e3 before the follower moves. |
+| Mecha e3 → d4 in C | The Marine on e2 can enter e3 in F. B comes too early. |
+| Marine e2 × d3 in C | The F step starts at d3 and targets d4. A unit on e3 cannot block that path. |
+| Marine e2 → e4 through a stationary ally on e3 | A double advance cannot clear e3. The planner rejects the extra step. |
+| An ally fires from e3 without moving | The ally still blocks e3. |
+| Marine e2 fires at a visible Command Center on d3 | The Marine stays on e2. Its F step targets e3. |
+| Mecha e3 aims at a7 in fog | Offer F e2 → e3 whether a7 hides a Command Center or is empty. Resolve the step only if e3 clears. |
+| A jump and an Extra Step by one player target the same square in the same phase | Reject the plan. Check the effective F landing even when C comes last. |
+
+SCFEN records the original Marine and the one-step target from its starting square. For a capture from e2 to d3, the queue keeps `F=stimStep:e2:e3`. The display shows d3 → d4. The resolver starts the F step where the Marine actually finished C. A later block stops the step.
+
+`orderBHeadsFirst` and settlement share `orderGasPhase`. It resolves movement dependencies before effects and deployments. A new Tank starts in mobile mode even if it replaces a sieged Tank.
 
 `nativeClassicalChecks` separates the insertion-time actor/siege context from the resulting queue context. Later births, replacements, transfers, held/immediate promotion and siege toggles can change the resulting actor. The fold uses local transfer tags to distinguish pieces that occupied the same square. These tags are temporary rule-evaluation data, not paid lineage IDs, authorization tokens or a persistence framework.
 
 Preserve lawful native drops, reject invented Marine doubles, and retain insertion diagnostics even when later actions change the resulting state. Ignore opponent actions when evaluating an own classical dependency. Do not query visibility, hidden mines, opponent queues or speculative resolution.
 
-Deploy anchors use the living CC for B, and its projected same-side classical landing for F. Non-CC occupants are crushable; both sides' CC squares remain undeployable. Charon aim accepts diagonal empty squares and does not require a known target. Mine drops and Charon F aim use the authored classical landing. Full collision, resolution-time resource accounting, death and provenance handling remains pending.
+Deployments use the living CC in B and its projected classical landing in F. Command Centers cannot be crushed. Charon accepts empty diagonal targets. The player can therefore intercept a ship that jumps onto that diagonal.
 
 ## Authoritative edits
 
@@ -22,12 +37,12 @@ Deploy anchors use the living CC for B, and its projected same-side classical la
 
 `addScAction` requires planning phase, checks canonical CC/action admission, enforces one C per side and one special per original actor square, assigns monotonically increasing sequence numbers, validates both insertion/result dependencies, and debits special gas only after validation succeeds. `removeScAction` validates remaining dependencies before returning an edit, refunds special gas up to current income, preserves remaining sequence numbers, and clears the removed origin's special-used marker. Failed edits leave the source snapshot unchanged.
 
-Queue gas accounting remains separate from mineral accounting. These helpers neither debit deployment minerals nor emit paid receipts. The trusted typed-snapshot API assumes valid input field domains; it is not an arbitrary JSON validator. Snapshot decoding, full economy ownership, collision resolution and provenance-backed receipts remain pending.
+The queue accounts for gas. GameSession charges deployments from the journal. See [causal-journal.md](causal-journal.md).
 
 ## Verification goals
 
-The persisted planning corpus spans both colors, all six actor types, all origins and blocked/unblocked worlds. It checks 49,152 native dependency results and 344,064 append decisions across 1,536 worlds. Tests normalize siege sets, retain actor transfer tags and diagnostics, serialize each result as JSON plus LF and hash it with SHA-256. `tests/planning-corpus.ts` defines the exact corpus. Its fingerprints match the original modules at the recorded reference commit.
+The [planning corpus](../packages/starchess-core/tests/native/planning-corpus.ts) checks 49,152 dependency results and 344,064 append decisions across 1,536 worlds. Compared with the branch baseline, 10,768 dependency results change for queues containing a deployment, a Marine step and a classical move. The front unit moves before its replacement lands. The append fingerprint stays unchanged. Separate tests exercise the new departures and the shared landing prohibition.
 
-`tests/queue-corpus.ts` independently fingerprints authoritative edits across 1,536 worlds. It makes 92,518 append attempts, including duplicate attempts after successful additions, and 6,502 removals. The 6,502 first-add successes preserve snapshots, assigned actions and gas results. Rejections preserve error name, code and message. This fingerprint matches the original `commands/queue-action.ts` implementation. Persisted corpus tests load recorded hashes, not the old worktree.
+The [queue corpus](../packages/starchess-core/tests/native/queue-corpus.ts) independently fingerprints 92,518 append attempts and 6,502 removals. The fixtures keep the historical commit and digests separate from the current expected results.
 
-The integration test starts with validated recipient observations and candidates, performs append/dependency checks, then separately exercises authoritative in-memory queue edits and the actual feature encoder. This is not a turn resolver or a host execution test. The full workspace passes 238 Bun tests with 5,168 assertions after adding candidate enumeration and collision prerequisites; source and tests pass strict TypeScript checks. Do not transfer old suite status or call this a complete playable engine.
+The integration test starts with validated recipient observations and candidates. It exercises append checks, authoritative queue edits and the feature encoder. [Turn resolution](turn-resolution.md) covers actual contacts.

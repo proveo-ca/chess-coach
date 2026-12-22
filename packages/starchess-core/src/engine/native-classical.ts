@@ -62,6 +62,7 @@ const fold = (context: NativeClassicalContext, actions: readonly ScAction[], cla
   for (const action of orderBHeadsFirst(actions.filter(action => action.timing === "B"))) {
     if (action.timing !== "B") continue;
     if (action.kind === "deploy" && action.to && action.unit) {
+      sieged.delete(action.to);
       units.set(action.to, { id: `b:${actions.indexOf(action)}`, type: action.unit, color: classical.color });
     } else if ((action.kind === "stimStep" || action.kind === "tacticalJump") && action.to) {
       const actor = units.get(action.from);

@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-core/gas-phase-vacancy.puml
 import {
   addScAction,
   adjutant,
@@ -402,6 +403,61 @@ describe("tutorialScript", () => {
         "SCFEN|7k/7p/8/6N1/8/8/8/K7|2|33|P|G:00:11|Q:w:;b:",
       ),
     ).toBe(true);
+  });
+
+  it("uses the Command Center lesson's deployment to catch the Marine stepping onto d2", () => {
+    const seed = lessonBoard("specials", "cc").scfen;
+    const lesson = storyOf("specials", "cc");
+    const hint = resolveTutorialHint(lesson.beats, { scfen: seed, targetingKind: "deploy" });
+    expect(hint.squares).toEqual(["d2"]);
+    const queued = addScAction({ snapshot: parseScFen(seed),
+      action: { timing: "B", color: "w", kind: "deploy", from: "e1", to: "d2", unit: "n" } });
+    const end = endScTurn(queued.snapshot);
+    expect(end.bMoves).toEqual([{ piece: "p", color: "b", from: "d3", to: "d2" }]);
+    expect(end.events.find(event => event.kind === "deploy")?.victim).toEqual({ type: "p", color: "b" });
+    expect(end.next.placement).toBe("r6k/8/8/8/8/8/3N4/4K3");
+    const success = formatScFen(end.next);
+    expect(matchesTutorialCompleteWhen(lesson.completeWhen, seed)).toBe(false);
+    expect(matchesTutorialCompleteWhen(lesson.completeWhen, success)).toBe(true);
+    expect(matchesTutorialCompleteWhen(lesson.restartWhen, success)).toBe(false);
+    expect(resolveTutorialLine({ stageId: "specials", storyId: "cc", scfen: success }).comment).toContain("both units explode");
+    const miss = addScAction({ snapshot: parseScFen(seed),
+      action: { timing: "B", color: "w", kind: "deploy", from: "e1", to: "e2", unit: "q" } });
+    const failed = formatScFen(endScTurn(miss.snapshot).next);
+    expect(matchesTutorialCompleteWhen(lesson.completeWhen, failed)).toBe(false);
+    expect(matchesTutorialCompleteWhen(lesson.restartWhen, failed)).toBe(true);
+    const king = addScAction({ snapshot: parseScFen(seed),
+      action: { timing: "C", color: "w", kind: "classical", from: "e1", to: "d2" } });
+    const walked = formatScFen(endScTurn(king.snapshot).next);
+    expect(matchesTutorialCompleteWhen(lesson.completeWhen, walked)).toBe(false);
+    expect(matchesTutorialCompleteWhen(lesson.restartWhen, walked)).toBe(true);
+  });
+
+  it("lets the BattleShip escape the missiles aimed at a1 in the first gas phase", () => {
+    const seed = lessonBoard("specials", "ship").scfen;
+    const queued = addScAction({ snapshot: parseScFen(seed),
+      action: { timing: "B", color: "w", kind: "tacticalJump", from: "a1", to: "b1" } });
+    const end = endScTurn(queued.snapshot);
+    expect(end.events.find(event => event.kind === "charonMissiles")).toMatchObject({ to: "a1", phase: "specialBefore" });
+    expect(end.events.some(event => event.victim)).toBe(false);
+    expect(end.next.placement).toBe("k6b/8/8/8/8/8/8/1Q5K");
+  });
+
+  it("catches the Defense 6 jump and fires Charon in the same second gas phase", () => {
+    const story = storyOf("live-play", "live-play-defense-6");
+    const seed = lessonBoard("live-play", "live-play-defense-6").scfen;
+    const moved = addScAction({ snapshot: parseScFen(seed),
+      action: { timing: "C", color: "w", kind: "classical", from: "e4", to: "g2" } });
+    const queued = addScAction({ snapshot: moved.snapshot,
+      action: { timing: "F", color: "w", kind: "charonMissiles", from: "e4", to: "f1" } });
+    const end = endScTurn(queued.snapshot);
+    expect(end.afterB.placement).toBe(parseScFen(seed).placement);
+    expect(end.events.filter(event => event.phase === "specialAfter")).toMatchObject([
+      { kind: "tacticalJump", from: "d5", to: "f1" },
+      { kind: "charonMissiles", from: "g2", to: "f1", victim: { type: "q", color: "b" } },
+    ]);
+    expect(end.next.ccLives.w).toBe(1);
+    expect(matchesTutorialCompleteWhen(story.completeWhen, formatScFen(end.next))).toBe(true);
   });
 
   it("ship closes Special Moves on a CTA and restarts on the turn-21 tier-3 seed", () => {
@@ -841,7 +897,10 @@ describe("tutorialScript", () => {
   });
 
   it("defers King Damage on specials/cc only when the ENEMY CC is chipped", () => {
-    const r = namedReactions("specials", "cc", "kingDamageLater");
+    const r = namedReactions("specials", "cc", "deployOnArrival", "kingDamageLater", "missed", "deployLast");
+    expectReaction(resolveTutorialLine({
+      stageId: "specials", storyId: "cc", scfen: lessonBoard("specials", "cc").scfen, targetingKind: "deploy",
+    }), r.deployOnArrival);
     const at = (lives: string) =>
       `SCFEN|r6k/8/8/8/8/8/8/4K3|2|${lives}|P|G:01:11|Q:w:;b:`;
     // SCFEN lives field is `<white><black>` — black is the enemy here.

@@ -50,7 +50,7 @@ export function turnBase(variant: number): ScFenSnapshot {
 
 type TurnApi = { addScAction: typeof addScAction; beginScTurn: typeof beginScTurn; endScTurn: typeof endScTurn };
 export type TurnCase = { variant: number; white: number; black: number };
-export function turnCaseOutcome(request: TurnCase, api: TurnApi = { addScAction, beginScTurn, endScTurn }): unknown {
+export function turnCaseOutcome(request: TurnCase, api: TurnApi = { addScAction, beginScTurn, endScTurn }) {
   try {
     const began = api.beginScTurn(turnBase(request.variant));
     if (began.next.phase === "O") return { kind: "terminal-open", began };

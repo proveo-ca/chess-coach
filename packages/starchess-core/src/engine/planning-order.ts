@@ -1,25 +1,32 @@
-// SPEC: _spec/turn-planning.puml, _spec/engine-consolidation.puml
+// SPEC: _spec/turn-planning.puml, _spec/engine-consolidation.puml, _spec/packages/starchess-core/gas-phase-vacancy.puml
 import { parseSquare, sq } from "./board";
 import { canMarineDoubleStep } from "./moves";
+import { gasDestination } from "../rules/specials/gasMovement";
 import type { ScAction, ScActionInput, Square } from "./types";
 
-export const orderBHeadsFirst = (actions: readonly ScAction[]): ScAction[] => {
+export const orderGasPhase = (
+  actions: readonly ScAction[],
+  origin = (action: ScAction) => action.from,
+): ScAction[] => {
   const ordered: ScAction[] = [];
-  const pending = [...actions].sort((a, b) => a.seq - b.seq);
+  const pending: ScAction[] = [], effects: ScAction[] = [], deployments: ScAction[] = [];
+  for (const action of actions) {
+    if (action.kind === "stimStep" || action.kind === "tacticalJump") pending.push(action);
+    else if (action.kind === "deploy") deployments.push(action);
+    else effects.push(action);
+  }
   while (pending.length) {
-    const heads = new Set(pending
-      .filter(action => (action.kind === "stimStep" || action.kind === "tacticalJump") && !!action.to)
-      .map(action => action.from));
     const index = pending.findIndex(action => {
-      if ((action.kind !== "stimStep" && action.kind !== "tacticalJump") || !action.to) return true;
-      const others = new Set(heads);
-      others.delete(action.from);
-      return ![...others].some(from => from === action.to);
+      const to = gasDestination(action, origin(action));
+      return !pending.some(other => other !== action && origin(other) === to);
     });
     ordered.push(index >= 0 ? pending.splice(index, 1)[0]! : pending.shift()!);
   }
-  return ordered;
+  return ordered.concat(effects, deployments);
 };
+
+export const orderBHeadsFirst = (actions: readonly ScAction[]): ScAction[] =>
+  orderGasPhase([...actions].sort((a, b) => a.seq - b.seq));
 
 export const classicalRewriteCoordinatesAfterB = (
   prefix: readonly ScActionInput[],

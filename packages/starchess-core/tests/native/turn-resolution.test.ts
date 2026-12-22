@@ -117,6 +117,7 @@ test("B siege fires in place and F siege follows its own moved Tank", () => {
     { kind: "classical", timing: "C", color: "w", from: "d3", to: "d6" },
   ]));
   expect(before.resolved.moves).toEqual([]);
+  expect(before.next.specialsUsed).toEqual(["d3"]);
   expect(placementToMap(before.next.placement).get("d3")?.type).toBe("r");
   expect(placementToMap(before.next.placement).has("d6")).toBe(false);
   const after = endScTurn(queued(base, [
@@ -126,13 +127,28 @@ test("B siege fires in place and F siege follows its own moved Tank", () => {
   expect(after.next.siegedTanks).toEqual(["d4"]);
 });
 
+test("only actual C travel carries special-use markers between jumps", () => {
+  const base = fixture([["a1", "k", "w"], ["a8", "k", "b"], ["f3", "q", "w"], ["f6", "q", "b"]]);
+  const ended = endScTurn(queued(base, [
+    { kind: "classical", timing: "C", color: "w", from: "f3", to: "f6" },
+    { kind: "tacticalJump", timing: "F", color: "w", from: "f3", to: "e4" },
+    { kind: "tacticalJump", timing: "B", color: "b", from: "f6", to: "e5" },
+    { kind: "classical", timing: "C", color: "b", from: "f6", to: "f3" },
+  ]));
+  expect(ended.resolved.moves).toEqual([{ piece: "q", color: "w", from: "f3", to: "f6" }]);
+  expect(ended.next.specialsUsed).toEqual(["e4", "e5"]);
+});
+
 test("two B jumps onto one initially empty tile destroy both ships", () => {
   const base = fixture([["e1", "k", "w"], ["e8", "k", "b"], ["f3", "q", "w"], ["f6", "q", "b"]]);
   const ended = endScTurn(queued(base, [
     { kind: "tacticalJump", timing: "B", color: "w", from: "f3", to: "e4" },
     { kind: "tacticalJump", timing: "B", color: "b", from: "f6", to: "e4" },
   ]));
-  expect(ended.events.at(-1)).toMatchObject({ victim: { type: "q", color: "w" }, collider: { type: "q", color: "b" } });
+  expect(ended.events).toMatchObject([
+    { kind: "tacticalJump", from: "f3", to: "e4", victim: { type: "q", color: "w" } },
+    { kind: "tacticalJump", from: "f6", to: "e4", victim: { type: "q", color: "b" } },
+  ]);
   expect([...placementToMap(ended.next.placement).values()].filter(piece => piece.type === "q")).toEqual([]);
 });
 

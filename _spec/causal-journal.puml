@@ -9,13 +9,15 @@
 ' covers: packages/contracts/tests/causal-journal.test.ts
 ' covers: packages/starchess-core/tests/native/causal-events.test.ts
 ' covers: packages/starchess-core/tests/native/causal-parity.test.ts
+' covers: packages/contracts/tests/game-session.test.ts
+' covers: packages/starchess-core/src/__tests__/gas/deployLast.test.ts
+' covers: packages/contracts/tests/recipient-privacy.test.ts
 ' details: _spec/causal-journal.md
 ' consolidation goal: _spec/engine-consolidation.puml
-' status: shared implementation unchanged; native test relocation complete; 14/14 fresh layout Bun checks PASS; native/runtime/training qualifications remain separate
 ' stationary CC-shot details: _spec/causal-journal.md
 ' codec boundary: serialized consistency is separate from private producer proof and source-bound replay authority
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
-title Causal journal · shared mutation kernel, layout Bun checks passed
+title Causal journal · shared mutation kernel
 participant "contracts/src/game-session.ts\nGameSession" as SESSION <<app>>
 participant "engine/causal-producer.ts\nhost wrapper" as PRODUCER <<app>>
 participant "engine/resolve.ts\nnative admission facade" as NATIVE <<app>>
@@ -30,6 +32,16 @@ loop Each logical mutation group
   KERNEL -> JOURNAL : bind actual operands; capture live preimage
   KERNEL -> KERNEL : apply actual physical mutation
   KERNEL -> JOURNAL : stable unit / mine IDs; action sequence
+  opt Both Command Centers deploy on one square in the same gas phase
+    KERNEL -> JOURNAL : destroy any non-CC occupant
+    KERNEL -> JOURNAL : collideDeployments(first, second)
+    JOURNAL -> JOURNAL : record both births and dispositions, then both deaths
+    note right of JOURNAL
+      One preimage governs visibility.
+      Neither temporary unit grants sight.
+      Each drop charges its own side.
+    end note
+  end
   opt Successful deferred target application
     KERNEL -> JOURNAL : consume actual live target
     JOURNAL -> JOURNAL : attach target fact before casualty clearing

@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/navigation-chrome.md, _spec/apps/starchess/architecture/reactivity/presentation.md
+// SPEC: _spec/apps/starchess/navigation-chrome.md, _spec/apps/starchess/architecture/reactivity/presentation.md, _spec/apps/starchess/core/board/planning-projection.puml
 import type { ScAction } from "@chess-coach/starchess-core";
 /**
  * StarChess turn chrome — phase chips + queue badges + End + countdown.
@@ -20,6 +20,7 @@ import { Button } from "@chess-coach/ui-web/primitives/Button";
 import { Chip } from "@chess-coach/ui-web/primitives/Chip";
 import { CancelHint } from "~/presentation/hud/components/CancelHint";
 import { queueActionKey, useQueueHint } from "~/presentation/hud/queueHint";
+import { queueActionPathLabel } from "~/presentation/specials/queue";
 import { CountdownRing } from "@chess-coach/ui-web/primitives/CountdownRing";
 import { TeamFrame } from "@chess-coach/ui-web/primitives/TeamFrame";
 import { turnTimeoutMsForTurn } from "~/presentation/constants";
@@ -62,12 +63,6 @@ type TurnBarProps = {
 };
 
 const TURN_DEADLINE_TICK_MS = 200;
-
-const badgeLabel = (a: ScAction): string => {
-  if (a.timing === "C") return `C ${a.from}→${a.to}`;
-  const to = a.to ? `→${a.to}` : "";
-  return `${a.timing} ${a.kind}${to ? ` ${a.from}${to}` : ` ${a.from}`}`;
-};
 
 const toneFor = (timing: ScAction["timing"]): ChipTone => {
   if (timing === "B") return "before";
@@ -186,6 +181,9 @@ export const TurnBar: Component<TurnBarProps> = (props) => {
   };
 
   const chipDirection = createMemo(() => (isCompact() || isQueueOnly() ? "right" : "down"));
+
+  const badgeLabel = (a: ScAction) =>
+    `${a.timing === "C" ? "C" : `${a.timing} ${a.kind}`} ${queueActionPathLabel(a, sideQueue(), store.view.displayedSnapshot().placement)}`;
 
   const queueChip = (a: ScAction) => (
     <CancelHint

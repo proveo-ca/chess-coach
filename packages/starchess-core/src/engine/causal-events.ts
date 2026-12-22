@@ -174,6 +174,23 @@ export class CausalJournal implements ResolutionEffects {
     return id;
   }
 
+  collideDeployments(first: number, second: number): void {
+    const group = this.requireGroup();
+    const a = this.actions.get(first), b = this.actions.get(second);
+    if (a?.kind !== "deploy" || b?.kind !== "deploy" || !a.unit || !b.unit || !a.to || a.to !== b.to ||
+        a.color === b.color || a.timing !== group.phase || b.timing !== group.phase) fail("DEPLOYMENT_COLLISION");
+    const at = a.to;
+    const visibleTo = sides.filter(side => group.cells[side].some(cell => cell.square === at && cell.visibility === "lit"));
+    const arrivals = [[{ type: a.unit, color: a.color }, first, second],
+      [{ type: b.unit, color: b.color }, second, first]] as const;
+    for (const [piece, seq] of arrivals) this.disposition(seq, this.create(piece, at, seq));
+    for (const [piece, , opposingSeq] of arrivals) {
+      const entity = this.unit(piece);
+      this.entities.delete(entity.id);
+      this.emit({ kind: "unit-destroyed", entity, actionSeq: opposingSeq, visibleTo, targets: [] });
+    }
+  }
+
   transform(piece: ScPiece, type: ScPiece["type"], actionSeq: number | null): void {
     const entity = this.unit(piece);
     if (entity.type === "k" || type === "k") fail("CC_TRANSFORM");

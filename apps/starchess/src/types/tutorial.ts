@@ -92,7 +92,6 @@ export type LessonChoreographyId =
   | "kingHuntGraduation"
   | "siegeFocusCounter"
   | "pawnGasDefenseCounter"
-  | "shipSnipeCounter"
   | "mineRa1Counter"
   | "turtledOpeningScript";
 

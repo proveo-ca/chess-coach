@@ -36,6 +36,16 @@ test("journaled init/open/pass retains private identities and returns detached s
   expect(began.journal.finalCells.w).not.toEqual(ended.journal.finalCells.w);
 });
 
+test("a deployment collision needs opposing orders on one square in the active phase", () => {
+  const snapshot = board([["e3", "k", "w"], ["e5", "k", "b"]]);
+  const first = { timing: "B", kind: "deploy", unit: "p", color: "w", from: "e3", to: "e4", seq: 0 } as const;
+  const second = { ...first, color: "b", from: "e5", seq: 1 } as const;
+  for (const other of [{ ...second, color: "w" }, { ...second, timing: "F" }, { ...second, to: "d4" }] as const) {
+    const journal = new CausalJournal(seedCausalState(snapshot), [first, other]);
+    expect(() => journal.group("B", () => journal.collideDeployments(0, 1))).toThrow("DEPLOYMENT_COLLISION");
+  }
+});
+
 test("birth, immediate mine death and native mine multiplicity retain distinct actual identities", () => {
   const snapshot = board([["a1", "k", "w"], ["h8", "k", "b"], ["b2", "n", "b"]]);
   snapshot.mines = [{ color: "b", at: "b2" }, { color: "w", at: "b2" }];

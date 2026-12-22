@@ -1,4 +1,5 @@
-// SPEC: _spec/turn-planning.puml, _spec/engine-consolidation.puml
+// SPEC: _spec/turn-planning.puml, _spec/engine-consolidation.puml, _spec/packages/starchess-core/gas-phase-vacancy.puml
+import { conflictingGasLanding } from "../rules/specials/gasMovement";
 import { MAX_MINES_PER_SIDE } from "./mines";
 import { isScMoveShape, marineSingleTarget } from "./moves";
 import { charonDiagonalSquaresFromSquare, isTankSiegedAfterB, spawnCCAnchorFromMap } from "./planning-specials";
@@ -57,6 +58,39 @@ export const appendTimeSpecialAnchor = (
   prefix: readonly ScActionInput[], side: StarChessColor, from: Square, timing: "B" | "F",
 ): Square => timing === "F" ? sameActorClassical(prefix, side, from)?.to ?? from : from;
 
+type SpecialInput = Extract<ScActionInput, { timing: "B" | "F" }>;
+
+export const plannedMarineOrigin = (
+  prefix: readonly ScActionInput[], action: SpecialInput, knownCC: (at: Square) => boolean,
+): Square => {
+  const at = appendTimeSpecialAnchor(prefix, action.color, action.from, action.timing);
+  return at !== action.from && knownCC(at) ? action.from : at;
+};
+
+export const marineStepFailure = (
+  pieces: ReadonlyMap<Square, ScPiece>, sieged: readonly Square[] | undefined,
+  prefix: readonly ScActionInput[], action: SpecialInput, knownCC: (at: Square) => boolean,
+): "timing" | "ownOccupancy" | null => {
+  const { color, timing, from, to } = action;
+  if (!to) return "ownOccupancy";
+  const origin = plannedMarineOrigin(prefix, action, knownCC);
+  if (origin !== from) {
+    const land = marineSingleTarget(origin, color);
+    if (land && land[1] === (color === "w" ? "8" : "1")) return "timing";
+    if (origin === to || origin[0] !== from[0]) return null;
+  }
+  const occupant = pieces.get(to);
+  if (!occupant) return null;
+  if (occupant.color !== color) return "ownOccupancy";
+  const own = prefix.filter(a => a.color === color);
+  if (own.some(a => a.from === to && (a.kind === "stimStep" || a.kind === "tacticalJump") &&
+    (a.timing === "B" || timing === "F"))) return null;
+  if (timing === "B") return "ownOccupancy";
+  const departure = sameActorClassical(own, color, to);
+  if (!departure || knownCC(departure.to)) return "ownOccupancy";
+  return occupant.type === "r" && isTankSiegedAfterB(to, sieged, own) ? "ownOccupancy" : null;
+};
+
 export type KnownAppendFailure = "actor" | "shape" | "timing" | "mineCap" | "ownOccupancy";
 const PROMOTIONS: readonly SpawnPiece[] = ["q", "r", "b", "n"];
 const UNITS: readonly SpawnPiece[] = ["p", ...PROMOTIONS];
@@ -112,12 +146,8 @@ export const knownAppendFailure = (
     if (sidePrefix.some(value => value.timing === "C")) return "timing";
   } else {
     if (sidePrefix.some(value => value.timing !== "C" && value.from === action.from)) return "timing";
-    if (action.kind === "stimStep" && action.timing === "F") {
-      const classical = sameActorClassical(prefix, side, action.from);
-      const land = classical ? marineSingleTarget(classical.to, side) : null;
-      if (land && Number(land[1]) === lastRank) return "timing";
-    }
   }
+  if (sidePrefix.length && conflictingGasLanding([...sidePrefix, action])) return "ownOccupancy";
   if (action.kind === "spiderMine" &&
       ownMines.size + sidePrefix.filter(value => value.kind === "spiderMine").length >= MAX_MINES_PER_SIDE) return "mineCap";
   if (action.timing === "C") {
@@ -137,12 +167,8 @@ export const knownAppendFailure = (
         if (knownPieces.has(action.to!)) return "ownOccupancy";
         break;
       case "stimStep":
-        if (knownPieces.has(action.to!)) {
-          const classical = sameActorClassical(prefix, side, action.from);
-          const chainHead = sidePrefix.some(value => value.timing === "B" && value.kind === "stimStep" && value.from === action.to);
-          if (!(action.timing === "B" && chainHead) && !(action.timing === "F" && classical?.to === action.to)) return "ownOccupancy";
-        }
-        break;
+        return marineStepFailure(knownPieces, [...ownSiegedTanks], sidePrefix, action,
+          at => knownPieces.get(at)?.type === "k");
       case "spiderMine":
         if (ownMines.has(appendTimeSpecialAnchor(prefix, side, action.from, action.timing))) return "ownOccupancy";
         break;

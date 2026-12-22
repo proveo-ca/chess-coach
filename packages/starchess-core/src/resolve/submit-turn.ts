@@ -37,7 +37,8 @@ import type {
   StarChessColor,
   StarChessPiece,
 } from "../model/types";
-import { classicalRewriteCoordinatesAfterB, orderBHeadsFirst } from "../engine/planning-order";
+import { classicalRewriteCoordinatesAfterB, orderGasPhase } from "../engine/planning-order";
+import { gasDestination } from "../rules/specials/gasMovement";
 import { matchedMarineDouble } from "../engine/native-classical";
 import { assertNativeClassicalDependencies } from "../engine/queue-validation";
 import { assertQueueShape } from "../scfen/codec";
@@ -61,10 +62,7 @@ export type ResolveEvent = {
   to?: Square;
   kind?: ScAction["kind"];
   victim?: { type: StarChessPiece; color: StarChessColor };
-  /**
-   * Jump collision: the occupant at the landing square (`victim`) and the
-   * jumping ship both die. `victim` carries the occupant, `collider` the ship.
-   */
+  /** Arriving unit destroyed on contact. */
   collider?: { type: StarChessPiece; color: StarChessColor };
   mineColor?: StarChessColor;
   /** Wake tile of a mine that chased the arriving unit to `to`. */
@@ -264,30 +262,6 @@ const byTiming = (actions: readonly ScAction[], timing: "B" | "C" | "F") =>
       return a.seq - b.seq;
     });
 
-const orderDeploysAfterMarineSteps = (
-  ordered: ScAction[],
-  board: ReadonlyMap<Square, ScPiece>,
-  origin = (action: ScAction) => action.from,
-) => {
-  for (let i = ordered.length - 1; i >= 0; i--) {
-    const drop = ordered[i]!;
-    if (drop.kind !== "deploy" || !drop.to) continue;
-    const occupant = board.get(drop.to);
-    if (occupant?.type !== "p" || occupant.color === drop.color) continue;
-    for (let j = ordered.length - 1; j > i; j--) {
-      const step = ordered[j]!;
-      if (step.kind !== "stimStep" || step.color !== occupant.color) continue;
-      const from = origin(step);
-      const to = step.timing === "B" ? step.to : marineSingleTarget(from, step.color);
-      if (from !== drop.to && to !== drop.to) continue;
-      ordered.splice(i, 1);
-      ordered.splice(j, 0, drop);
-      break;
-    }
-  }
-  return ordered;
-};
-
 const relocate = (placement: string, from: Square, to: Square, identities?: NativeIdentities, source?: ScAction, effects?: ResolutionEffects): string => {
   const map = placementToMap(placement);
   const piece = map.get(from);
@@ -373,6 +347,7 @@ const applySpecial = (
   mines: ScMine[],
   action: Extract<ScAction, { timing: "B" | "F" }>,
   ignoreAttacksOn: Square[],
+  volleys: Partial<Record<"B" | "F", Map<Square, ScPiece>>>,
   identities?: NativeIdentities,
   effects?: ResolutionEffects,
 ): {
@@ -391,8 +366,9 @@ const applySpecial = (
       // the action's side; anything else fizzles off-board. The event still
       // logs so the timeline plays the volley / fizzle.
       const board = placementToMap(placement);
-      const kill = charonStrikeTarget(board, action.from, action.to, action.color);
-      if (!kill) return { placement, mines };
+      const aimBoard = volleys[action.timing] ??= board;
+      const kill = charonStrikeTarget(aimBoard, action.from, action.to, action.color);
+      if (!kill || !board.has(kill)) return { placement, mines };
       const victim = board.get(kill)!;
       effects?.bindBoard(board);
       effects?.group(action.timing, () => effects.destroy(victim, action.seq));
@@ -409,7 +385,7 @@ const applySpecial = (
       const board = placementToMap(placement);
       const hull = board.get(action.from);
       effects?.bindBoard(board);
-      if (!hull || hull.color !== action.color) return { placement, mines };
+      if (hull?.type !== "q" || hull.color !== action.color) return { placement, mines };
       const occupant = board.get(action.to);
       if (occupant && occupant.color === action.color) return { placement, mines };
       if (occupant && occupant.type !== "k") {
@@ -564,9 +540,19 @@ const withExtraStepLegs = (
   };
 };
 
+const classicalTravel = (resolved: ResolveTurnResult): ResolveMove[] => {
+  const moves = [...resolved.moves];
+  for (const hit of resolved.pathRevealAttacks) {
+    if ((hit.kind !== "capture" && hit.kind !== "ccShot") || !hit.pathRevealFrom) continue;
+    const to = hit.kind === "ccShot" ? hit.stopAt : hit.to;
+    if (to) moves.push({ color: hit.color, piece: hit.piece, from: hit.pathRevealFrom, to });
+  }
+  return moves;
+};
+
 const collectSpecialsUsed = (
   actions: readonly ScAction[],
-  actionsAfterB: readonly ScAction[],
+  classicalMoves: readonly ResolveMove[],
   finalPlacement: string,
   bMoves: readonly ResolveMove[],
   fMoves: readonly { from: Square; to: Square }[],
@@ -574,28 +560,30 @@ const collectSpecialsUsed = (
   warped: readonly { from: Square; to: Square }[] = [],
   fWarped: readonly { from: Square; to: Square }[] = [],
 ): Square[] => {
-  const used = new Set<Square>();
+  const used = new Map<Square, PieceColor>();
   for (const a of actions) {
-    if (a.timing === "B" || a.timing === "F") used.add(a.from);
+    if (a.timing === "B" || a.timing === "F") used.set(a.from, a.color);
   }
-  const migrate = (from: Square, to: Square) => {
-    if (from === to || !used.has(from)) return;
-    used.delete(from);
-    used.add(to);
+  const migrate = (moves: readonly { from: Square; to: Square }[]) => {
+    const marked = moves.map(m => used.get(m.from));
+    for (const m of moves) used.delete(m.from);
+    for (const [i, m] of moves.entries()) {
+      const color = marked[i];
+      if (color) used.set(m.to, color);
+      else used.delete(m.to);
+    }
   };
   const promotedBeforeMove = (p: ResolvePromotion) =>
     bMoves.some(m => m.color === p.color && m.from === p.from && m.to === p.at);
-  for (const m of bMoves) migrate(m.from, m.to);
-  for (const m of warped) migrate(m.from, m.to);
+  migrate([...bMoves, ...warped]);
+  for (const a of actions) if (a.timing === "B" && a.kind === "deploy" && a.to) used.delete(a.to);
   for (const p of promotions) if (promotedBeforeMove(p)) used.delete(p.at);
-  for (const a of actionsAfterB) {
-    if (a.timing === "C") migrate(a.from, a.to);
-  }
-  for (const m of fMoves) migrate(m.from, m.to);
-  for (const m of fWarped) migrate(m.from, m.to);
+  migrate(classicalMoves);
+  migrate([...fMoves, ...fWarped]);
+  for (const a of actions) if (a.timing === "F" && a.kind === "deploy" && a.to) used.delete(a.to);
   for (const p of promotions) if (!promotedBeforeMove(p)) used.delete(p.at);
   const map = placementToMap(finalPlacement);
-  return [...used].filter((sq) => map.has(sq)).sort();
+  return [...used.keys()].filter(sq => map.get(sq)?.color === used.get(sq)).sort();
 };
 
 export const rewriteClassicalAfterB = (
@@ -656,6 +644,7 @@ export const endScTurnKernel = (
     assertNativeClassicalDependencies(snapshot, actions);
   }
   const events: ResolveEvent[] = [];
+  const volleys: Partial<Record<"B" | "F", Map<Square, ScPiece>>> = {};
   const ignoreAttacksOn: Square[] = [];
   let placement = snapshot.placement;
   let mines: ScMine[] = [...(snapshot.mines ?? [])];
@@ -802,49 +791,81 @@ export const endScTurnKernel = (
     });
   }
 
-  /**
-   * `specialBefore` events are collected, not logged, because a gas step whose
-   * marine keeps walking cannot know its own mine outcome until the classical
-   * rewrite has spoken. Flushing the list afterwards keeps `ev-<n>` in queue
-   * order while the held step gets to fill in its blast.
-   */
+  /** B events pending the classical rewrite. */
   type BeforeEvent = { action: ScAction; extra: Partial<ResolveEvent> };
   const identities: NativeIdentities = { units: new Map(), transfers: new Map(), next: 0 };
   for (const [at, piece] of placementToMap(placement)) identities.units.set(at, { ...piece, id: `u:${identities.next++}` });
   const extrasBySeq = new Map<number, BeforeEvent>();
+  const collidedDrops = new Set<ScAction>();
+  const collideDeployments = (
+    drop: Extract<ScAction, { timing: "B" | "F" }>,
+    phase: readonly ScAction[],
+    origin = (action: ScAction) => action.from,
+  ): boolean => {
+    if (collidedDrops.has(drop)) return true;
+    const at = drop.to;
+    if (!at || !drop.unit) return false;
+    sieged.delete(at);
+    const other = phase.find(action => action.kind === "deploy" && action.color !== drop.color && action.to === at);
+    if (other?.kind !== "deploy" || !other.unit) return false;
+    const board = placementToMap(placement);
+    const occupant = board.get(at);
+    if (occupant?.type === "k") throw new Error(`spawn cannot crush Command Center on ${at}`);
+    const crusher = occupant?.color === drop.color ? other : drop;
+    effects?.bindBoard(board);
+    effects?.group(drop.timing, () => {
+      if (occupant) effects.destroy(occupant, crusher.seq);
+      effects.collideDeployments(drop.seq, other.seq);
+    });
+    board.delete(at);
+    identities.units.delete(at);
+    placement = mapToPlacement(board);
+    for (const action of [drop, other]) {
+      collidedDrops.add(action);
+      const extra = { unit: action.unit!, collider: { type: action.unit!, color: action.color },
+        ...(occupant && action === crusher ? { victim: occupant } : {}) };
+      if (action.timing === "B") extrasBySeq.set(action.seq, { action, extra });
+      else log.special("specialAfter", { ...action, from: origin(action) }, extra);
+    }
+    return true;
+  };
   const collided = new Set<ScAction>();
-  const collideMarineSteps = (
+  const collideGasMoves = (
     step: Extract<ScAction, { timing: "B" | "F" }>,
     from: Square,
     to: Square,
     phase: readonly ScAction[],
     origin = (action: ScAction) => action.from,
   ): boolean => {
-    const otherFrom = marineSingleTarget(to, step.color);
-    if (!otherFrom) return false;
-    const other = phase.find(action => action.kind === "stimStep" && action.color !== step.color &&
-      !collided.has(action) && origin(action) === otherFrom && (action.timing === "F" || action.to === to));
+    const other = phase.find(action => action.color !== step.color && !collided.has(action) &&
+      gasDestination(action, origin(action)) === to);
     if (!other) return false;
+    const otherFrom = origin(other);
     const board = placementToMap(placement);
     const first = board.get(from), second = board.get(otherFrom);
-    if (board.has(to) || first?.type !== "p" || first.color !== step.color ||
-        second?.type !== "p" || second.color !== other.color) return false;
+    const twoJumps = step.kind === "tacticalJump" && other.kind === "tacticalJump";
+    if ((!twoJumps && board.has(to)) || first?.color !== step.color || second?.color !== other.color ||
+        first.type !== (step.kind === "stimStep" ? "p" : "q") ||
+        second.type !== (other.kind === "stimStep" ? "p" : "q")) return false;
     effects?.bindBoard(board);
     effects?.group(step.timing, () => {
       effects.destroy(first, other.seq);
       effects.destroy(second, step.seq);
     });
-    for (const [action, at] of [[step, from], [other, otherFrom]] as const) {
+    for (const [action, at, victim] of [[step, from, first], [other, otherFrom, second]] as const) {
       collided.add(action);
       board.delete(at);
-      const move = { piece: "p" as const, color: action.color, from: at, to };
-      const extra = { victim: { type: "p" as const, color: action.color } };
+      if (action.kind === "stimStep") {
+        const moves = action.timing === "B" ? bMoves : fMoves;
+        moves.push({ piece: "p", color: action.color, from: at, to });
+      } else {
+        ignoreAttacksOn.push(at);
+      }
+      const extra = { victim };
       if (action.timing === "B") {
         identities.units.delete(at);
-        bMoves.push(move);
         extrasBySeq.set(action.seq, { action, extra });
       } else {
-        fMoves.push(move);
         log.special("specialAfter", { ...action, from: at, to }, extra);
       }
     }
@@ -877,15 +898,14 @@ export const endScTurnKernel = (
   };
 
   const before = byTiming(actions, "B");
-  const orderedB = (["w", "b"] as const).flatMap(color =>
-    orderBHeadsFirst(before.filter(a => a.color === color)),
-  );
-  for (const a of orderDeploysAfterMarineSteps(orderedB, identities.units)) {
+  const orderedB = orderGasPhase(before);
+  for (const a of orderedB) {
     if (a.timing !== "B" || collided.has(a)) continue;
-    if (a.kind === "stimStep") {
+    if (a.kind === "deploy" && collideDeployments(a, orderedB)) continue;
+    if (a.kind === "stimStep" || a.kind === "tacticalJump") {
       const actor = identities.units.get(a.from);
-      if (actor?.type !== "p" || actor.color !== a.color) continue;
-      if (a.to && collideMarineSteps(a, a.from, a.to, orderedB)) continue;
+      if (actor?.color !== a.color || actor.type !== (a.kind === "stimStep" ? "p" : "q")) continue;
+      if (a.to && collideGasMoves(a, a.from, a.to, orderedB)) continue;
     }
     if (a.kind === "siegeMode") {
       if (toggleTankSiege(placement, sieged, a.color, a.from, effects, "B", a.seq)) {
@@ -912,7 +932,7 @@ export const endScTurnKernel = (
       ? { placement, mines }
       : held
         ? { placement: relocate(placement, a.from, a.to!, identities, a, effects), mines }
-        : applySpecial(placement, mines, a, ignoreAttacksOn, identities, effects);
+        : applySpecial(placement, mines, a, ignoreAttacksOn, volleys, identities, effects);
     const event: BeforeEvent = { action: a, extra: {} };
     const relocated = applied.placement !== placement;
     const stepped =
@@ -946,11 +966,15 @@ export const endScTurnKernel = (
   // it only reads occupancy of the *continuation* tile, which no held blast can
   // change, so asking it before the blast lands is exact rather than a guess.
   const lostSteps = [...collided];
+  for (const [action, transfer] of identities.transfers) {
+    if (identities.units.get(transfer.to)?.id !== transfer.actor.id) lostSteps.push(action);
+  }
   const surviving = lostSteps.length ? actions.filter(a =>
     a.timing !== "C" || !classicalRewriteCoordinatesAfterB(lostSteps, a)) : actions;
   const actionsAfterB = rewriteClassicalAfterB(surviving, placement);
   for (const step of heldExtraSteps) {
     const { at, action } = step;
+    if (lostSteps.includes(action)) continue;
     const continues = actionsAfterB.some(
       (c) => c.timing === "C" && c.color === action.color && c.from === at,
     );
@@ -967,7 +991,7 @@ export const endScTurnKernel = (
     };
     applyGasPromotion(action, at, !blast.mineColor);
   }
-  for (const a of before) {
+  for (const a of orderedB) {
     const event = extrasBySeq.get(a.seq);
     if (event) log.special("specialBefore", event.action, event.extra);
   }
@@ -1055,40 +1079,22 @@ export const endScTurnKernel = (
     return finish({ resolved, afterB, bMoves, queue: [...actions] });
   }
 
-  const afterOrigin = (a: ScAction, boardAfter: ReadonlyMap<Square, ScPiece>): Square => {
-    const origC = classicalFor(actions, a.color);
-    const rewrittenC = classicalFor(actionsAfterB, a.color);
-    const candidates: Square[] = [a.from];
-    if (rewrittenC) candidates.push(rewrittenC.to, rewrittenC.from);
-    if (origC) candidates.push(origC.to, origC.from);
-    // Move-then-gas only rewrites the origin when the unit's OWN classical
-    // moved it (C.from === F.from). Otherwise the F special stays on its
-    // arming square — borrowing another unit's post-move square would teleport
-    // mines/steps/shots onto units that never armed them.
-    const ownMove =
-      rewrittenC && rewrittenC.from === a.from
-        ? rewrittenC
-        : origC && origC.from === a.from
-          ? origC
-          : null;
-    return ownMove
-      ? (candidates.find((s) => {
-          const p = boardAfter.get(s);
-          return !!p && p.color === a.color;
-        }) ?? a.from)
-      : a.from;
+  const classicalMoves = classicalTravel(resolved);
+  const phaseOrigin = (a: ScAction): Square => {
+    const ownMove = classicalMoves.find(m => m.color === a.color && m.from === a.from);
+    return ownMove && boardAfterMove.get(ownMove.to)?.color === a.color ? ownMove.to : a.from;
   };
-
-  const phaseOrigin = (a: ScAction) => afterOrigin(a, boardAfterMove);
-  const orderedF = orderDeploysAfterMarineSteps(byTiming(actions, "F"), boardAfterMove, phaseOrigin);
+  const orderedF = orderGasPhase(byTiming(actions, "F"), phaseOrigin);
+  const occupiedAtContact = new Set<Square>();
   for (const a of orderedF) {
     if (a.timing !== "F" || collided.has(a)) continue;
     const boardAfter = placementToMap(placement);
-    const at = afterOrigin(a, boardAfter);
+    const at = phaseOrigin(a);
     const actor = boardAfter.get(at);
     // Fire-and-forget Charon resolves from the queued square even with no
     // live Mecha; every other F special needs its actor.
     if ((!actor || actor.color !== a.color) && a.kind !== "charonMissiles") { noBirth([a]); continue; }
+    if (a.kind === "deploy" && collideDeployments(a, orderedF, phaseOrigin)) continue;
 
     const rewritten: ScAction =
       a.kind === "spiderMine"
@@ -1104,11 +1110,19 @@ export const endScTurnKernel = (
       continue;
     }
 
+    const landing = gasDestination(a, at);
+    if (landing) {
+      if (collideGasMoves(a, at, landing, orderedF, phaseOrigin)) continue;
+      const occupant = boardAfter.get(landing);
+      if (occupant) {
+        occupiedAtContact.add(landing);
+        if (a.kind === "tacticalJump" && occupant.color === a.color) continue;
+      }
+    }
     if (a.kind === "stimStep") {
       if (!actor || actor.type !== "p") continue;
-      const to = marineSingleTarget(at, a.color);
-      if (to && collideMarineSteps(a, at, to, orderedF, phaseOrigin)) continue;
-      if (!to || boardAfter.has(to)) {
+      const to = landing;
+      if (!to || occupiedAtContact.has(to)) {
         // The Extra Step never lands, so `at` *is* the destination: a mine the
         // classical leg held back for this hop has to fire here instead.
         const held = applyArrivalMine(placement, mines, [at], a.color, actor, undefined, effects, "F", a.seq);
@@ -1159,7 +1173,7 @@ export const endScTurnKernel = (
       continue;
     }
 
-    const applied = applySpecial(placement, mines, rewritten, ignoreAttacksOn, undefined, effects);
+    const applied = applySpecial(placement, mines, rewritten, ignoreAttacksOn, volleys, undefined, effects);
     if (
       a.kind === "tacticalJump" &&
       rewritten.to &&
@@ -1210,7 +1224,7 @@ export const endScTurnKernel = (
     queue: [...actions],
     specialsUsed: collectSpecialsUsed(
       collided.size ? actions.filter(a => !collided.has(a)) : actions,
-      actionsAfterB,
+      classicalMoves,
       placement,
       bMoves,
       fMoves,

@@ -26,13 +26,14 @@ test("hidden-prefix Hoverbike twins keep actual target facts but identical actin
   expect(bytes(left.settled.w.batch)).not.toContain("engine:");
 });
 
-test("retired-enemy-siege discovery step differences do not change recipient bytes", () => {
+test("crushing a Tank clears its siege mode before path discovery and preserves recipient privacy", () => {
   const opening = causalBoard([["a1", "r", "w"], ["b3", "k", "w"], ["a4", "r", "b"], ["a8", "p", "b"], ["h8", "k", "b"]],
     { mines: [{ color: "b", at: "a4" }] });
   const actions: ScActionInput[] = [{ kind: "deploy", timing: "B", color: "w", from: "b3", to: "a4", unit: "p" }, move("w", "a1", "a8")];
   const tank = recipientRun(opening, actions), siege = recipientRun({ ...opening, siegedTanks: ["a4"] }, actions);
   expect(tank.native.ended.journal.discoveries[0]!.returnedStep).toBe(5);
-  expect(siege.native.ended.journal.discoveries[0]!.returnedStep).toBe(3);
+  expect(siege.native.ended.result.afterB.siegedTanks).toEqual([]);
+  expect(siege.native.ended.journal.discoveries[0]!.returnedStep).toBe(5);
   expect(bytes(tank.settled.w.batch)).toBe(bytes(siege.settled.w.batch));
   expect(siege.settled.w.batch.observation.economy).toMatchObject({ ownPaidDestroyed: 1, ownPaidSurviving: 0, enemyLoss: { confirmedUnitCount: 2 } });
 });

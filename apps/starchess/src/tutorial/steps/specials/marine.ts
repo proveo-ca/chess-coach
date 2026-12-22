@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/storybook-projection.puml
+// SPEC: _spec/apps/starchess/architecture/storybook-projection.puml, _spec/packages/starchess-core/gas-phase-vacancy.puml
 import type { TutorialStoryScript } from "~/tutorial/tutorialScript";
 
 export const marine = {
@@ -9,7 +9,7 @@ export const marine = {
     stored: 4,
     endTurnAfterQueue: "moveAndSpecial",
     armTimer: false,
-    docs: "Turn 1: move, then gas (order matters not). Turn 2: gas first for the slip-away, then move off the ghost \u00b7 End to resolve.",
+    docs: "Move first and give the Marine an Extra Step from its new square. On the next turn use gas first, then move the ghost.",
   },
   comment: "Order a Marine to move.",
   emotion: "idle",
@@ -35,7 +35,7 @@ export const marine = {
     {
       // Turn-1 gas queued, before or after the move.
       when: { kind: "scfen", re: /^(?=SCFEN\|[^|]+\|1\|)(?=.*[BF]=stimStep:)/ },
-      say: "Oh, yeah!",
+      say: "Your Marine can step into a square an ally just left. With two Marines in a file, give the front one gas first.",
       emotion: "watching",
     },
     {
@@ -50,7 +50,7 @@ export const marine = {
       // seed); the King on e1 cannot match. First match wins, so once
       // gas is queued the cheer above takes over.
       when: { kind: "scfen", re: /^(?=SCFEN\|[^|]+\|1\|)(?=.*Q:w:[^;]*C=[de][23])/ },
-      say: "You just queued an intent! \nIt looks like a ghost. \n\nSee that gas canister in the bottom? Drag and drop it into that transparent Marine.",
+      say: "Drag gas onto the transparent Marine. After a move or capture, it steps forward from its new square.",
       emotion: "idle",
     },
     {

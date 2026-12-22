@@ -8,6 +8,7 @@
 import type { Square } from "../model/square";
 
 import { placementToMap } from "../board/placement";
+import { getSideVision } from "../board/vision";
 import { charonDiagonalSquares } from "./specials/mechaCharon";
 import { minesFor, MAX_MINES_PER_SIDE, mineAt } from "../board/mines";
 import { isTankSiegedAfterB } from "../board/siege";
@@ -15,7 +16,7 @@ import { hasExactCCPair } from "../scfen/codec";
 import { spawnCCAnchor } from "./specials/adjacent";
 import { marineSingleTarget } from "./specials/stimStep";
 import type { ScAction, ScActionInput, ScFenSnapshot } from "../model/types";
-import { classifyClassicalVacancy, gasPairKey, type ClassicalVacancy } from "../engine/planning-intents";
+import { marineStepFailure, classifyClassicalVacancy, gasPairKey, type ClassicalVacancy } from "../engine/planning-intents";
 export { classifyClassicalVacancy, gasPairKey } from "../engine/planning-intents";
 export type { ClassicalVacancy } from "../engine/planning-intents";
 
@@ -260,45 +261,15 @@ export const assertSpecialLegal = (
           "stimStep onto last rank needs promotion",
         );
       }
-      // Move-then-gas (F after C): post-C +1 must not be last rank either —
-      // that path relocates onto 8/1 with no promotion picker. Convert to
-      // gas-first + classical (or gas-only promote from the approach rank).
-      if (action.timing === "F") {
-        const c = (snap.queue?.actions ?? []).find(
-          (a) =>
-            a.timing === "C" &&
-            a.kind === "classical" &&
-            a.color === action.color &&
-            a.from === action.from,
-        );
-        if (c && c.timing === "C") {
-          const land = marineSingleTarget(c.to, action.color);
-          if (land && Number(land[1]) === lastRank) {
-            throw new ScValidateError(
-              "SC_SPECIAL",
-              "stimStep after move onto last rank needs gas-first + promotion",
-            );
-          }
-        }
+      const knownCC = (at: Square) => getSideVision(map, action.color, {
+        mines: snap.mines,
+        tankModeFor: square => snap.siegedTanks?.includes(square) ? "siege" : "tank",
+      }).litSquares.has(at) && map.get(at)?.type === "k";
+      const failure = marineStepFailure(map, snap.siegedTanks, snap.queue?.actions ?? [], action, knownCC);
+      if (failure === "timing") {
+        throw new ScValidateError("SC_SPECIAL", "stimStep after move onto last rank needs gas-first + promotion");
       }
-      // F after C: dest may be free only post-classical; queue-time checks
-      // planning placement. For F, allow occupied-by-self-from when C will leave.
-      if (map.has(action.to)) {
-        const c = (snap.queue?.actions ?? []).find(
-          (a) => a.timing === "C" && a.color === action.color && a.from === action.from,
-        );
-        const chainHead = (snap.queue?.actions ?? []).some(
-          (a) =>
-            a.timing === "B" &&
-            a.kind === "stimStep" &&
-            a.color === action.color &&
-            a.from === action.to,
-        );
-        if (action.timing === "B" && chainHead) return;
-        if (!(action.timing === "F" && c && c.timing === "C" && c.to === action.to)) {
-          throw new ScValidateError("SC_SPECIAL", "stimStep blocked");
-        }
-      }
+      if (failure) throw new ScValidateError("SC_SPECIAL", "stimStep blocked");
       break;
     }
     case "spiderMine": {

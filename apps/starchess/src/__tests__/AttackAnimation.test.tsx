@@ -1,3 +1,4 @@
+// SPEC: _spec/apps/starchess/timeline/cue-projection.puml
 import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -5,6 +6,28 @@ import { AttackAnimation } from "~/presentation/animations/components/AttackAnim
 import type { AttackCue } from "~/types/cues";
 
 afterEach(cleanup);
+
+describe("Charon missiles after a Tactical Jump", () => {
+  const volley = (fizzle: boolean) => {
+    const shot: AttackCue = {
+      id: "ch0", color: "w", piece: "b", anim: "mechaCharon",
+      from: "d5", to: fizzle ? "h1" : "e4", fizzle,
+    };
+    const { container } = render(() => <AttackAnimation cues={[shot]} boardWidth={400} boardHeight={400} />);
+    expect(container.querySelectorAll("[data-charon-missile]")).toHaveLength(2);
+    return container.querySelector<HTMLElement>('[class*="charonImpact"]');
+  };
+
+  it("centers the burst over the incoming ship on e4", () => {
+    const burst = volley(false);
+    expect(burst?.style.left).toBe("225px");
+    expect(burst?.style.top).toBe("225px");
+  });
+
+  it("sends both missiles off-board without a burst when the ship escapes", () => {
+    expect(volley(true)).toBeNull();
+  });
+});
 
 const CC_SHOT: AttackCue = {
   id: "a0",

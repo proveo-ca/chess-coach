@@ -8,13 +8,18 @@
 ' covers: packages/starchess-core/src/rules/validation.ts
 ' covers: packages/starchess-core/tests/native/queue-action.test.ts
 ' covers: packages/starchess-core/tests/native/planning-intents.test.ts
+' covers: packages/starchess-core/src/engine/planning-order.ts
+' covers: packages/starchess-core/tests/native/native-classical.test.ts
+' covers: packages/starchess-core/tests/native/planning-corpus.ts
+' covers: packages/starchess-core/tests/native/fixtures/canonical-planning.json
+' Related: _spec/packages/starchess-core/gas-phase-vacancy.puml
 ' Related: _spec/ml-expanded-learning.puml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 title Recipient-local queue eligibility primitives
 component "Known recipient board + own mines / siege" as KNOWN <<app>>
 component "Ordered own action prefix" as PREFIX <<app>>
 component "Known append constraints\nactor / shape / timing / vacancy" as APPEND <<app>>
-component "Heads-first B dependency order\nstructural C rewrite" as ORDER <<app>>
+component "B movers in dependency order\nthen effects, then deployments\nstructural C rewrite" as ORDER <<app>>
 component "Own-unit dependency fold\ninsertion and resulting contexts" as FOLD <<app>>
 component "Live / native-drop eligibility\nindependent insertion diagnostic" as RESULT <<app>>
 component "Authoritative queue edits\nshape / dependency checks + gas debit/refund" as EDIT <<app>>
@@ -30,6 +35,13 @@ ORDER ARROW_MAIN FOLD
 KNOWN ARROW_MAIN FOLD : own units only
 FOLD ARROW_MAIN RESULT
 RESULT ARROW_MAIN EDIT : validate before publishing edits
+note right of ORDER
+  Extra Steps and Tactical Jumps vacate
+  their origins before a replacement lands.
+  The new unit starts without siege mode.
+  The resolver checks actual contact
+  when it sees both players' orders.
+end note
 note right of CAP
   Each pending mine counts toward the cap
   before either side resolves its actions.

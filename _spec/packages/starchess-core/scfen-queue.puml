@@ -1,6 +1,10 @@
 @startuml scfen-queue
 ' SPEC: _spec/packages/starchess-core/scfen-queue.puml
-' purpose: Queue ABNF, per-side shape (≤1 C + one special per unit, B and/or F), resolve order B < C < F then w then b.
+' purpose: Queue ABNF, per-side shape (≤1 C + one special per unit, B and/or F), resolve order B < C < F.
+' covers: packages/starchess-core/src/scfen/codec.ts
+' covers: packages/starchess-core/src/engine/planning-order.ts
+' covers: packages/starchess-core/src/rules/specials/gasMovement.ts
+' covers: packages/starchess-core/src/__tests__/gas/gasMoverContact.test.ts
 !include ../../themes/proveo.puml
 
 skinparam packageStyle rectangle
@@ -13,13 +17,13 @@ package "ABNF" {
   component "sideQueue\nside \":\" [action *(\",\" action)]\naction = special / classical\n(wire order = seq order)" as SQ <<async>>
   component "special\n(\"B\" / \"F\") \"=\" kind \":\" from\n[\":\" to [\":\" unit]]" as SP <<app>>
   component "classical\n\"C=\" from to [promotion]" as CL <<app>>
-  component "kind\nspawn / stimStep / spiderMine /\nbishopSnipe / siegeMode / tacticalJump" as KD <<db>>
+  component "kind\ndeploy / stimStep / spiderMine /\ncharonMissiles / siegeMode / tacticalJump" as KD <<db>>
 }
 
 package "Shape & order" {
   component "Per side: ≤1 classical + **one special per unit**\n**before and/or after** it (B and F may mix)" as SHAPE <<async>>
   component "Resolve rank: B < C < F" as RANK <<app>>
-  component "Then white, then black" as WB <<app>>
+  component "B and F on both sides\nMove → resolve effects → deploy" as WB <<app>>
 }
 
 package "packages/starchess-core" {
@@ -58,7 +62,7 @@ note right of CL
 end note
 
 note right of KD
-  ""kind = 'spawn' / 'stimStep' / 'spiderMine' /""
+  ""kind = 'deploy' / 'stimStep' / 'spiderMine' /""
   ""       'charonMissiles' / 'siegeMode' / 'tacticalJump'""
 end note
 
@@ -66,7 +70,12 @@ note bottom
   Ordering rules: **≤1 C per side** and **one special per unit** (keyed on
   ""from""). Timing is free — **B and/or F** — so a side may act before *and*
   after its own classical in one turn, on different units (gas budgets the rest).
-  Resolve rank **B < C < F**, then **w then b**.
+  The wire records side order. It grants neither color priority.
+  A side cannot aim a jump and an Extra Step at one landing
+  in the same phase. Check the effective target even if C comes last.
+  Opposing orders remain independent.
+  Resolve **B < C < F**. In B and F, both sides move before
+  Charon and other effects. Both sides deploy last.
   F specials rewrite actor square to the unit's post-C position
   (move-then-gas lands on the destination).
 end note

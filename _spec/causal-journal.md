@@ -48,6 +48,19 @@ An enemy casualty becomes a witness only if the actual live victim was geometric
 Retiring a vision source changes subsequent visibility.
 Final snapshots cannot retroactively justify witnesses.
 
+### Two deployments on one square
+
+In a single B or F phase, both Command Centers finish their deployments.
+The resolver crushes any non-CC occupant and calls `collideDeployments` in the same mutation group.
+The journal verifies opposite sides, one destination and one active phase.
+It records a distinct birth and paid disposition per order before recording each death against the opposing order.
+Both costs stand even though the final square is empty.
+A skipped deployment on an already terminal turn has no birth.
+
+The preimage determines who can see the landing.
+Neither temporary unit adds vision.
+The [contact matrix](packages/starchess-core/gas-phase-vacancy.puml) links to the engine, session and presentation tests.
+
 ## Native path discovery
 
 Keep query inputs/results private, including actual mode/mines inputs, evaluated squares and returned discovery step.

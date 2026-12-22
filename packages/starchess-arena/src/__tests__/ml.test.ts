@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-cc-tracking.puml
+// SPEC: _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-cc-tracking.puml, _spec/turn-resolution.puml
 import { createHash } from "node:crypto";
 import { addScAction, beginScTurn, parseScFen, seedKvsForOpening, UNIT_COST } from "@chess-coach/starchess-core";
 import { describe, expect, it } from "vitest";
@@ -21,11 +21,15 @@ describe("ML arena player", () => {
     [0, false, "7eaffc428aee2552b5965c6edab5c8e30806c7f72357a0c46466b9adfa2266a8"],
     [0, true, "c6692e7e09457af7653ef7877e37dda992772354628d672ded2bd18924816d5a"],
     [129, false, "c238ace134e5dad8efb25557a8d31843e1428d32f77f417da379d124492c4a1b"],
-    [129, true, "77092bd9e15a0cc5fd3f3f46cded9566a0848ceb849ddf6120fa87b42feac906"],
+    [129, true, "1949bb2be627c1ff7980ba92cee679d217def3000ab76c2b9dad410db172842d"],
   ] as const)("preserves Naive and Strategic positions and queues for seed %i, swap %s", async (seed, swap, expected) => {
     const players = swap ? { w: naiveScript(), b: strategicScript() } : { b: naiveScript(), w: strategicScript() };
     const { plies, meta } = await runMatch({ seed, players });
     expect(meta.status).toBe("finished");
+    if (seed === 129 && swap) {
+      expect(plies[6]!.resolve.queue).toContainEqual(expect.objectContaining({ kind: "spiderMine", color: "w", from: "d4" }));
+      expect(plies[6]!.resolve.next.specialsUsed).toBeUndefined();
+    }
     const payload = plies.map(ply => [ply.scfen, ply.resolve.queue]);
     expect(createHash("sha256").update(JSON.stringify(payload)).digest("hex")).toBe(expected);
   });

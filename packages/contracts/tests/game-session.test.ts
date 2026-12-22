@@ -30,6 +30,28 @@ test("explicit banks debit deployment once, grant settlement income once and sur
   expect(pass.bank).toEqual({ w: 2, b: 5 });
 });
 
+for (const timing of ["B", "F"] as const) {
+  test(`both sides pay for a simultaneous ${timing} deployment collision`, () => {
+    const initial = seedGame(causalBoard([["e3", "k", "w"], ["e5", "k", "b"]]), { w: 12, b: 12 });
+    const ended = settleGame(openGame(initial).session, {
+      w: [{ kind: "deploy", timing, color: "w", from: "e3", to: "e4", unit: "r" }],
+      b: [{ kind: "deploy", timing, color: "b", from: "e5", to: "e4", unit: "q" }],
+    }).session;
+    expect(ended.snapshot.placement).toBe(initial.snapshot.placement);
+    expect(ended.bank).toEqual({ w: 10, b: 6 });
+    for (const [side, cost] of [["w", 5], ["b", 9]] as const) {
+      const batch = ended.batches[side];
+      const economy = batch.observation.economy;
+      expect(economy).toMatchObject({ ownPaidDebits: cost, ownPaidDestroyed: cost, ownPaidSurviving: 0, ownPaidWasted: 0 });
+      expect(economy.receipts).toHaveLength(1);
+      expect(economy.receipts[0]!.disposition).toEqual({ kind: "materialized", lineageId: `${side}:unit:created:1` });
+      expect(batch.events.filter(event => event.kind === "enemy-unit-destruction-witnessed")).toHaveLength(1);
+      expect(batch.events.some(event => event.kind === "vision")).toBe(false);
+      expect(decodeRecipientBatch(encodeRecipientBatch(batch))).toEqual(batch);
+    }
+  });
+}
+
 test("paid basis survives promotion and retires independently of replacement value", () => {
   const seed = seedGame(causalBoard([["d6", "k", "w"], ["f7", "k", "b"]]), { w: 12, b: 12 });
   const first = settleGame(openGame(seed).session, { w: [

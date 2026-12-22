@@ -1,6 +1,14 @@
 @startuml mecha-charon
 ' SPEC: _spec/specials/mecha-charon.puml
 ' purpose: Mecha Charon rename (bishopCharon -> mechaCharon) + ship-collision free-aim redesign — IMPLEMENTED.
+' covers: packages/starchess-core/src/rules/specials/mechaCharon.ts
+' covers: packages/starchess-core/src/resolve/submit-turn.ts
+' covers: packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts
+' covers: packages/starchess-core/src/__tests__/gas/deployLast.test.ts
+' covers: apps/starchess/src/tutorial/steps/live-play/live-play-defense-6.ts
+' covers: apps/starchess/src/tutorial/steps/specials/ship.ts
+' covers: apps/starchess/src/__tests__/AttackAnimation.test.tsx
+' covers: apps/starchess/src/__tests__/charonArmed.test.ts
 !include ../themes/proveo.puml
 
 skinparam packageStyle rectangle
@@ -10,7 +18,7 @@ title Mecha Charon Missiles · Rename + Ship-Collision Free Aim
 
 package "packages/starchess-core — rules" {
   component "rules/specials/mechaCharon.ts\ncharonDiagonalSquares (free aim)\ncharonTargetShips (AI kill list)\ncharonStrikeTarget (kill check)\ncharonRayEdge (fizzle edge)\nplacementAfterMechaCharon()" as RULE <<app>>
-  component "rules/validation.ts\nbishopSnipe case: any Mecha diagonal queues\nCharon requires mecha / needs aim square /\naim must be on a Mecha diagonal" as VAL <<error>>
+  component "rules/validation.ts\ncharonMissiles accepts any Mecha diagonal\nCharon requires mecha / needs aim square /\naim must be on a Mecha diagonal" as VAL <<error>>
   component "resolve/submit-turn.ts\nfire-and-forget: paid gas resolves\nfrom queued square (no live Mecha needed)\nkill iff aim is first ship for action color\nF origin rewrites only on own C move" as RES <<app>>
   component "ai/strategies/captures.ts\n+ strategic twin + plans/stacks.ts\n1 candidate per killable ship, CHARON_COMBO kept" as AI <<app>>
 }
@@ -45,6 +53,19 @@ note right of RULE
   Engine stays omniscient; fog filters highlights only.
 end note
 
+note bottom of RES
+  **B and F** · Evaluate rays after steps and jumps.
+  A ship hit by one volley still screens the rest.
+  Charon d5 → e4 hits a ship jumping h8 → e4.
+  A ship jumping away escapes.
+  A B deployment evades B fire but faces F fire.
+end note
+
+note right of VFX
+  Only a Mecha that fired shows launchers.
+  Capturing a gas user clears that unit's marker.
+end note
+
 note right of VAL
   **Superseded behavior.**
   ""charonTargetQueen"": exactly one enemy queen
@@ -67,10 +88,10 @@ note bottom
   SCFEN kind ""charonMissiles"", store action ""OPEN_BISHOP_SNIPE"",
   VFX cue ""bishopCharon"" stay frozen for replay compat.
   ----
-  **2nd gas phase (F) dynamics.** B evaluates on turn-open placement;
-  F on post-C placement. F Charon now projects attack+death cues
-  (previously B-only). Ally ships screen; empty diagonals are
-  selectable and fizzle visibly instead of rejecting.
+  **Timing.** B starts on the turn-open board. F starts after C.
+  Both use the board after gas movement and before deployment.
+  Both show the volley and any death. Ally ships screen the target.
+  A shot into empty space flies off the board.
   ----
   **Decided (human).**
   R1 F-drift / empty ray → fizzle with off-board flight animation

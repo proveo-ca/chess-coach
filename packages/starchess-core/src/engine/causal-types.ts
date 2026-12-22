@@ -51,6 +51,7 @@ export interface ResolutionEffects {
   destroy(piece: ScPiece, seq: number | null): void;
   move(piece: ScPiece, from: Square, to: Square, seq: number | null): void;
   create(piece: ScPiece, square: Square, seq: number): EngineUnitId;
+  collideDeployments(first: number, second: number): void;
   transform(piece: ScPiece, type: ScPiece["type"], seq: number | null): void;
   mode(piece: ScPiece, mode: TankMode, seq: number): void;
   mineCreate(mine: ScMine, seq: number): void;

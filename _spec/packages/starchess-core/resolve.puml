@@ -3,7 +3,7 @@
 ' purpose: Rank-major resolve — turn-open king-checks (before intent) → End: B → C → F.
 ' covers: packages/starchess-core/src/resolve/resolve-turn.ts
 ' covers: packages/starchess-core/src/resolve/submit-turn.ts
-' covers: packages/starchess-core/src/__tests__/rook/**
+' covers: packages/starchess-core/src/__tests__/tank/**
 ' see also: _spec/packages/starchess-core/gas-phase-vacancy.puml
 !include ../../themes/proveo.puml
 
@@ -13,7 +13,7 @@ start
 
 :Take planning snap — turn N is open;
 
-:**Turn-open legal king-checks** — ""beginScTurn"" — fog-visible, implicit,\nwhite then black — ""applyPendingCCShots"".\nResolved **before** players choose intent. A unit that\nbreaks contact later this turn already paid a **parting shot**;
+:**Turn-open legal king-checks** — ""beginScTurn"" — fog-visible, implicit,\nboth sides fire — ""applyPendingCCShots"".\nResolved **before** players choose intent. A unit that\nbreaks contact later this turn already paid a **parting shot**;
 
 if (the two kings are adjacent?) then (yes)
   :**King duel** — a king is a legal checker of the enemy king.\nThe collector loops **both** king colours independently, so\ncontact is always **mutual**. Damage is **per checker**: every\nunit checking a king costs it 1 HP, so N checkers = N HP.\nKings leap — ""leapsPiece"" — never the blocker / collision\nbranch: adjacency always chips, nothing is captured, the\nplacement is untouched;
@@ -31,9 +31,11 @@ endif
 
 :End / timeout — ""endScTurn"" — live passes\n""skipTurnStartChecks"" when checks already applied;
 
-:Apply rank **B** specials — white then black\n— spawn / mine / warp / siege;\n**Presentation:** gas absorb VFX — canister drops\nfrom the top of the actor square — left / mid / right —\ninto the unit; green special-used aura eases in;
+:Resolve **B** on both sides. Extra Steps and Tactical Jumps move first.\nCharon checks the resulting board. Mine drops and siege resolve.\nDeploy last. Two drops on one square destroy both units;\n**Presentation:** gas absorb VFX — canister drops\nfrom the top of the actor square — left / mid / right —\ninto the unit; green special-used aura eases in;
 
 note right
+  Two incoming ships collide before landing.
+  Leave a Marine or other occupant and any mine intact.
   **Arrivals × mine** (""applyArrivalMine"") — mines are **never occupancy**, so a
   mined tile is always a legal landing (""tacticalJumpTargets"" only drops occupied
   squares). None of these **attack** the tile, so a **hostile** mine detonates on
@@ -47,7 +49,6 @@ note right
     mine; a crushed ally or enemy occupant still reports as ""victim"" (one tile, two deaths).
   Events carry ""mineColor"" + the dead hull as ""victim"" (a mined ""spawn"" names
   its unit in ""unit""); cues ""armm"" boom → ""armd"" wreck.
-  The Adjutant never queues a step / drop onto a mine it can see.
 end note
 
 :Rank **C** — classical for both sides against\nthe same start board — ""resolveTurn"";
@@ -131,7 +132,7 @@ note right
   ""prv"" wreck, replayed off the ""afterMove"" mine snapshot).
 end note
 
-:Apply rank **F** specials — white then black\n— post-move siege / late drops;\n**Presentation:** same gas absorb drop + aura as B;
+:Repeat the gas order in **F** from actual C positions.\nMove both sides → resolve effects → deploy last;\n**Presentation:** same gas absorb drop + aura as B;
 
 if (either king at 0 HP after all ranks?) then (yes)
   :Next snap phase **O** — terminal and **absorbing**;
@@ -201,9 +202,7 @@ note right
   * **Firing is never gated on the shooter's own HP** — only on board
     occupancy and target identity. A king reduced to 0 in the **same** pass
     still returns fire. Deliberate and load-bearing: it is what makes equal
-    HP end 0/0 a **draw** instead of a win for whoever is ordered first
-    (white sorts first). ""resolveTurn"" carries a comment warning against
-    //fixing// it.
+    HP end 0/0 in a **draw** regardless of serialization order.
   * **Equal HP** drains 3/3 → 2/2 → 1/1 → 0/0 and flips phase to ""O""
     (a draw). **Unequal HP**: the lower king dies first.
   * **Deploy race** — a king deploys onto its own adjacent ring, so a unit

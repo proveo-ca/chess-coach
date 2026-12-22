@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-core/gas-phase-vacancy.puml
 import { describe, expect, it } from "vitest";
 
 import {
@@ -12,25 +13,22 @@ const snapOf = (placement: string): ScFenSnapshot =>
   parseScFen(`SCFEN|${placement}|21|33|P|G:33:33|B:8:8|Q:w:;b:`);
 
 describe("ship jump collision", () => {
-  it("B black jump onto white B-deployed square collides both dead", () => {
+  it("B deploy crushes the ship that jumped onto its square in B", () => {
     let snap = snapOf("q2k4/8/8/8/8/8/8/4K3");
     snap = addScAction({
       snapshot: snap,
-      action: { timing: "B", kind: "deploy", color: "w", from: "e1", to: "e2", unit: "p" } as never,
+      action: { timing: "B", kind: "deploy", color: "w", from: "e1", to: "e2", unit: "p" },
     }).snapshot;
     snap = addScAction({
       snapshot: snap,
-      action: { timing: "B", kind: "tacticalJump", color: "b", from: "a8", to: "e2" } as never,
+      action: { timing: "B", kind: "tacticalJump", color: "b", from: "a8", to: "e2" },
     }).snapshot;
     const result = endScTurn(snap, { skipTurnStartChecks: true });
-    const map = placementToMap(result.next.placement);
-    expect(map.has("a8" as never)).toBe(false);
-    expect(map.has("e2" as never)).toBe(false);
-    const ev = result.events.find(
-      (e) => e.kind === "tacticalJump" && e.phase === "specialBefore",
-    );
-    expect(ev?.victim).toMatchObject({ type: "p", color: "w" });
-    expect(ev?.collider).toMatchObject({ type: "q", color: "b" });
+    expect(result.next.placement).toBe("3k4/8/8/8/8/8/4P3/4K3");
+    expect(result.events.find(e => e.kind === "tacticalJump")?.collider).toBeUndefined();
+    expect(result.events.find(e => e.kind === "deploy")).toMatchObject({
+      phase: "specialBefore", to: "e2", victim: { type: "q", color: "b" },
+    });
   });
 
   it("F white jump onto black B-deployed marine collides both dead", () => {

@@ -2,7 +2,7 @@
  * Vertical turn controls for BoardSideRail (live + review chips).
  * Review DualNav lives in top ReviewTurnNav; pass `hideDualNav`.
  * Does not replace horizontal `TurnBar`.
- * // SPEC: _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/reactivity/presentation.md
+ * // SPEC: _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/reactivity/presentation.md, _spec/apps/starchess/core/board/planning-projection.puml
  */
 import type { ScAction } from "@chess-coach/starchess-core";
 import {
@@ -23,6 +23,7 @@ import { Button } from "@chess-coach/ui-web/primitives/Button";
 import { Chip } from "@chess-coach/ui-web/primitives/Chip";
 import { CancelHint } from "~/presentation/hud/components/CancelHint";
 import { queueActionKey, useQueueHint } from "~/presentation/hud/queueHint";
+import { queueActionPathLabel } from "~/presentation/specials/queue";
 import { CountdownRing } from "@chess-coach/ui-web/primitives/CountdownRing";
 import { DualNavButton } from "@chess-coach/ui-web/primitives/DualNavButton";
 import { turnTimeoutMsForTurn } from "~/presentation/constants";
@@ -56,12 +57,6 @@ export type TurnBarSidebarProps = {
 };
 
 const TURN_DEADLINE_TICK_MS = 200;
-
-const badgeLabel = (a: ScAction): string => {
-  if (a.timing === "C") return `${a.from}→${a.to}`;
-  if (a.to) return `${a.from}→${a.to}`;
-  return `${a.timing} ${a.from}`;
-};
 
 const toneFor = (timing: ScAction["timing"]): ChipTone => {
   if (timing === "B") return "before";
@@ -184,6 +179,9 @@ export const TurnBarSidebar: Component<TurnBarSidebarProps> = (props) => {
       /* ignore */
     }
   };
+
+  const badgeLabel = (a: ScAction) =>
+    a.to ? queueActionPathLabel(a, sideQueue(), store.view.displayedSnapshot().placement) : `${a.timing} ${a.from}`;
 
   const queueChip = (a: ScAction) => (
     <CancelHint active={queueHint() === queueActionKey(a)}>

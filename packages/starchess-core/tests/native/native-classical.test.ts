@@ -33,7 +33,7 @@ describe("canonical own classical dependency fold", () => {
     expect(siege.insertion.actor?.type).toBe("r");
     expect(siege.resulting.actor?.type).toBe("p");
     expect(siege.insertion.sieged.has("e2")).toBe(true);
-    expect(siege.resulting.sieged.has("e2")).toBe(true);
+    expect(siege.resulting.sieged.has("e2")).toBe(false);
   });
 
   test.each(["w", "b"] as const)("requires a genuine one-step B with matching transfer identity for %s", color => {
@@ -58,11 +58,11 @@ describe("canonical own classical dependency fold", () => {
     expect(outcome(context([["e2", "p"]]), [stim("e2", "e4"), c("e2", "e4")]).diagnostic?.code).toBe("SC_BASELINE_FEN");
   });
 
-  test("uses heads-first dependencies instead of kind sorting or insertion order", () => {
+  test("moves the chain heads first and deploys after both Marines leave", () => {
     const actions = [stim("e2", "e3"), birth("d3", "e3", "r"), stim("e3", "e4"), c("e3", "e4")];
-    expect(orderBHeadsFirst(actions.slice(0, 3).map((action, seq) => ({ ...action, seq }))).map(action => action.seq)).toEqual([1, 2, 0]);
+    expect(orderBHeadsFirst(actions.slice(0, 3).map((action, seq) => ({ ...action, seq }))).map(action => action.seq)).toEqual([2, 0, 1]);
     const result = outcome(context([["e2", "p"], ["e3", "p"], ["d3", "k"]]), actions);
-    expect(result).toMatchObject({ kind: "LIVE", from: "e4", to: "e5", actor: { type: "r", id: "b:1" } });
+    expect(result).toMatchObject({ kind: "LIVE", from: "e4", to: "e5", actor: { type: "p", id: "u:1" } });
     expect(result.diagnostic).toBeUndefined();
   });
 
@@ -77,14 +77,13 @@ describe("canonical own classical dependency fold", () => {
     expect(orderBHeadsFirst([self, deploy]).map(action => action.seq)).toEqual([0, 1]);
   });
 
-  test("uses fresh birth identities and preserves relocation type and identity", () => {
+  test("a deployment on the origin cannot inherit the departing Marine's move", () => {
     const own = context([["d2", "k"], ["e2", "p"]]);
-    const result = outcome(own, [birth("d2", "e2", "p"), stim("e2", "e3"), c("e2", "e4")]);
-    expect(result).toMatchObject({ kind: "LIVE", from: "e3", to: "e5", actor: { type: "p", id: "b:0" } });
-    expect(result.diagnostic).toBeUndefined();
-    const wrong = outcome(own, [birth("d2", "e2", "n"), stim("e2", "e3"), c("e2", "e4")]);
-    expect(wrong.actor).toMatchObject({ type: "n", id: "b:0" });
-    expect(wrong.diagnostic?.code).toBe("SC_BASELINE_FEN");
+    for (const unit of ["p", "n"] as const) {
+      const result = outcome(own, [birth("d2", "e2", unit), stim("e2", "e3"), c("e2", "e4")]);
+      expect(result).toMatchObject({ kind: "LIVE", from: "e3", to: "e5", actor: { type: "p", id: "u:1" } });
+      expect(result.diagnostic).toBeUndefined();
+    }
   });
 
   test("retains replacement and origin-refill restrictions", () => {
@@ -100,7 +99,7 @@ describe("canonical own classical dependency fold", () => {
   test("toggles siege only for the current own Tank", () => {
     const toggle: ScActionInput = { timing: "B", kind: "siegeMode", color: "w", from: "e2" };
     const ignored = outcome(context([["d2", "k"], ["e2", "r"]], ["e2"]), [birth("d2", "e2", "n"), toggle, c("e2", "g3")]);
-    expect(ignored.sieged.has("e2")).toBe(true);
+    expect(ignored.sieged.has("e2")).toBe(false);
     expect(ignored.actor?.type).toBe("n");
     expect(ignored.diagnostic).toBeUndefined();
     expect(outcome(context([["e2", "r"]], ["e2"]), [toggle, c("e2", "e4")]).sieged.has("e2")).toBe(false);

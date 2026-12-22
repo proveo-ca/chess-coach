@@ -8,6 +8,9 @@
 ' covers: apps/starchess/src/__tests__/timelinePlayer.test.ts
 ' covers: apps/starchess/src/__tests__/collision/collisionContact.test.ts
 ' covers: apps/e2e/tests/starchess/starchess-promotion.spec.ts
+' covers: apps/e2e/tests/starchess/starchess-queue.spec.ts
+' covers: apps/starchess/src/__tests__/AttackAnimation.test.tsx
+' see also: _spec/packages/starchess-core/gas-phase-vacancy.puml
 !include ../../../themes/proveo.puml
 
 skinparam defaultTextAlignment left
@@ -20,12 +23,12 @@ start
 :one **gas drop** per actor square per rank\n(a 2-gas special still absorbs a single canister);
 :emit the **B** drops;
 :**B gas steps** (""result.bMoves"") — stim hop timing;
-:For opposing gas steps that collide, project both deaths at contact\nimmediately after the paired moves (**bmc** in B, **fmc** in F).\nAt d5 → d6 ← d7 both Marines die at d6. The CC still moves e8 → f7;
+:Pair colliding Marine steps and ship jumps. Project both deaths at contact\nimmediately after the paired moves (**bmc** in B, **fmc** in F).\nAt d5 → d6 ← d7 both Marines die at d6. The CC still moves e8 → f7;
 
-partition "B specials that need the pre-afterB board" {
-  :**Charon** ""ch"" shot + ""chd"" victim read from the ""afterPending"" map;
+partition "Gas movement and effects in B" {
+  :Two jumps to one square explode before landing. Keep an occupant visible.\nShow remaining Tactical Jumps and any landing deaths;
   :**gas step onto a hostile mine** → ""armm"" boom + ""armd"" hull\n(the marine already hopped above, now the mine takes it) —\nonly when the step **ends** the walk; a marine whose classical leg\ncarries it on hands the mine to phase 3 instead\n(""mine-contact.puml"" · one walk per marine);
-  :**Tactical Jump** ""qj"" hull travel, then ""qjm"" boom + ""qjd"" wreck\nwhen the landing tile was mined;
+  :**Charon** ""ch"" and ""chd"" follow the jump. Use the resolver's victim.\nA ship arriving at e4 explodes there. If the target escapes,\nfly to the edge without an impact. A later drop cannot take the hit;
 }
 
 partition "deploys" {
@@ -33,7 +36,7 @@ partition "deploys" {
   :**always** emit the drop — even when the spawned unit dies later in\nthe turn, or captures-and-occupies / walks off the landing square;\nthe drop reads before anything kills it (deploys precede phase 1);
   :a drop that **crushed** an occupant pairs with the crush death\n(played mid-drop by the interpreter);
   :a drop that died **on arrival** never reaches ""afterB"", so the diff\ncannot see it — synthesise ""spawn-mine"" deploy + ""crush"" (if any)\n+ ""armm"" / ""armd"" straight from the event;
-  :emit deploys, then all ""crush"" deaths, then the arrival blasts;
+  :Emit deployments, then crush deaths and arrival blasts.\nA pair of opposing drops at one square has two collider deaths.\nShow both explosions and leave the square empty;
   :**F-rank spawns** project in the F block instead (""spawn-f"" /\n""fcrush"" / ""farmm"" / ""farmd"") — a post-attack deploy must not\nplay ahead of the attack/move waves that precede it;
 }
 
@@ -71,6 +74,7 @@ partition "phase-3 fog approaches (sequential chains, one per approach)" {
 
 :**Classical promotion** — emit the pair for each survivor on ""resolved.afterAll"" before F;
 :**F** gas drops, then ""f"" gas steps, then any F arrival blast —\n""farmx"" missile (a mine the classical leg **held** for this hop chases here),\nthen ""farmm"" boom + ""farmd"" hull, all on the ""afterMove"" rung;
+:Play F jumps and contacts before Charon, then F deployments.\nUse the same event rules as B on the post-classical board;
 :**F promotion** — emit the pair for each survivor on ""next"" after F effects;
 note right
   **Why the order is load-bearing:** the interpreter is a single forward walk
