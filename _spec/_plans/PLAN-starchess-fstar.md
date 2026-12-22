@@ -96,6 +96,8 @@ pnpm --dir apps/starchess exec vitest run src/__tests__/gas/marineGasOrder.test.
 
 ## Production decision and rollback
 
+Continue [weights-only training and human qualification](PLAN-ml-adjutant.md#completion-gate) on pinned TypeScript rules while F* runs offline. Before changing engines, compare recipient observations, legal actions, encoded features, selected plans and settlement with the same frozen weights. If a rule change affects play, requalify the checkpoint and keep games from different rules revisions in separate trials.
+
 Keep the offline reference available even if it never ships. F* establishes properties of its checked definitions. Differential tests provide evidence about TypeScript and extracted executables. An end-to-end claim requires a separate argument for extraction, adapters and the code that actually runs.
 
 Evaluate native and browser execution separately. Measure cold start, p50 and p95 turn latency, memory, browser download size and arena throughput against TypeScript on the same fixtures and hardware. Set budgets before benchmarking. Require identical decisions on the shared rules corpus, compatible replay playback, and passing [browser collision tests](../../apps/e2e/tests/starchess/starchess-queue.spec.ts). Keep training and gameplay on the same rules revision.

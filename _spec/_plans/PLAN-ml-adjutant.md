@@ -8,9 +8,20 @@ The three-way ladder uses shared openings with swapped colors. The Stockfish gat
 
 ## Completion gate
 
-1. Establish weight and plan-selection parity for the requested WebLLM runner.
-2. Verify play, resume, and Review with that runner via the Single Player entry point.
-3. Have the Executor play 100 games against the trained opponent. Use those games to decide whether to train further.
+**Continue training the [weights-only challenger](../ml-direct-policy.puml).** Keep Current Frozen in Single Player and the PR in draft. The [F* reference model](PLAN-starchess-fstar.md) can progress offline while TypeScript remains authoritative.
+
+1. **Reproduce the baseline.** Pin the training code, rules, encoder, data splits and seeds. Verify the Frozen artifact against its original training revision. Track changes to the training recipe separately from changes to the engine.
+2. **Train and freeze a candidate.** Use teacher games or replay-verified human examples. Keep held-out games and confirmation openings out of fitting. Record the checkpoint ID and use the same rules revision for training and evaluation.
+3. **Beat both opponents independently.** Derive the held-out confirmation openings from the frozen candidate's checkpoint ID. Play each opening in both colors against Strategic and the upgraded Frozen hybrid. Require at least 20 complete pairs per opponent, zero aborts or fallbacks and a paired 95% Elo lower bound above zero in each matchup. If either comparison fails or remains inconclusive, continue training.
+4. **Verify the browser runtime.** Check weight identity and CPU/WebLLM action parity on hardware for that checkpoint. Verify fresh play, resume and Review through Single Player. Follow the [qualification procedure](../../ML_SETUP.md#test-the-weights-only-challenger).
+5. **Start a fresh blinded trial at 0/100.** Have the Executor play 100 qualifying human games. Pin the rules, engine build, planner, encoder, checkpoint and backend for the trial. Keep these games out of training during evaluation. A fallback or unmeasured turn leaves the slot open.
+6. **Decide after 100 games.** The Executor reviews the results and decides whether to accept the candidate or continue training. After acceptance, replace the default hybrid with the qualified weights-only runtime. Verify the switch before merging.
+
+### Baseline for the next training run
+
+On 22 December 2026, weights-only checkpoint `293da477` scored **+142 Elo against Strategic** and **−111 Elo against the upgraded Frozen hybrid** under the corrected rules. Each comparison reused 32 opening pairs. These diagnostics identify the remaining gap. Use fresh held-out openings for qualification.
+
+Preserve all **34 historical hybrid trial games** and their blinded assignments. They span 28 legacy-planner games and six on `ml-cc-v1`. The ledger lacks engine revisions. Nine games replayed exactly, another 23 matched after allowing only spent-marker differences, and two diverged in piece placement. Exclude those two from full-game training. None of the 34 counts toward the fresh 100.
 
 ## Delivery sequence
 
@@ -25,7 +36,7 @@ The three-way ladder uses shared openings with swapped colors. The Stockfish gat
 | 7 | Both refits rejected | The first refit used 112 population games and raised the Brier score to 0.486. The initial qualification used the stage 6 value network. A second refit used 168 games and scored 0.48175 against the baseline of 0.48025. Lower scores are better. |
 | 8 | Independent confirmation passed | Retrained challenger `09d61fa8` gained 181.43 Elo against Current Frozen across 400 direct games. It cleared all four bounds in the 2,400-game independent comparison. Current Frozen remains the normal ML Adjutant. |
 | 9 | Hardware parity verified | Brave used a hardware adapter. Frozen and the retrained challenger each matched eight reference plans. Their p95 planning times were 20.6 and 69.8 ms in the confirmation suite. An earlier cold start under load exceeded four seconds. Each new checkpoint requires separate parity evidence. |
-| 10 | Human trial admitted · 0/100 at launch | The trial server accepted `09d61fa8` after the independent confirmation. [Trial telemetry](../ml-blind-trial.puml) separates CPU and WebLLM as well as QA and human games. A fallback or unmeasured turn leaves the human slot open. Only Review reveals assignments and timing after 50 completions per arm. |
+| 10 | Hybrid trial · 34/100 at the December audit | Preserve the [blinded comparison](../ml-blind-trial.puml) of Current Frozen and `09d61fa8` separately. The [weights-only trial](#completion-gate) awaits qualification. |
 
 ### Expanded policy comparison
 
@@ -175,7 +186,7 @@ Split whole games before extracting action prefixes. Fit on human sequences, inc
 7. **Train against a population.** Mix those examples with regular self-play against earlier checkpoints, Strategic and multiple proxy versions. Keep unseen human games and evaluation openings outside training.
 8. **Check strength.** Schedule 1,100 challenger games, comprising 400 against Human Proxy, 400 against Current Frozen, 200 against Strategic and 100 against Naive. Pair colors and run a separate Current Frozen control against shared opponents on matching opening blocks. Count control games separately. Keep the shipped checkpoint unchanged. Record model IDs, seeds, budgets and acceptance margins before play. Require a positive lower 95% paired bound on improvement against the proxy and check for regressions against the other seats. Treat aborts and fallbacks as invalid runs.
 9. **Verify WebLLM.** Compare weight identity, selected plans, latency and fallback rates with the Arena runner on the same fixtures. Verify both fresh and resumed Single Player games and their Review records.
-10. **Check transfer.** Run a fresh, blinded human comparison with randomized assignment to Current Frozen or the challenger. A proposed 100-game comparison gives each model 50 games. Track actual model IDs and fallback turns. Report the score difference and uncertainty separately from simulated games. This comparison leaves the 100-game completion gate above intact.
+10. **Check hybrid transfer.** The earlier blinded comparison allocated 50 games each to Current Frozen and hybrid challenger `09d61fa8`. Keep its results separate from simulated games and the [weights-only qualification](#completion-gate).
 
 ## Stage 1 · Deterministic position and plan evaluation
 
@@ -228,6 +239,8 @@ Test side reversal on mirrored full positions, equivalent hidden states, neutral
 
 ## Verification
 
-Regenerate the model and run the frozen-plan fixture before comparing strength. Keep opening selection, timing, and acceptance criteria fixed across challengers. Follow the setup guide to run the maintained checks and evaluation tools. [ML setup](../../ML_SETUP.md)
+The original training revision `c68fdc664` reproduced Frozen byte for byte. The shipped weights matched all 64 reference plans before and after the gas corrections. At the December audit, `pnpm ml:freeze --check` produced a different policy ID even with the original engine package.
+
+Restore a reproducible baseline without overwriting Frozen or changing its expected identity. Run the frozen-plan fixture before comparing strength. Keep the opening selection procedure, timing and acceptance criteria fixed across challengers. [ML setup](../../ML_SETUP.md)
 
 Read the cross-project learning primer for design alternatives and evaluation methods. The prior branch tip contains the original runs and verification records. [Orrery primer](https://github.com/proveo-ca/orrery/pull/12) · [Archived StarChess revision](https://github.com/proveo-ca/chess-coach/tree/c68fdc664482404b34782854caac7e5ebc79030d)
