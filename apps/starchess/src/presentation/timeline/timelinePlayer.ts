@@ -1,5 +1,5 @@
 // SPEC: _spec/apps/starchess/timeline/overview.puml, _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/timeline/cue-playback.puml, _spec/apps/starchess/timeline/cue-lanes.puml, _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/core/turn/playback-interpreter.puml
-import type { EndScTurnResult, ResolveAttack, ResolveEvent, ResolveMove, StarChessColor, StarChessPiece } from "@chess-coach/starchess-core";
+import type { EndScTurnResult, ResolveAttack, ResolveEvent, ResolveMove, ResolvePromotion, StarChessColor, StarChessPiece } from "@chess-coach/starchess-core";
 import { placementToMap, mapToPlacement, charonRayEdge } from "@chess-coach/starchess-core";
 import type { Square } from "chess.js";
 
@@ -163,9 +163,45 @@ const livesBeforeAnimatedShots = (
   return lives;
 };
 
-export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] => {
-  const cues: TimelineCue[] = [];
+const survivingPromotions = (result: EndScTurnResult) => {
+  const phases: Record<"B" | "C" | "F", ResolvePromotion[]> = { B: [], C: [], F: [] };
+  for (const p of result.resolved.promotions) {
+    const arrived = (m: ResolveMove) => m.color === p.color && m.piece === "p" && m.to === p.at;
+    const phase = result.bMoves.some(m => arrived(m) && m.from === p.from) ? "B"
+      : result.fMoves.some(arrived) ? "F" : "C";
+    const board = phase === "B" ? result.afterB : phase === "F" ? result.next : result.resolved.afterAll;
+    const landed = placementToMap(board.placement).get(p.at);
+    if (landed?.color !== p.color || landed.type !== p.unit) continue;
+    const special = phase === "B" ? "specialBefore" : "specialAfter";
+    if (phase !== "C" && result.events.some(e =>
+      e.phase === special && e.kind === "deploy" && e.to === p.at &&
+      e.victim?.color === p.color && e.victim.type === p.unit,
+    )) continue;
+    phases[phase].push(p);
+  }
+  return phases;
+};
+
+export const projectResolvePhases = (result: EndScTurnResult) => {
+  const promotions = survivingPromotions(result);
+  const specialBefore: TimelineCue[] = [];
+  const move: TimelineCue[] = [];
+  const specialAfter: TimelineCue[] = [];
+  let cues = specialBefore;
   let n = 0;
+
+  const emitPromotions = (phase: keyof typeof promotions) => {
+    const suffix = phase === "B" ? "b" : "";
+    for (const p of promotions[phase]) {
+      cues.push({
+        kind: "move", id: `pw${suffix}${n++}`, piece: "p", color: p.color,
+        from: p.at, to: promoWalkOffTo(p.at, p.color),
+      });
+    }
+    for (const p of promotions[phase]) {
+      cues.push({ kind: "deploy", id: `pd${suffix}${n++}`, piece: p.unit, color: p.color, at: p.at });
+    }
+  };
 
   const bGas: TimelineCue[] = [];
   const fGas: TimelineCue[] = [];
@@ -276,15 +312,7 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
   }
   const crushDeaths: TimelineCue[] = [];
   const emittedDeploys = new Set<string>();
-  // B-gas promotions already materialize the promoted unit in afterB, and the
-  // promotions block below walks the marine off then deploys it exactly once —
-  // the diff deploy here would play a second, premature arrival.
-  const afterBMap = placementToMap(result.afterB.placement);
-  const gasPromoAt = new Set(
-    result.resolved.promotions
-      .filter((p) => afterBMap.get(p.at)?.type === p.unit)
-      .map((p) => p.at),
-  );
+  const gasPromoAt = new Set(promotions.B.map(p => p.at));
   for (const d of deployCuesForPlacementDiff(
     result.afterPending.placement,
     result.afterB.placement,
@@ -378,6 +406,7 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
     );
   }
   cues.push(...crushDeaths, ...minedDeploys);
+  emitPromotions("B");
 
   const phase1Attacks: TimelineCue[] = [];
   const phase1Deaths: TimelineCue[] = [];
@@ -429,8 +458,7 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
       });
     }
   }
-  cues.push(...phase1Attacks, ...phase1Deaths);
-
+  cues = move;
   for (const m of result.resolved.moves) cues.push(moveCue(m, `c${n++}`));
 
   for (const a of result.resolved.moveCollisions) {
@@ -610,6 +638,8 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
     }
   }
 
+  emitPromotions("C");
+  cues = specialAfter;
   cues.push(...fGas);
   for (const m of result.fMoves) cues.push(moveCue(m, `f${n++}`, { stim: true }));
   for (const ev of result.events) {
@@ -732,24 +762,18 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
     }
   }
   cues.push(...fDeploys, ...fCrushes, ...fBlasts);
-  for (const p of result.resolved.promotions) {
-    cues.push({
-      kind: "move",
-      id: `pw${n++}`,
-      piece: "p",
-      color: p.color,
-      from: p.at,
-      to: promoWalkOffTo(p.at, p.color),
-    });
-    cues.push({
-      kind: "deploy",
-      id: `pd${n++}`,
-      piece: p.unit,
-      color: p.color,
-      at: p.at,
-    });
-  }
-  return cues.map(withLane);
+  emitPromotions("F");
+  return {
+    specialBefore: specialBefore.map(withLane),
+    attack: [...phase1Attacks, ...phase1Deaths].map(withLane),
+    move: move.map(withLane),
+    specialAfter: specialAfter.map(withLane),
+  };
+};
+
+export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] => {
+  const { specialBefore, attack, move, specialAfter } = projectResolvePhases(result);
+  return [...specialBefore, ...attack, ...move, ...specialAfter];
 };
 
 const cueDuration = (cue: TimelineCue): number => {
@@ -870,17 +894,13 @@ export const playTimeline = (
   const cancels: Array<() => void> = [];
   let displayPlacement = result.afterPending.placement;
   const afterBDisplay = ((): string => {
-    const promos = result.resolved.promotions;
-    if (promos.length === 0) return result.afterB.placement;
+    if (!result.resolved.promotions.length) return result.afterB.placement;
     const map = placementToMap(result.afterB.placement);
-    let rolled = false;
-    for (const promo of promos) {
-      const landed = map.get(promo.at);
-      if (!landed || landed.color !== promo.color || landed.type !== promo.unit) continue;
-      map.set(promo.at, { type: "p", color: promo.color });
-      rolled = true;
+    for (const cue of cues) {
+      if (cue.kind !== "move" || !isPromoWalk(cue) || cue.board !== "afterB") continue;
+      map.set(cue.from, { type: "p", color: cue.color });
     }
-    return rolled ? mapToPlacement(map) : result.afterB.placement;
+    return mapToPlacement(map);
   })();
   let displayLives = livesBeforeAnimatedShots(result);
   let afterBApplied = false;

@@ -2,6 +2,8 @@
 ' SPEC: _spec/packages/starchess-core/submit-turn-activity.puml
 ' purpose: beginScTurn / endScTurn rank pipeline — ordering, bail-outs, event
 ' stamping and the invariants that throw.
+' covers: packages/starchess-core/src/resolve/submit-turn.ts
+' covers: packages/starchess-core/src/__tests__/gas/gasLastRank.test.ts
 !include ../../themes/proveo.puml
 
 skinparam defaultTextAlignment left
@@ -65,7 +67,7 @@ partition "endScTurn — the End pass" {
   :F gas step recomputes +1 from the post-C square and takes the arrival-mine\ncontact over **both** hops (""[at, to]""), so a mine the classical leg held\nback chases onto the Extra Step tile. Blocked / off-board ⇒ the step fizzles\nand the held mine fires on ""at"" — the walk ends where it really ends;
 
   :**invariants — throw, never repair:** mine cap per side, exactly one\nking per side in the final placement;
-  :stamp ""U:"" (""collectSpecialsUsed"") — gas-spend squares, migrated\nthrough B moves / warps / rewritten C / F moves, minus promotion\nlandings (a deployed unit is new, not the gas carrier);
+  :stamp ""U:"" (""collectSpecialsUsed"") — move gas marks with B steps and warps.\nClear each B promotion mark before classical movement.\nMigrate remaining marks through rewritten C and F moves,\nthen clear later promotion marks;
   :next snap: turn+1, gas 0, fresh income, empty queue, mines, siege;
   note right
   **""rewriteClassicalAfterB"" is a published contract** (exported, pure):

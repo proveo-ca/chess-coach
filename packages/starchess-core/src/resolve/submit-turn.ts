@@ -568,9 +568,9 @@ const collectSpecialsUsed = (
   actions: readonly ScAction[],
   actionsAfterB: readonly ScAction[],
   finalPlacement: string,
-  bMoves: readonly { from: Square; to: Square }[],
+  bMoves: readonly ResolveMove[],
   fMoves: readonly { from: Square; to: Square }[],
-  promotions: readonly { at: Square }[] = [],
+  promotions: readonly ResolvePromotion[] = [],
   warped: readonly { from: Square; to: Square }[] = [],
   fWarped: readonly { from: Square; to: Square }[] = [],
 ): Square[] => {
@@ -583,14 +583,17 @@ const collectSpecialsUsed = (
     used.delete(from);
     used.add(to);
   };
+  const promotedBeforeMove = (p: ResolvePromotion) =>
+    bMoves.some(m => m.color === p.color && m.from === p.from && m.to === p.at);
   for (const m of bMoves) migrate(m.from, m.to);
   for (const m of warped) migrate(m.from, m.to);
+  for (const p of promotions) if (promotedBeforeMove(p)) used.delete(p.at);
   for (const a of actionsAfterB) {
     if (a.timing === "C") migrate(a.from, a.to);
   }
   for (const m of fMoves) migrate(m.from, m.to);
   for (const m of fWarped) migrate(m.from, m.to);
-  for (const p of promotions) used.delete(p.at);
+  for (const p of promotions) if (!promotedBeforeMove(p)) used.delete(p.at);
   const map = placementToMap(finalPlacement);
   return [...used].filter((sq) => map.has(sq)).sort();
 };

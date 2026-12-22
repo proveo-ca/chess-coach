@@ -2,7 +2,11 @@
 ' SPEC: _spec/apps/starchess/timeline/cue-projection.puml
 ' purpose: projectResolveTimeline emission order — the cue list is the script,
 ' so the order below *is* the animation.
+' covers: apps/starchess/src/presentation/timeline/timelinePlayer.ts
+' covers: apps/starchess/src/presentation/timeline/cueLanes.ts
+' covers: apps/starchess/src/presentation/timeline/resolveWaves.ts
 ' covers: apps/starchess/src/__tests__/timelinePlayer.test.ts
+' covers: apps/e2e/tests/starchess/starchess-promotion.spec.ts
 !include ../../../themes/proveo.puml
 
 skinparam defaultTextAlignment left
@@ -10,6 +14,8 @@ skinparam defaultTextAlignment left
 title StarChess · ""projectResolveTimeline"" — emission order
 
 start
+:Group promotions by their arrival phase.\nCheck the unit, color and landing square on that phase's board.\nCheck crush events for a replacement of the same type and color.\nA lethal arrival cancels both promotion cues;
+:For each surviving promotion, keep ""pw"" walk-off and ""pd"" deployment\nin the same wave. The Marine walks one square past the edge.\nThe selected unit deploys on the promotion square;
 :one **gas drop** per actor square per rank\n(a 2-gas special still absorbs a single canister);
 :emit the **B** drops;
 :**B gas steps** (""result.bMoves"") — stim hop timing;
@@ -28,6 +34,14 @@ partition "deploys" {
   :emit deploys, then all ""crush"" deaths, then the arrival blasts;
   :**F-rank spawns** project in the F block instead (""spawn-f"" /\n""fcrush"" / ""farmm"" / ""farmd"") — a post-attack deploy must not\nplay ahead of the attack/move waves that precede it;
 }
+
+:**B promotion** — emit ""pwb"" and ""pdb"" for each survivor\non ""afterB"" before attacks;
+note right
+  Gas advances the Marine from c2 to c1.
+  The promotion animation deploys the
+  BattleShip on c1 before its classical
+  movement returns it to c2.
+end note
 
 partition "phase 1" {
   :attacks and deaths are emitted as two blocks, never interleaved —\nthe interpreter plays them as one synchronised wave;
@@ -53,8 +67,9 @@ partition "phase-3 fog approaches (sequential chains, one per approach)" {
   :approach that **crossed** a mine → ""prmm"" missile (chase only),\n""prm"" boom, ""prv"" hull — the mover dies with it;
 }
 
+:**Classical promotion** — emit the pair for each survivor on ""resolved.afterAll"" before F;
 :**F** gas drops, then ""f"" gas steps, then any F arrival blast —\n""farmx"" missile (a mine the classical leg **held** for this hop chases here),\nthen ""farmm"" boom + ""farmd"" hull, all on the ""afterMove"" rung;
-:**promotions** — ""pw"" walk-off one square past the edge, then ""pd"" deploy;
+:**F promotion** — emit the pair for each survivor on ""next"" after F effects;
 note right
   **Why the order is load-bearing:** the interpreter is a single forward walk
   with ""takeWhile"" batching. A cue batches with its neighbours, so emission

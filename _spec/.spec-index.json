@@ -457,6 +457,14 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/packages/starchess-core/submit-turn-activity.puml",
+      "covers": [
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/__tests__/gas/gasLastRank.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/packages/starchess-core/gas-phase-vacancy.puml",
       "covers": [
         "packages/starchess-core/src/resolve/submit-turn.ts",
@@ -647,7 +655,11 @@
     {
       "spec": "_spec/apps/starchess/timeline/cue-projection.puml",
       "covers": [
-        "apps/starchess/src/__tests__/timelinePlayer.test.ts"
+        "apps/starchess/src/presentation/timeline/timelinePlayer.ts",
+        "apps/starchess/src/presentation/timeline/cueLanes.ts",
+        "apps/starchess/src/presentation/timeline/resolveWaves.ts",
+        "apps/starchess/src/__tests__/timelinePlayer.test.ts",
+        "apps/e2e/tests/starchess/starchess-promotion.spec.ts"
       ],
       "fingerprint": null
     },

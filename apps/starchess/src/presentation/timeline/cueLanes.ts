@@ -46,6 +46,8 @@ const REGISTRY: readonly LaneEntry[] = [
   { prefix: "prm", lane: "mine", board: "afterMove" },
   { prefix: "prv", lane: "mine", board: "afterMove" },
   { prefix: "f", lane: "move", board: "afterMove" },
+  { prefix: "pwb", lane: "promoWalk", board: "afterB" },
+  { prefix: "pdb", lane: "promoDeploy", board: "afterB" },
   { prefix: "pw", lane: "promoWalk", board: "afterMove" },
   { prefix: "pd", lane: "promoDeploy", board: "afterMove" },
 ];

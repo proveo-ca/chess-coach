@@ -1,3 +1,4 @@
+// SPEC: _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/timeline/cue-playback.puml
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -56,6 +57,8 @@ describe("cueLanes routing", () => {
     ["f0", "move"],
     ["pw0", "promoWalk"],
     ["pd0", "promoDeploy"],
+    ["pwb0", "promoWalk"],
+    ["pdb0", "promoDeploy"],
   ];
   for (const [id, lane] of cases) {
     it(`routes ${id} → ${lane}`, () => {
@@ -65,6 +68,82 @@ describe("cueLanes routing", () => {
 });
 
 describe("timelinePlayer", () => {
+  it("promotes on c1 before the BattleShip moves back to c2", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|3nk3/2pppp2/8/8/8/8/2pPPP2/4K3|4|33|P|G:10:11|Q:w:;b:B=stimStep:c2:c1:q,C=c1c2",
+    ));
+    const cues = projectResolveTimeline(result);
+    expect(cues.map(c => c.lane)).toEqual(["gasDrop", "move", "promoWalk", "promoDeploy", "move"]);
+    expect(splitResolveWaves(result).map(w => [w.id, w.cues.map(c => c.lane)])).toEqual([
+      ["specialBefore", ["gasDrop", "move", "promoWalk", "promoDeploy"]],
+      ["move", ["move"]],
+    ]);
+    const jobs: Array<() => void> = [];
+    const boards: string[] = [];
+    playTimeline(result, {
+      delay: (_ms, run) => { jobs.push(run); return () => undefined; },
+    }, {
+      onStart: () => undefined,
+      onCommit: ({ placement }) => {
+        if (!placement) return;
+        const board = placementToMap(placement);
+        const pair = (board.get("c1")?.type ?? "-") + (board.get("c2")?.type ?? "-");
+        if (boards.at(-1) !== pair) boards.push(pair);
+      },
+      onDone: () => undefined,
+    });
+    while (jobs.length) jobs.shift()!();
+    expect(boards).toEqual(["-p", "p-", "--", "q-", "-q"]);
+  });
+
+  it("suppresses both promotion cues when Charon kills the arrival in the same phase", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|k7/4P3/8/1b6/8/8/8/4K3|11|33|P|G:10:22|Q:w:B=stimStep:e7:e8:q;b:B=charonMissiles:b5:e8",
+    ));
+    expect(result.resolved.promotions).toHaveLength(1);
+    const cues = projectResolveTimeline(result);
+    expect(cues.at(-1)).toMatchObject({ kind: "death", at: "e8" });
+    expect(cues.some(c => c.lane === "promoWalk" || c.kind === "deploy")).toBe(false);
+  });
+
+  it.each(["B", "F"])("keeps only the replacement when a %s drop crushes an identical promoted unit", timing => {
+    const result = endScTurn(parseScFen(
+      `SCFEN|k7/3KP3/8/8/8/8/8/8|11|33|P|G:02:22|B:4:4|Q:w:${timing}=stimStep:e7:e8:n,${timing}=deploy:d7:e8:n;b:`,
+    ));
+    expect(result.resolved.promotions).toHaveLength(1);
+    const cues = projectResolveTimeline(result);
+    expect(cues.filter(c => c.kind === "deploy")).toMatchObject([{ at: "e8", piece: "n", lane: "deploy" }]);
+    expect(cues.filter(c => c.kind === "death")).toMatchObject([{ at: "e8", piece: "n", lane: "crush" }]);
+    expect(cues.some(c => c.lane === "promoWalk")).toBe(false);
+  });
+
+  it("finishes the B promotion before the classical shot kills the promoted ship", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|k6r/4P3/8/8/8/8/8/4K3|1|33|P|G:01:11|Q:w:B=stimStep:e7:e8:q;b:C=h8e8",
+    ));
+    const cues = projectResolveTimeline(result);
+    expect(cues.slice(2, 4).map(c => c.lane)).toEqual(["promoWalk", "promoDeploy"]);
+    expect(cues.findIndex(c => c.kind === "death" && c.piece === "q" && c.at === "e8")).toBeGreaterThan(3);
+  });
+
+  it("plays the classical promotion before a late deployment crushes it", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|4k3/8/8/8/8/8/2pK4/8|1|33|P|G:01:11|B:4:4|Q:w:F=deploy:d2:c1:b;b:C=c2c1q",
+    ), { skipTurnStartChecks: true });
+    expect(projectResolveTimeline(result).map(c => c.lane)).toEqual([
+      "move", "promoWalk", "promoDeploy", "gasDrop", "deploy", "crush",
+    ]);
+  });
+
+  it("keeps an F-only promotion in the late special wave", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|k7/4P3/8/8/8/8/8/4K3|1|33|P|G:01:11|Q:w:F=stimStep:e7:e8:q;b:",
+    ));
+    expect(splitResolveWaves(result).map(w => [w.id, w.cues.map(c => c.lane)])).toEqual([
+      ["specialAfter", ["gasDrop", "move", "promoWalk", "promoDeploy"]],
+    ]);
+  });
+
   it("projects B-only stimStep as a move cue", () => {
     let snap = parseScFen(
       "SCFEN|4k3/8/8/8/8/8/4P3/4K3|11|33|P|G:22:22|Q:w:;b:",
