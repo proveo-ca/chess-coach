@@ -10,6 +10,10 @@
 ' covers: apps/e2e/tests/starchess/starchess-promotion.spec.ts
 ' covers: apps/e2e/tests/starchess/starchess-queue.spec.ts
 ' covers: apps/starchess/src/__tests__/AttackAnimation.test.tsx
+' covers: apps/starchess/src/app/MatchStoreContext.tsx
+' covers: apps/starchess/src/types/cues.ts
+' covers: apps/starchess/src/types/match.ts
+' covers: apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts
 ' see also: _spec/packages/starchess-core/gas-phase-vacancy.puml
 !include ../../../themes/proveo.puml
 
@@ -50,6 +54,14 @@ end note
 
 partition "phase 1" {
   :attacks and deaths are emitted as two blocks, never interleaved —\nthe interpreter plays them as one synchronised wave;
+  :For a C order, check the Marine's color and attack geometry\non ""afterB"" with the core ""attacksSquare"" predicate.\nIf the diagonal is empty and no resolved attack used the order,\nappend one visual rifle miss to the attack block;
+  note right
+    A B gas escape leaves an empty target.
+    An F order cannot erase a hit.
+    Skip clears, advances and lost shooters.
+    Live play skips unseen shots and their delay.
+    Full review shows both sides firing.
+  end note
   :""moveCollision"" captures are **excluded** here: they belong after moves;
   :""mineBlast"" in ""attacks"" means a unit **cleared** the mine and lives —\nthe boom is drawn as the mine owner's hull (""m"");
   :a ""capture"" carrying ""mineColor"" took a unit **and** the mine it stood\non: the victim's ""d"" **and** a second ""m"" on the same tile, both in the\none death wave (""Rxe5"" onto a mined e5);
@@ -86,11 +98,10 @@ note right
   ""lane"" / ""board"" / ""group"" from the registry (""cue-lanes.puml""), so the
   interpreter never reads an id.
 
-  **Never re-derive rules here.** Everything drawn comes from a list the engine
-  already stamped (""attacks"", ""moves"", ""mineTriggers"", ""moveCollisions"",
-  ""pathRevealAttacks"", ""pathRevealMineTriggers"", ""promotions"", ""events"").
-   If a cue cannot be built from the result, the engine is missing a field —
-   add it there, not a second rules pass here.
+  **The resolver owns combat.** A rifle miss
+  uses the recorded ""queue"" and ""afterB"".
+  Presentation adds no damage, movement
+  or replay event.
  end note
 
 ' N_PROMO_MINE: classical promotion detonating on hostile mine

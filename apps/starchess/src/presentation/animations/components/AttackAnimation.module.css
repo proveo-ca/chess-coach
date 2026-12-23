@@ -123,64 +123,6 @@
   animation: fragCylinderSpin var(--frag-flight-ms) linear 1 forwards;
 }
 
-.fragL::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  margin-top: -6px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #ffffff 0%,
-    #d0d5dc 18%,
-    #8b93a0 36%,
-    var(--team-tint, #3b7dd8) 52%,
-    rgba(var(--team-rgb, 59, 125, 216), 0.4) 68%,
-    transparent 76%
-  );
-  box-shadow:
-    0 0 0 1px rgba(180, 188, 198, 0.75),
-    0 0 5px rgba(var(--team-rgb, 59, 125, 216), 0.7),
-    0 0 9px rgba(140, 148, 160, 0.5);
-  opacity: 0;
-  transform: scale(0.2);
-  transform-origin: center;
-  /* Boom starts when the frag lands (delay = flight). */
-  animation: fragExplode 400ms ease-in-out 1 forwards;
-  animation-delay: var(--frag-flight-ms);
-  pointer-events: none;
-}
-
-.fragL::after,
-.fragShockwaveGrey {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  margin-top: -4px;
-  border-radius: 50%;
-  border: 1.5px solid rgb(var(--team-rgb, 59, 125, 216));
-  box-shadow: 0 0 0 0.5px rgba(160, 168, 176, 0.55);
-  opacity: 0;
-  transform: scale(0.4);
-  transform-origin: center;
-  animation: fragShockwave 400ms ease-in-out 1 forwards;
-  animation-delay: var(--frag-flight-ms);
-  pointer-events: none;
-}
-
-.fragShockwaveGrey {
-  border-color: rgb(140, 148, 160);
-  animation-name: fragShockwaveGrey;
-}
-
 .laserPulse {
   position: absolute;
   top: 50%;
@@ -437,98 +379,6 @@
   100% {
     opacity: 0;
     transform: rotateY(960deg) scale(0.4);
-  }
-}
-
-@keyframes fragExplode {
-  /* Local 400ms cue; delayed by --frag-flight-ms so boom = impact. */
-  0% {
-    opacity: 0;
-    transform: scale(0.15);
-  }
-  8% {
-    opacity: 1;
-    transform: scale(0.35);
-  }
-  28% {
-    opacity: 1;
-    transform: scale(1.55);
-  }
-  48% {
-    opacity: 0.95;
-    transform: scale(0.7);
-  }
-  68% {
-    opacity: 0.9;
-    transform: scale(1.25);
-  }
-  88% {
-    opacity: 0.45;
-    transform: scale(0.55);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.2);
-  }
-}
-
-/*
- * Shockwave colour — team → grey → team → grey — is two stacked rings
- * cross-fading on opacity (team: `.fragL::after`, grey: `.fragShockwaveGrey`),
- * both on one scale track. Animating `border-color` repainted every frame.
- * Each ring's opacity is the old element opacity × that stop's border alpha.
- */
-@keyframes fragShockwave {
-  0% {
-    opacity: 0;
-    transform: scale(0.25);
-  }
-  8% {
-    opacity: 0.9;
-    transform: scale(0.45);
-  }
-  28% {
-    opacity: 0;
-    transform: scale(1.85);
-  }
-  86% {
-    opacity: 0.3;
-    transform: scale(0.9);
-  }
-  93% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
-
-@keyframes fragShockwaveGrey {
-  0% {
-    opacity: 0;
-    transform: scale(0.25);
-  }
-  8% {
-    opacity: 0;
-    transform: scale(0.45);
-  }
-  28% {
-    opacity: 0.53;
-    transform: scale(1.85);
-  }
-  86% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  93% {
-    opacity: 0.14;
-    transform: scale(1.45);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.3);
   }
 }
 
@@ -888,6 +738,84 @@
 
 .anim-marineRifle :global([data-part="body-shadow"]) {
   animation: bodyShadowBurst var(--attack-ms) linear 1 forwards;
+}
+
+.missRay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 141.42%;
+  transform-origin: left center;
+}
+
+.missRay::before {
+  content: "";
+  position: absolute;
+  left: 32%;
+  top: -1px;
+  width: 18%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, transparent, #ffd267 45%, white);
+  box-shadow: 0 0 3px #e88424;
+  animation: rifleTracer calc(var(--attack-ms) / 10) linear 3 both;
+}
+
+@keyframes rifleTracer {
+  0% { opacity: 0; transform: translateX(0); }
+  16%, 68% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(300%); }
+}
+
+.missBubble {
+  position: absolute;
+  bottom: 86%;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: clamp(23px, 56%, 42px);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 2px solid #222;
+  border-radius: 50%;
+  background: white;
+  color: #222;
+  font: 900 clamp(16px, 2.8vmin, 28px)/1 system-ui, sans-serif;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 22%);
+  transform-origin: bottom;
+  animation: marineQuestion var(--attack-ms) ease-out both;
+}
+
+.missBubble::after {
+  content: "";
+  position: absolute;
+  bottom: -11%;
+  width: 22%;
+  aspect-ratio: 1;
+  background: white;
+  border: solid #222;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.below {
+  top: 86%;
+  bottom: auto;
+  transform-origin: top;
+}
+
+.below::after {
+  top: -11%;
+  bottom: auto;
+  transform: rotate(225deg);
+}
+
+@keyframes marineQuestion {
+  0%, 31% { opacity: 0; transform: scale(0.5); }
+  42% { opacity: 1; transform: scale(1.08); }
+  50%, 86% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.9); }
 }
 
 .anim-hoverbikeFrag :global([data-part="body"]) {

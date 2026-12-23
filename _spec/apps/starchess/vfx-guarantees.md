@@ -60,9 +60,10 @@ style).
 | V37 | A **shot-out spider mine leaves a wreck** — `DeathMine` breaks up visibly on its own tile (crown, pods, four legs) with the Hoverbike frag boom fired in place, and `spentMines` darkens the intact glyph for the window so it never draws under its own explosion | `cue-playback.puml` (mine-death lanes owe `spentMines`), `board-entities.puml` | **unit only — see gaps** |
 
 | V38 | A capture onto a **mined** tile buries **both** — `Rxe5` on an e5 holding a unit and a mine plays the victim's wreck and the mine's, with the glyph darkened; visible captures pair them in one phase-1 window, a fogged approach pairs `prdm` with `prdth` before the occupy slide, and the attacker lands alive either way | `mine-contact.puml` (a blocker draws the shot; a capture reports its mine), `cue-projection.puml` | **unit only — see gaps** |
-| V39 | VFX that is a unit's **own** ordnance carries its player's swatch — Hoverbike deploy jet + frag boom, Ship laser, mine-wreck boom — and two sides firing in one window keep their tints apart | `board-entities.puml` (`teamTintStyle`) | **unit only — see gaps** |
+| V39 | Each player's ordnance carries its own swatch. Two simultaneous mine bursts keep their colors even when Lite mode caps the number of wrecks. | `board-entities.puml` (`teamTintStyle`) | `vfx-combat-feedback.spec.ts` covers mine colors and shared Hoverbike effects. Unit tests cover the deploy jet and Ship laser. |
 | V40 | A spawn **crush** layers the deploy hull **above** the victim's death boom on the shared square — co-present cues, same tile, `Deploy z37 > Death z35`, topmost hit-test is the deploy layer | `composite-vfx-stack.puml` (Deploy DOM-last ≈ topmost; explicit z under `isolate`) | `vfx-crush-compose.spec.ts` |
 | V41 | A move-phase collision **meets**: both movers end on the contact square, the collision deaths start the moment the later one arrives (no settle wait), neither origin glyph reappears, and no landing ghost covers the square | `cue-playback.puml` (move wave, collisions meet at contact), `move-timing.puml` | **unit only** — `__tests__/collision/collisionContact.test.ts`, `__tests__/collision/collisionGhost.test.tsx` (see Known gaps) |
+| V42 | A Marine fires at an empty diagonal after gas settles. Its planning ghost clears before the shot. A question bubble follows the burst on the shooter's square. Hits and unseen enemies produce no bubble. | `cue-projection.puml`, `board-entities.puml` | `vfx-combat-feedback.spec.ts` |
 
 ### V37 — why the mine wreck needs its own tuning
 
@@ -73,12 +74,13 @@ erase a wreck that size, and all three were observed doing exactly that
 
 | Shared default | What it does to a 4px part | Mine override |
 |---|---|---|
-| `.boomFlash` at `inset: 12%` | an opaque gradient over 88% of the tile hides the whole wreck | `inset: 30%` (as the Marine and Command Center already pull theirs in) |
+| Generic death flash | An opaque gradient hides the wreck | `FragImpact` starts at the detonation square with a core sized to 38% of its container, clamped to 16–36px. |
 | `shardFly`'s `cubic-bezier(0.15, 0.75, 0.2, 1)` | front-loaded: 12% into the window a part has travelled 70% and faded to ~0.3 — fine on a 12px Hoverbike chunk, invisible on a mine leg | `mineShardFly`, opaque through the first half, gentler curve |
 | default `distScale: 1` | parts clear the tile before they can be read | `PART_FLIGHT = 0.42` — the scatter stays on its own square |
 
-The frag boom is a fourth: it is positioned and the wreck's `svg` is not, so it
-always paints on top and has to stay brief and translucent.
+The same 400ms flash and rings follow the Hoverbike projectile and start
+immediately on mine detonation. The mine slot sits above a victim on that tile.
+The renderer keeps the blast when a second wreck exceeds the density limit.
 
 Pinned allowlist for V29/V30: `sc-hint-pulse` (tutorial hint ring, board
 chrome). `fragShockwave` left it once its colour shift became a two-ring
@@ -129,7 +131,7 @@ seq per slot instead of resetting on every re-run.
   The unit tests drive `playTimeline` on a virtual clock (defense-4's
   Mecha e5→h2 vs Tank e2→h2, a Hoverbike vs Tank landing, a Command Center
   taking a unit, and an uncollided wave that keeps its settle pacing).
-* **V35–V39 have no e2e pin.** The offending frames last one cue (a king move is
+* **V35–V38 still rely on unit tests for hull details.** The offending frames last one cue (a king move is
   200ms, a death `DEATH_MS`), and the sampler records cue *kinds*, layer identity
   and king hit phases — not a hull's `data-king-damage`, `data-death-glyph`, or
   whether a mine glyph is still drawn under a wreck. Pinning them in CI needs
@@ -147,10 +149,10 @@ seq per slot instead of resetting on every re-run.
   (`DeployAnimation` / `AttackAnimation` / `DeathAnimation`), which assert the
   tint reaches each cue element and that two sides in one window keep theirs
   apart.
-* V26–V28 are **ceilings**, not cap proofs: no deterministic live seed produces
-  more than 3 same-kind cues, so they fail only if a cap is dropped *and* a
-  scene gets dense. The cap math itself is pinned by
-  `apps/starchess/src/__tests__/vfxPerf.test.ts`.
+* V26–V28 check ceilings. The simultaneous mine case in
+  `vfx-combat-feedback.spec.ts` sends four death cues to a Lite phone and
+  checks that two wrecks and both mine blasts render.
+  `apps/starchess/src/__tests__/vfxPerf.test.ts` checks the cap arithmetic.
 * The density **mode** (`full` vs `review`) has no DOM projection, so e2e cannot
   assert which cap was chosen — only that the rendered count respects it.
 * `transition` on paint-only properties is only checked for

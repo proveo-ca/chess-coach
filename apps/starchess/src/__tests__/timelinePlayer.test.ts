@@ -69,6 +69,59 @@ describe("cueLanes routing", () => {
   }
 });
 
+describe("Marine rifle misses", () => {
+  const resolve = (placement: string, orders: string, gas = "33", extra = "") =>
+    endScTurn(parseScFen(`SCFEN|${placement}|23|33|P|G:${gas}:33|B:8:8|Q:${orders}${extra}`),
+      { skipTurnStartChecks: true });
+
+  it.each([
+    ["k7/8/8/8/8/8/4P3/4K3", "w:C=e2d3;b:", "33", "w", "e2", "d3"],
+    ["k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2d3;b:B=stimStep:d3:d2", "32", "w", "e2", "d3"],
+    ["k7/8/8/8/8/8/4P3/4K3", "w:B=stimStep:e2:e3,C=e3d4;b:", "23", "w", "e3", "d4"],
+    ["k7/3p4/4P3/8/8/8/8/4K3", "w:B=stimStep:e6:e7;b:C=d7e6", "23", "b", "d7", "e6"],
+    ["k7/8/8/8/8/8/8/4K3", "w:B=deploy:e1:d1:p,C=d1c2;b:", "23", "w", "d1", "c2"],
+  ])("plays the ordered diagonal after gas settlement for %s %s", (placement, orders, gas, color, from, to) => {
+    const result = resolve(placement, orders, gas);
+    const attack = splitResolveWaves(result).find(w => w.id === "attack");
+    expect(attack?.cues).toEqual([expect.objectContaining({
+      kind: "attack", lane: "phase1Attack", board: "afterB", fizzle: true, piece: "p", color, from, to,
+    })]);
+    expect(result.resolved.attacks).toEqual([]);
+    expect(result.resolved.moves).toEqual([]);
+    expect(result.next.placement).toBe(result.afterB.placement);
+  });
+
+  it("omits hidden enemy orders from live timing and keeps both shots in full review", () => {
+    const result = resolve("k7/3p4/8/8/8/8/4P3/4K3", "w:C=e2d3;b:C=d7e6");
+    expect(projectResolveTimeline(result, "w").map(c => c.color)).toEqual(["w"]);
+    expect(projectResolveTimeline(result, "b").map(c => c.color)).toEqual(["b"]);
+    expect(projectResolveTimeline(result).map(c => c.color)).toEqual(["w", "b"]);
+    const hidden = resolve("k7/3p4/8/8/8/8/8/4K3", "w:;b:C=d7e6");
+    expect(projectResolveTimeline(hidden, "w")).toEqual([]);
+  });
+
+  it("fires with a visible enemy before handing a killed shooter to the death layer", () => {
+    const result = resolve("k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2f3;b:C=d3e2");
+    expect(projectResolveTimeline(result, "b").slice(0, 3)).toMatchObject([
+      { kind: "attack", from: "d3", to: "e2" },
+      { kind: "attack", from: "e2", to: "f3", fizzle: true },
+      { kind: "death", at: "e2", color: "w" },
+    ]);
+  });
+
+  it.each([
+    ["k7/8/8/8/8/8/4P3/4K3", "w:C=e2e3;b:", "33", ""],
+    ["k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2d3;b:", "33", ""],
+    ["k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2d3;b:F=stimStep:d3:d2", "32", ""],
+    ["k7/8/8/8/8/8/4P3/4K3", "w:C=e2d3;b:", "33", "|M:w:;b:d3"],
+    ["8/8/8/8/8/3k4/4P3/K7", "w:C=e2d3;b:", "33", ""],
+    ["8/8/8/8/8/4k3/4P3/K7", "w:C=e2d3;b:B=deploy:e3:e2:p", "32", ""],
+  ])("never adds a miss to a move, hit, cleared mine or lost order for %s %s", (placement, orders, gas, extra) => {
+    const cues = projectResolveTimeline(resolve(placement, orders, gas, extra));
+    expect(cues.filter(c => c.kind === "attack" && c.fizzle)).toEqual([]);
+  });
+});
+
 describe("timelinePlayer", () => {
   it("promotes on c1 before the BattleShip moves back to c2", () => {
     const result = endScTurn(parseScFen(

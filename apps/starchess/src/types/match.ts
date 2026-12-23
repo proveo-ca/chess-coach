@@ -114,7 +114,7 @@ export type TimelineCue = CueRouting &
       anim?: AttackAnimKind;
       /** Siege Tank mode for tankBattery VFX (from afterB siegedTanks). */
       tankMode?: "siege" | "tank";
-      /** Charon fizzle — no ship at resolve: missiles fly the full ray off-board, no impact burst. */
+      /** Missed Marine rifle or Charon volley. */
       fizzle?: boolean;
     }
   | {

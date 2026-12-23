@@ -1,6 +1,6 @@
 // SPEC: _spec/apps/starchess/timeline/overview.puml, _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/timeline/cue-playback.puml, _spec/apps/starchess/timeline/cue-lanes.puml, _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/core/turn/playback-interpreter.puml
 import type { EndScTurnResult, ResolveAttack, ResolveMove, ResolvePromotion, StarChessColor, StarChessPiece } from "@chess-coach/starchess-core";
-import { placementToMap, mapToPlacement, charonRayEdge } from "@chess-coach/starchess-core";
+import { attacksSquare, placementToMap, mapToPlacement, charonRayEdge } from "@chess-coach/starchess-core";
 import type { Square } from "chess.js";
 
 import { ANIM_BY_PIECE } from "~/presentation/animations/attackAnim";
@@ -33,6 +33,7 @@ import {
   TACTICAL_JUMP_TRAVEL_MS,
 } from "~/presentation/specials/shipTacticalJump";
 import { gasDropCornerFor } from "~/presentation/animations/gasDrop";
+import { pieceVisibleToViewer } from "~/presentation/board/fogVisibility";
 import { tankModeAt } from "~/presentation/board/tankMode";
 import type { CueLane, TimelineCallbacks, TimelineCue } from "~/types/match";
 import { BOARD_RUNG, withLane } from "~/presentation/timeline/cueLanes";
@@ -182,7 +183,19 @@ const survivingPromotions = (result: EndScTurnResult) => {
   return phases;
 };
 
-export const projectResolvePhases = (result: EndScTurnResult) => {
+const missedMarineShots = (result: EndScTurnResult, viewer?: StarChessColor) => {
+  const { afterB, resolved } = result;
+  const board = placementToMap(afterB.placement);
+  return (result.queue ?? []).filter(order => order.timing === "C").filter(order => {
+    const { from, to, color } = order;
+    const actor = board.get(from);
+    if (actor?.type !== "p" || actor.color !== color || board.has(to) || !attacksSquare(board, from, to)) return false;
+    if (resolved.attacks.some(a => a.color === color && a.from === from && a.to === to)) return false;
+    return !viewer || pieceVisibleToViewer(afterB.placement, viewer, from, color, afterB);
+  });
+};
+
+export const projectResolvePhases = (result: EndScTurnResult, viewer?: StarChessColor) => {
   const promotions = survivingPromotions(result);
   const specialBefore: TimelineCue[] = [];
   const move: TimelineCue[] = [];
@@ -392,6 +405,12 @@ export const projectResolvePhases = (result: EndScTurnResult) => {
       });
     }
   }
+  for (const order of missedMarineShots(result, viewer)) {
+    phase1Attacks.push({
+      kind: "attack", id: `a${n++}`, piece: "p", color: order.color,
+      from: order.from, to: order.to, fizzle: true,
+    });
+  }
   cues = move;
   for (const m of result.resolved.moves) cues.push(moveCue(m, `c${n++}`));
 
@@ -586,8 +605,8 @@ export const projectResolvePhases = (result: EndScTurnResult) => {
   };
 };
 
-export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] => {
-  const { specialBefore, attack, move, specialAfter } = projectResolvePhases(result);
+export const projectResolveTimeline = (result: EndScTurnResult, viewer?: StarChessColor): TimelineCue[] => {
+  const { specialBefore, attack, move, specialAfter } = projectResolvePhases(result, viewer);
   return [...specialBefore, ...attack, ...move, ...specialAfter];
 };
 
@@ -701,9 +720,10 @@ export const playTimeline = (
   opts?: {
     cues?: TimelineCue[];
     finalize?: boolean;
+    viewer?: StarChessColor;
   },
 ): (() => void) => {
-  const cues = opts?.cues ?? projectResolveTimeline(result);
+  const cues = opts?.cues ?? projectResolveTimeline(result, opts?.viewer);
   const finalize = opts?.finalize !== false;
   let cancelled = false;
   const cancels: Array<() => void> = [];

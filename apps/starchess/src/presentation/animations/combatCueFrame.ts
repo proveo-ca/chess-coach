@@ -17,6 +17,7 @@ export type CombatCueFrame = {
   attackCues?: readonly AttackCue[];
   attackDying?: Record<string, boolean>;
   deathCues?: readonly DeathCue[];
+  overflowMineImpacts?: readonly DeathCue[];
   moveCues?: readonly MoveCue[];
   moveProgress?: Readonly<Record<string, 0 | 1>>;
   moveLeg?: Record<string, 0 | 1>;

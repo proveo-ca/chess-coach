@@ -105,6 +105,7 @@ export const CombatOverlayRoot: Component<CombatOverlayRootProps> = (props) => {
       />
       <DeathAnimation
         cues={c().deathCues ?? NO_DEATHS}
+        overflowMineImpacts={c().overflowMineImpacts}
         specialUsedSquares={props.specialUsedSquares}
         boardWidth={w()}
         boardHeight={h()}

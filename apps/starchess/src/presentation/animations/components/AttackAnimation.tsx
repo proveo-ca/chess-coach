@@ -15,6 +15,7 @@ import {
 } from "~/presentation/animations/attackAnim";
 import { CC_REST_AIM_DEG, TANK_REST_AIM_DEG } from "~/presentation/pieces/geometry";
 import styles from "~/presentation/animations/components/AttackAnimation.module.css";
+import { FragImpact } from "~/presentation/animations/components/FragImpact";
 import { syncToClock } from "~/presentation/animations/clockSync";
 import { vfxTier } from "~/store/vfxTierStore";
 import {
@@ -404,6 +405,19 @@ export const AttackAnimation: Component<AttackAnimationProps> = (props) => {
                       />
                     </Show>
                   </div>
+                  <Show when={cue().piece === "p" && cue().fizzle}>
+                    <div
+                      class={styles.missRay}
+                      style={{ transform: `rotate(${screenAngleDeg(vecBetween(cue().from, cue().to))}deg)` }}
+                      aria-hidden="true"
+                    />
+                    <div
+                      class={styles.missBubble}
+                      classList={{ [styles.below]: cue().from[1] === "8" }}
+                      data-part="marine-miss"
+                      aria-hidden="true"
+                    >?</div>
+                  </Show>
                 </div>
               </Show>
 
@@ -417,7 +431,7 @@ export const AttackAnimation: Component<AttackAnimationProps> = (props) => {
                   aria-hidden="true"
                 >
                   <div class={styles.fragCylinder} />
-                  <div class={styles.fragShockwaveGrey} />
+                  <FragImpact source="hoverbike" />
                 </div>
               </Show>
             </div>

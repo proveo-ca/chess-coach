@@ -3,7 +3,7 @@ import { For, Show, createMemo, type Component, type JSX } from "solid-js";
 import type { Square } from "chess.js";
 
 import { syncToClock } from "~/presentation/animations/clockSync";
-import { vfxTier } from "~/store/vfxTierStore";
+import { FragImpact } from "~/presentation/animations/components/FragImpact";
 import { DEATH_MS, scatterSeedFromId } from "~/presentation/animations/deathAnim";
 import styles from "~/presentation/animations/components/DeathAnimation.module.css";
 import { DeathMecha } from "~/presentation/animations/pieces/components/DeathMecha";
@@ -47,6 +47,7 @@ const deathNode = (
 
 export type DeathAnimationProps = {
   cues: readonly DeathCue[];
+  overflowMineImpacts?: readonly DeathCue[];
   /** Squares with gas / U: — keep green aura on dying hulls. */
   specialUsedSquares?: ReadonlySet<Square> | readonly Square[];
   boardWidth: number;
@@ -111,6 +112,7 @@ export const DeathAnimation: Component<DeathAnimationProps> = (props) => {
             class={styles.originSlot}
             classList={{
               [styles.dying]: true,
+              [styles.mineSlot]: mineDeath(),
               [styles.dyingMarine]: marineDeath(),
               [styles.dyingDrama]: mineDeath() || (!marineDeath() && !ccDeath()),
               [styles.dyingCC]: ccDeath(),
@@ -127,25 +129,31 @@ export const DeathAnimation: Component<DeathAnimationProps> = (props) => {
           >
             <div class={styles.pieceFace} classList={{ ["sc-special-used"]: gas() }}>
               {deathNode(cue().piece, cue().color, seed(), cue())}
-              <div class={styles.boomFlash} aria-hidden="true" />
-              <div class={styles.boomRing} aria-hidden="true" />
-              {/*
-                A mine is hoverbike ordnance, so it goes off like the bike's frag
-                does: the same double-pulse fireball and ring the attack layer
-                flies to a target, fired in place with no flight delay.
-              */}
-              <Show when={mineDeath()}>
-                <div class={styles.mineFrag} data-part="mine-frag" aria-hidden="true">
-                  <div class={styles.mineFragCore} />
-                  <Show when={vfxTier() === "full"}>
-                    <div class={styles.mineFragRing} />
-                  </Show>
-                </div>
+              <Show when={mineDeath()} fallback={<>
+                <div class={styles.boomFlash} aria-hidden="true" />
+                <div class={styles.boomRing} aria-hidden="true" />
+              </>}>
+                <FragImpact source="mine" />
               </Show>
             </div>
           </div>
         );
       }}
+    </For>
+    <For each={props.overflowMineImpacts}>
+      {(cue) => (
+        <div
+          ref={(el) => syncToClock(el)}
+          class={`${styles.originSlot} ${styles.mineSlot}`}
+          style={{
+            ...squareBoxStyle(cue.at, props.boardWidth, props.boardHeight),
+            ...teamTintStyle(cue.color),
+          }}
+          data-square={cue.at}
+        >
+          <FragImpact source="mine" />
+        </div>
+      )}
     </For>
   </div>
   );

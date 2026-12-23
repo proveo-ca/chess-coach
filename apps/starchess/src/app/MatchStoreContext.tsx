@@ -76,9 +76,10 @@ const runTimeline = (
   dispatch: (a: MatchAction) => void,
   scheduler: Scheduler,
   onDone: () => void,
+  viewer?: MatchState["viewer"],
 ): (() => void) => {
   const { callbacks, cancelGate } = bindTimeline(dispatch, scheduler, onDone);
-  const cancelPlayer = playTimeline(result, scheduler, callbacks);
+  const cancelPlayer = playTimeline(result, scheduler, callbacks, { viewer });
   return () => {
     cancelGate();
     cancelPlayer();
@@ -328,7 +329,7 @@ export const createMatchStore = (opts?: {
         ensureTurnOpenChecks({ armTimer: autoArmTimer() });
       }
       if (next.phase === "gameOver") syncReviewPhaseIdle();
-    });
+    }, after.viewer);
   };
 
   const reviewBack = () => {

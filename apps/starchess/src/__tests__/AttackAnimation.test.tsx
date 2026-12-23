@@ -7,6 +7,28 @@ import type { AttackCue } from "~/types/cues";
 
 afterEach(cleanup);
 
+describe("Marine misses", () => {
+  const shot: AttackCue = { id: "a0", piece: "p", color: "w", from: "e2", to: "d3" };
+
+  it("aims at the empty square and puts the question over the shooter", () => {
+    const { container } = render(() =>
+      <AttackAnimation cues={[{ ...shot, fizzle: true }]} boardWidth={400} boardHeight={400} />);
+    expect(container.querySelector("[data-square='d3']")).not.toBeNull();
+    const marine = container.querySelector("[data-square='e2'][data-attack-anim='marineRifle']");
+    expect(marine?.querySelector("[data-part='muzzle-flash']")).not.toBeNull();
+    expect(marine?.querySelector("[data-part='marine-miss']")?.textContent).toBe("?");
+  });
+
+  it("leaves hits, dying Marines and Charon misses free of question bubbles", () => {
+    const { container } = render(() => <AttackAnimation
+      cues={[shot, { ...shot, id: "a1", fizzle: true },
+        { ...shot, id: "ch1", piece: "b", anim: "mechaCharon", fizzle: true }]}
+      dyingIds={{ a1: true }} boardWidth={400} boardHeight={400}
+    />);
+    expect(container.querySelector("[data-part='marine-miss']")).toBeNull();
+  });
+});
+
 describe("Charon missiles after a Tactical Jump", () => {
   const volley = (fizzle: boolean) => {
     const shot: AttackCue = {

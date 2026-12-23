@@ -739,7 +739,34 @@
         "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
         "apps/e2e/tests/starchess/starchess-promotion.spec.ts",
         "apps/e2e/tests/starchess/starchess-queue.spec.ts",
-        "apps/starchess/src/__tests__/AttackAnimation.test.tsx"
+        "apps/starchess/src/__tests__/AttackAnimation.test.tsx",
+        "apps/starchess/src/app/MatchStoreContext.tsx",
+        "apps/starchess/src/types/cues.ts",
+        "apps/starchess/src/types/match.ts",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/apps/starchess/architecture/board-entities.puml",
+      "covers": [
+        "apps/starchess/src/presentation/board/components/LiveStarChessBoard.tsx",
+        "apps/starchess/src/presentation/combat/hooks/useCombatOverlays.ts",
+        "apps/starchess/src/presentation/combat/hooks/useIntentOverlays.ts",
+        "apps/starchess/src/presentation/animations/combatCueFrame.ts",
+        "apps/starchess/src/presentation/animations/components/CombatOverlayRoot.tsx",
+        "apps/starchess/src/presentation/animations/components/AttackAnimation.tsx",
+        "apps/starchess/src/presentation/animations/components/AttackAnimation.module.css",
+        "apps/starchess/src/presentation/animations/components/DeathAnimation.tsx",
+        "apps/starchess/src/presentation/animations/components/DeathAnimation.module.css",
+        "apps/starchess/src/presentation/animations/components/FragImpact.tsx",
+        "apps/starchess/src/presentation/animations/components/FragImpact.module.css",
+        "apps/starchess/public/achievements/mines.svg",
+        "apps/starchess/src/__tests__/AttackAnimation.test.tsx",
+        "apps/starchess/src/__tests__/DeathAnimation.test.tsx",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts",
+        "apps/e2e/tests/vfx/vfx-cue-coverage.spec.ts",
+        "apps/e2e/tests/vfx/vfx-playback-integrity.spec.ts"
       ],
       "fingerprint": null
     },

@@ -111,10 +111,16 @@ export const useCombatOverlays = (store: MatchStore) => {
     return capCues(playAttacks(t.cues, t.playingIds, "attack"), cap()) as readonly AttackCue[];
   });
 
-  const deathCues = createMemo((): readonly DeathCue[] => {
+  const activeDeaths = createMemo((): readonly DeathCue[] => {
     const t = tl();
     if (!t.active) return emptyDeaths;
-    return capCues(playDeaths(t.cues, t.playingIds, "death"), cap()) as readonly DeathCue[];
+    return playDeaths(t.cues, t.playingIds, "death");
+  });
+
+  const deathCues = createMemo(() => capCues(activeDeaths(), cap()));
+  const overflowMineImpacts = createMemo(() => {
+    const deaths = activeDeaths();
+    return deaths.length > cap() ? deaths.slice(cap()).filter(c => c.mine) : emptyDeaths;
   });
 
   const moveCues = createMemo((): readonly MoveCue[] => {
@@ -205,7 +211,7 @@ export const useCombatOverlays = (store: MatchStore) => {
    */
   const hideSquares = createMemo((): ReadonlySet<Square> => {
     const attacks = attackCues();
-    const deaths = deathCues();
+    const deaths = activeDeaths();
     const moves = moveCues();
     const jumps = jumpCues();
     const deploys = deployCues();
@@ -232,6 +238,7 @@ export const useCombatOverlays = (store: MatchStore) => {
     attackCues,
     attackDying,
     deathCues,
+    overflowMineImpacts,
     moveCues,
     jumpCues,
     jumpTrails,

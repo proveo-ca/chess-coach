@@ -2,6 +2,23 @@
 ' SPEC: _spec/apps/starchess/architecture/board-entities.puml
 ' purpose: Current-state class entities for apps/starchess board presentation stack
 '          (leaves → StarChessBoard → AnimationStage → Live | Static).
+' covers: apps/starchess/src/presentation/board/components/LiveStarChessBoard.tsx
+' covers: apps/starchess/src/presentation/combat/hooks/useCombatOverlays.ts
+' covers: apps/starchess/src/presentation/combat/hooks/useIntentOverlays.ts
+' covers: apps/starchess/src/presentation/animations/combatCueFrame.ts
+' covers: apps/starchess/src/presentation/animations/components/CombatOverlayRoot.tsx
+' covers: apps/starchess/src/presentation/animations/components/AttackAnimation.tsx
+' covers: apps/starchess/src/presentation/animations/components/AttackAnimation.module.css
+' covers: apps/starchess/src/presentation/animations/components/DeathAnimation.tsx
+' covers: apps/starchess/src/presentation/animations/components/DeathAnimation.module.css
+' covers: apps/starchess/src/presentation/animations/components/FragImpact.tsx
+' covers: apps/starchess/src/presentation/animations/components/FragImpact.module.css
+' covers: apps/starchess/public/achievements/mines.svg
+' covers: apps/starchess/src/__tests__/AttackAnimation.test.tsx
+' covers: apps/starchess/src/__tests__/DeathAnimation.test.tsx
+' covers: apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts
+' covers: apps/e2e/tests/vfx/vfx-cue-coverage.spec.ts
+' covers: apps/e2e/tests/vfx/vfx-playback-integrity.spec.ts
 !include ../../../themes/proveo.puml
 
 skinparam defaultTextAlignment left
@@ -71,6 +88,7 @@ package "vfx overlays" {
   class GasDropAnimation <<app>>
   class AttackAnimation <<app>>
   class DeathAnimation <<app>>
+  class FragImpact <<app>>
   class MoveAnimation <<app>>
   class ShipJumpAnimation <<app>>
   class MineMissileAnimation <<app>>
@@ -217,6 +235,8 @@ CombatOverlayRoot *-- CCDamageOverlay
 CombatOverlayRoot *-- GasDropAnimation
 CombatOverlayRoot *-- AttackAnimation
 CombatOverlayRoot *-- DeathAnimation
+AttackAnimation ..> FragImpact : Hoverbike landing
+DeathAnimation ..> FragImpact : mine detonation
 DeathAnimation ..> SpiderMine : wreck mirrors this silhouette
 CombatOverlayRoot *-- MoveAnimation
 CombatOverlayRoot *-- ShipJumpAnimation
@@ -259,13 +279,25 @@ note right of teamTintStyle
   descendants (the Ship's laser pulse rides its hull slot).
 end note
 
-note bottom of DeathAnimation
-  **A mine death draws the mine.** The cue carries ""piece = n"" — the
-  Hoverbike that laid it owns the colour, not the shape — so ""deathNode""
-  branches on ""cue.mine"" first and renders ""DeathMine"" (SpiderMine's own
-  coordinates, shard-wrapped for the ""dyingDrama"" scatter) plus the bike's
-  frag boom in place. Before that branch a shot-out mine had no hull at all:
-  it vanished behind the generic ""boomFlash"".
+note bottom of AttackAnimation
+  **Marine miss** · Clear the order's ghost
+  and ring as the rifle fires. Tracers fly
+  to the empty diagonal for 30% of the attack.
+  Then show a question bubble at the shooter
+  until death or the end of the attack.
+end note
+
+note bottom of FragImpact
+  **Owner tint** · Hoverbike frags burst
+  after flight. Mines burst over their shards
+  at contact or at the end of a chase.
+  Keep each flash and its rings even when
+  the renderer limits the number of wrecks.
+end note
+
+note bottom of SpiderMine
+  The mine achievement shows a shockwave.
+  Its transparent center reveals the backing.
 end note
 
 note right of withCCFire
