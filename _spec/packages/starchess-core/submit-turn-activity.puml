@@ -56,7 +56,14 @@ partition "endScTurn — the End pass" {
   :throw if a surviving pawn's last-rank C carries no promotion;
   :""resolveTurn(...)"" → phases 1–4;
   :stamp events: attacks → moves → mineTriggers → moveCollisions →\npathRevealAttacks (semantic cue order, ids ""ev-<n>"" in sequence);
-  :drop siege flags for squares that no longer hold a rook;
+  :**Required after C** — retain siege only for the same surviving Tank.\nA mobile Tank stays mobile on capture;
+  note right
+    **Open defect · Vermeer 24 → 25**
+    The resolver checks only the occupant's type.
+    Red dies on h8. Blue arrives from h3 and
+    inherits Red's siege flag. F then removes it.
+    The required siege set before F is **d4** alone.
+  end note
   if (a king reached 0 HP during the classical pass?) then (yes)
     :**bail out** on the far side of C — the pass is simultaneous and\nresolves as one unit, so no F special resolves behind a dead king.\nIncludes fog-discovered checks (a slider walking onto a hidden king);
     stop
@@ -64,6 +71,7 @@ partition "endScTurn — the End pass" {
 
   :**4 · rank F** — repeat B priority for both sides.\nMovement → Charon and other effects → deployment;
   :Use each actor's actual C landing, including fog approaches.\nA paid Charon shot can still fire from the original square if its Mecha died;
+  :**Required** — toggle the surviving Tank's own mode once per valid\n""siegeMode"" order. Cancel the order if that Tank died;
   :""spiderMine"" re-bases its drop onto that post-move square;
   :F gas step recomputes +1 from the post-C square and takes the arrival-mine\ncontact over **both** hops (""[at, to]""), so a mine the classical leg held\nback chases onto the Extra Step tile. Blocked / off-board ⇒ the step fizzles\nand the held mine fires on ""at"" — the walk ends where it really ends;
 

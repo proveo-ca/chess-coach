@@ -12,6 +12,46 @@ Begin the turn with simultaneous Command Center checks. If play continues, resol
 
 F uses the actual C movement or fog approach of the actor. Gas markers follow those moves together. An unexecuted order cannot transfer a marker. A captured or replaced unit leaves no marker for its successor.
 
+## Tank siege ownership
+
+Each Tank owns its mode. SCFEN `S:` lists the current squares of living sieged Tanks.
+When a Tank dies, remove its siege flag even if another Tank occupies that square in the same phase.
+A mobile Tank stays mobile through a capture. A Tank that fires in place keeps its mode.
+Deployment and promotion into a Tank both start in mobile mode.
+
+At the [C → F boundary](packages/starchess-core/submit-turn-activity.puml), locate the surviving actor at its actual landing square.
+At the F siege step, apply its valid `siegeMode` order exactly once.
+If that actor died, discard the order even if another Tank occupies its origin or destination.
+Leave unrelated Tanks unchanged.
+
+### Vermeer h8 regression
+
+Replay `sc-mxzg9o63-tglb8d8`, turn **24 → 25**. Pass this queued position to `endScTurn` with `skipTurnStartChecks: true`.
+
+```text
+SCFEN|4k2r/B1Bnp3/5P2/3b4/3R1BP1/7R/2P1PPK1/8|24|11|P|G:00:33|B:7:5|Q:w:C=h3h8,F=siegeMode:h3,F=deploy:g2:h2:p,F=stimStep:f2:f3;b:B=deploy:e8:f7:r,C=d7e5|U:d4e8g2h3|S:d4h8|M:w:;b:g5
+```
+
+**Required playback.** Red's sieged Tank dies on h8. Blue's mobile Tank moves from h3 to h8.
+Only the F order changes Blue's Tank to siege mode. The [timeline](apps/starchess/timeline/cue-playback.puml) must show that single transition.
+Blue's d4 Tank remains sieged throughout.
+
+**Observed defect.** After C, [`endScTurn`](../packages/starchess-core/src/resolve/submit-turn.ts) retains a siege flag whenever any Tank occupies the square.
+Blue inherits Red's flag on h8. The single F toggle then switches Blue to mobile.
+`siegedThisTurn = ["h8"]` records the toggle location. Check `next.siegedTanks` separately for the resulting mode.
+
+Vary only Red's initial h8 flag and Blue's `F=siegeMode:h3` order. Keep both deployments and the Marine's F step.
+
+| Red h8 before C | Blue F toggle | Required after C | Required after F | Observed after F at `62a838695` |
+|---|---|---|---|---|
+| Sieged | Yes | `S:d4` | `S:d4h8` | `S:d4` |
+| Sieged | No | `S:d4` | `S:d4` | `S:d4h8` |
+| Mobile | Yes | `S:d4` | `S:d4h8` | `S:d4h8` |
+| Mobile | No | `S:d4` | `S:d4` | `S:d4` |
+
+For the recorded orders, both the observed and corrected positions give Blue the lethal h8 → e8 shot at the next turn opening.
+Checking the winner alone misses the defect.
+
 ## Boundaries
 
 The canonical kernel owns physical settlement and its timeline consequences.

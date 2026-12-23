@@ -77,6 +77,15 @@ repeat :read cue at ""index"", ""takeWhile"" its batch;
 
   :advance the board ladder **lazily**: a cue whose ""cue.board"" is past\n""preAfterB"" applies ""afterB""; nothing re-applies a rung;
   note right
+    **Required playback · Vermeer 24 → 25**
+    Use Red's siege mode for its death on h8.
+    Clear that mode when Red dies. Blue moves
+    from h3 and lands mobile. Only the F toggle
+    may show Blue entering siege on h8.
+    Without that order, Blue stays mobile.
+    Keep d4 sieged throughout.
+  end note
+  note right
     ""afterB"" is committed as ""afterBDisplay"" — the same board with every
     ""resolved.promotions"" square **rewound to a marine**.
 

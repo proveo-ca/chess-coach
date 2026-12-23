@@ -56,6 +56,28 @@ existing a4 → h4 and d8 → d1 crossing. One slider leaves d4 before the other
 Reject a model that checks only shared destinations or only geometric intersection.
 The tests exercise these examples. The general lemma still requires F* verification.
 
+### Stage 4 witness · Tank siege ownership after capture
+
+Use the [queued position and four cases](../turn-resolution.md#vermeer-h8-regression) from Vermeer
+`sc-mxzg9o63-tglb8d8`, turn 24 → 25. Check the [C → F handoff](../packages/starchess-core/submit-turn-activity.puml)
+before comparing final boards. Check [playback](../apps/starchess/timeline/cue-playback.puml) separately.
+
+**Proposed F* lemma.** For a mobile Tank that survives C and occupies a captured Tank's square,
+its mode immediately after C is mobile regardless of the victim's mode. At the F siege step,
+toggle that survivor's own mode exactly once if its order executes. A dead actor contributes
+no toggle. Project siege to squares only for living Tanks. Preserve unrelated siege on d4.
+
+Reflect ranks and exchange colors (h6 → h1, d5 stays sieged). Interleave the two queues in
+every way that preserves each side's order. Each orientation has 15 interleavings with the
+toggle and 10 without it for each starting mode of the victim. At `62a838695`, all 50 cases
+with a sieged victim gave the wrong final mode. All 50 mobile-victim controls agreed.
+
+**Negative control.** Reject a model that retains siege whenever a Tank still occupies
+the victim's square. The first divergence occurs before F, even when Blue omits its toggle.
+Pair this case with [deployment over a Tank](../../packages/starchess-core/src/__tests__/gas/deployLast.test.ts)
+and the [g7 collision](../../packages/starchess-core/src/__tests__/collision/collisionRaces.test.ts)
+to check replacement and cancellation independently.
+
 ## Verification boundary
 
 The [current engine](../engine-consolidation.puml) has product and native ML entry points with distinct admission rules and shared physics. Preserve those distinctions. Compare each entry point with its own contract and compare their physical results on common admitted inputs with the same rule context.
