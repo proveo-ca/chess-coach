@@ -131,14 +131,28 @@ test("a mine chasing a Tank bursts at the landing square with the Hoverbike effe
   })]);
 });
 
-test("the mine achievement keeps its shockwave rim around a transparent center", async ({ page }) => {
+test("the mine achievement mirrors all twelve spikes in its transparent center", async ({ page }) => {
   const alpha = await page.evaluate(async () => {
     const image = new Image();
     image.src = "/starchess/achievements/mines.svg";
     await image.decode();
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    ctx.drawImage(image, 0, 0, 60, 60);
-    return [30, 19].map(y => ctx.getImageData(30, y, 1, 1).data[3]);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 240;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0, 240, 240);
+    const sample = (angle: number, radius: number) => ctx.getImageData(
+      120 + radius * Math.cos(angle), 120 + radius * Math.sin(angle), 1, 1,
+    ).data[3];
+    const spikes = Array.from({ length: 12 }, (_, i) => i * Math.PI / 6);
+    return {
+      center: sample(0, 0),
+      tips: spikes.map(angle => sample(angle, 40)),
+      valleys: spikes.map(angle => sample(angle + Math.PI / 12, 40)),
+      rim: spikes.map(angle => sample(angle, 66)),
+    };
   });
-  expect(alpha).toEqual([0, 255]);
+  expect(alpha.center).toBe(0);
+  expect(alpha.tips).toEqual(Array(12).fill(0));
+  expect(alpha.valleys).toEqual(Array(12).fill(255));
+  expect(alpha.rim).toEqual(Array(12).fill(255));
 });

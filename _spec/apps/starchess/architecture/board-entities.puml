@@ -297,7 +297,8 @@ end note
 
 note bottom of SpiderMine
   The mine achievement shows a shockwave.
-  Its transparent center reveals the backing.
+  Its transparent center repeats the outer
+  rim's twelve spikes at the same angles.
 end note
 
 note right of withCCFire
