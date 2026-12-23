@@ -112,6 +112,7 @@ export type TimelineCue = CueRouting &
       ccShot?: { target: StarChessColor; livesAfter: number };
       /** Override ANIM_BY_PIECE (e.g. mechaCharon — wire-frozen cue id). */
       anim?: AttackAnimKind;
+      projectileImpactMs?: number;
       /** Siege Tank mode for tankBattery VFX (from afterB siegedTanks). */
       tankMode?: "siege" | "tank";
       /** Missed Marine rifle or Charon volley. */

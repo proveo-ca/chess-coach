@@ -5,6 +5,7 @@ import { addScAction, endScTurn, parseScFen, placementToMap } from "@chess-coach
 import type { Square } from "chess.js";
 
 import { moveDurationMs as pieceMoveDurationMs } from "~/presentation/animations/moveTiming";
+import { projectileVolley } from "~/presentation/animations/projectiles";
 import { CRUSH_DEATH_MS, FRAG_FLIGHT_MS, SETTLE_MS } from "~/presentation/constants";
 import { TACTICAL_JUMP_APPEAR_MS, TACTICAL_JUMP_TRAVEL_MS } from "~/presentation/specials/shipTacticalJump";
 import { playTimeline, projectResolveTimeline } from "~/presentation/timeline/timelinePlayer";
@@ -61,6 +62,22 @@ const firstCommitPlaying = (commits: Commit[], ids: string[]) =>
 const slideMs = (from: Square, to: Square) => moveDurationMs(from, to, { stim: false });
 
 const gasContact = "SCFEN|4k3/2pp4/5p2/3Pp3/4P3/b7/2P2P2/3NK3|2|33|P|G:00:11|B:2:2|Q:";
+
+it.each([
+  ["Tank and Marine wave", "SCFEN|k7/8/8/8/3p4/5p2/3RP3/4K3|23|33|P|G:33:33|B:8:8|Q:w:C=d2d4;b:C=f3e2", 2],
+  ["Tank discovering a Hoverbike", "SCFEN|4k3/8/8/4n3/8/8/8/4RK3|0|33|P|G:11:11|Q:w:C=e1e5;b:", 1],
+  ["Mecha discovering a lethal CC shot", "SCFEN|8/8/8/4k3/8/8/8/B6K|0|31|P|G:11:11|Q:w:C=a1h8;b:", 1],
+] as const)("aligns each final projectile with the death commit for %s", (_, seed, count) => {
+  const { cues, commits } = play(seed);
+  const attacks = cues.filter(c => c.kind === "attack");
+  expect(attacks).toHaveLength(count);
+  for (const attack of attacks) {
+    const start = firstCommitPlaying(commits, [attack.id])!;
+    const hit = firstCommitPlaying(commits, deathIds(cues, attack.to))!;
+    const rounds = projectileVolley(attack, attack.tankMode === "siege");
+    expect(Math.max(...rounds.map(r => r.delay + r.flight))).toBeCloseTo(hit.t - start.t);
+  }
+});
 
 it("shows both ships exploding above the surviving Marine on e4", () => {
   const { result, cues, commits } = play(

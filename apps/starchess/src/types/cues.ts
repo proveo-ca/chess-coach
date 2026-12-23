@@ -39,6 +39,7 @@ export type AttackCue = {
   from: Square;
   to: Square;
   anim?: AttackAnimKind;
+  projectileImpactMs?: number;
   damage?: CCDamageState;
   seed?: number;
   tankMode?: TankMode;

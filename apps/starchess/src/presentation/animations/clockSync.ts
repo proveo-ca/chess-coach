@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/vfx-tier.puml
+// SPEC: _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/vfx-tier.puml, _spec/apps/starchess/timeline/cue-playback.puml
 /**
  * Keep a cue's CSS animations on the game clock.
  *
@@ -24,7 +24,7 @@ const SYNC_FRAMES = 2;
 /** Lag below this is left alone — under a frame, not worth a seek. */
 const SLACK_MS = 8;
 
-type Pending = { startedAt: number; frames: number; lagMs: number };
+type Pending = { startedAt: number; frames: number; lagMs: number; alignStart: boolean };
 
 const pending = new Map<Element, Pending>();
 const lagListeners = new Set<(lagMs: number) => void>();
@@ -47,7 +47,9 @@ const pass = () => {
       if (anim.playState === "finished") continue;
       const lag = elapsed - Number(anim.currentTime ?? 0);
       p.lagMs = Math.max(p.lagMs, lag);
-      if (lag > SLACK_MS) anim.currentTime = elapsed;
+      if (p.alignStart && anim.timeline === el.ownerDocument.timeline && anim.playState === "running") {
+        if (p.frames === 0 || anim.startTime === null) anim.startTime = p.startedAt;
+      } else if (lag > SLACK_MS) anim.currentTime = elapsed;
     }
     if (++p.frames >= SYNC_FRAMES) settle(el, p);
   }
@@ -55,9 +57,9 @@ const pass = () => {
 };
 
 /** Fast-forward `el`'s CSS animations to the time since `startedAt` (default: now). */
-export const syncToClock = (el: Element, startedAt: number = performance.now()): void => {
+export const syncToClock = (el: Element, startedAt = performance.now(), alignStart = false): void => {
   if (typeof requestAnimationFrame !== "function" || typeof el.getAnimations !== "function") return;
-  pending.set(el, { startedAt, frames: 0, lagMs: 0 });
+  pending.set(el, { startedAt, frames: 0, lagMs: 0, alignStart });
   if (!frame) frame = requestAnimationFrame(pass);
 };
 

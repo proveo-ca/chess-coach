@@ -5,6 +5,7 @@
 ' covers: packages/starchess-core/src/board/move-timing.ts
 ' covers: packages/starchess-core/src/__tests__/move-timing.test.ts
 ' covers: packages/starchess-core/src/__tests__/collision/collisionRaces.test.ts
+' covers: apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts
 ' see also: resolve-turn-activity.puml (phase 2 moveWave)
 !include ../../themes/proveo.puml
 
@@ -37,5 +38,14 @@ note bottom of MC
   → contact(h5, first = bike) → both die on h5, whichever colour is which.
   Tanks a4→h4 × d8→d1: white holds d4 on ticks 6–7, black enters on 8
   → no contact, they pass. d7→d1 instead enters d4 on tick 6 → both die.
+end note
+
+note right of MW
+  **Vermeer · turn 8 → 9** · ""sc-mxzf5oqz-s1uln94""
+  The g6 → g8 Tank and f8 → h6 Mecha
+  both enter g7 at tick 2. Neither aimed at g7.
+  Both die there. The Tank loses its F siege.
+  The Marine deployed on e7 in B survives.
+  Stage 4 of the F* plan uses this crossing.
 end note
 @enduml

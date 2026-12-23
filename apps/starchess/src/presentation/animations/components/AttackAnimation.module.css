@@ -391,13 +391,13 @@
   }
 }
 
-@keyframes gatlingFlash {
+@keyframes roundFlash {
   0%,
-  100% {
-    opacity: 0.15;
-  }
-  50% {
+  30% {
     opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -738,6 +738,15 @@
 
 .anim-marineRifle :global([data-part="body-shadow"]) {
   animation: bodyShadowBurst var(--attack-ms) linear 1 forwards;
+  animation-delay: var(--fire-start, 0ms);
+}
+
+.anim-marineRifle.firing :global([data-part="muzzle-flash"]) {
+  animation: roundFlash var(--fire-gap) linear var(--fire-start) 3 forwards;
+}
+
+.anim-marineRifle.firing :global([data-part="barrel"]) {
+  animation: turretRecoilX var(--fire-gap) ease-out var(--fire-start) 3 forwards;
 }
 
 .missRay {
@@ -748,16 +757,44 @@
   transform-origin: left center;
 }
 
+.missRay::before,
+.projectile {
+  position: absolute;
+  border-radius: 2px;
+  background: linear-gradient(to right, transparent, #ffd267 45%, white);
+  box-shadow: 0 0 3px #e88424;
+}
+
+.projectile {
+  z-index: 3;
+  width: 3.2%;
+  height: clamp(2px, 0.45%, 3.5px);
+  translate: -100% -50%;
+  transform-origin: right center;
+  opacity: 0;
+  animation: fireRound linear forwards;
+}
+
+.shell {
+  width: 4.4%;
+  height: clamp(4px, 0.95%, 8px);
+  border-radius: 999px;
+  background: linear-gradient(to right, transparent, #f88c27 34%, #ffd267 62%, white 90%);
+  box-shadow: 0 0 5px #f78316;
+}
+
+@keyframes fireRound {
+  0% { opacity: 1; transform: translateX(0); }
+  99% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--shot-span)); }
+}
+
 .missRay::before {
   content: "";
-  position: absolute;
   left: 32%;
   top: -1px;
   width: 18%;
   height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(to right, transparent, #ffd267 45%, white);
-  box-shadow: 0 0 3px #e88424;
   animation: rifleTracer calc(var(--attack-ms) / 10) linear 3 both;
 }
 
@@ -829,27 +866,27 @@
 }
 
 .anim-mechaGatlings :global([data-part="gatling-recoil"]) {
-  animation: gatlingRecoil var(--attack-ms) linear 1 forwards;
+  animation: gatlingRecoil calc(6 * var(--fire-gap)) linear var(--fire-start) forwards;
 }
 
 .anim-mechaGatlings :global([data-part="gatling-flash-near"]),
 .anim-mechaGatlings :global([data-part="gatling-flash-far"]) {
-  animation: gatlingFlash 0.18s steps(2) infinite;
+  animation: roundFlash var(--fire-gap) linear var(--fire-start) 6 forwards;
 }
 
 .anim-mechaGatlings :global([data-part="gatling-flash-far"]) {
-  animation-delay: 0.09s;
+  animation-delay: var(--far-start);
 }
 
 /* Tank: cc-style dual tubes — recoil + muzzle pulse, no HE blast. */
 .anim-tankBattery[data-tank-mode="tank"] :global([data-part="cannon-recoil"]),
 .originSlot[data-attack-anim="tankBattery"][data-tank-mode="tank"] :global([data-part="cannon-recoil"]) {
-  animation: turretRecoilX var(--attack-ms) ease-out 1 both;
+  animation: turretRecoilX calc(var(--attack-ms) / 3) ease-out var(--fire-start) both;
 }
 
 .anim-tankBattery[data-tank-mode="tank"] :global([data-part="cannon-flash"]),
 .originSlot[data-attack-anim="tankBattery"][data-tank-mode="tank"] :global([data-part="cannon-flash"]) {
-  animation: cannonPulse var(--attack-ms) ease-in-out 1 forwards;
+  animation: cannonPulse 200ms ease-in-out calc(var(--fire-start) - 44ms) forwards;
 }
 
 /* Siege: +x shock recoil + muzzle blast/smoke + target HE impact. */

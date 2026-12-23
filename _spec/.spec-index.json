@@ -556,6 +556,16 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/packages/starchess-core/move-timing.puml",
+      "covers": [
+        "packages/starchess-core/src/board/move-timing.ts",
+        "packages/starchess-core/src/__tests__/move-timing.test.ts",
+        "packages/starchess-core/src/__tests__/collision/collisionRaces.test.ts",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/packages/starchess-core/mine-contact.puml",
       "covers": [
         "packages/starchess-core/src/board/mine-contact.ts",
@@ -757,6 +767,7 @@
         "apps/starchess/src/presentation/animations/components/CombatOverlayRoot.tsx",
         "apps/starchess/src/presentation/animations/components/AttackAnimation.tsx",
         "apps/starchess/src/presentation/animations/components/AttackAnimation.module.css",
+        "apps/starchess/src/presentation/animations/projectiles.ts",
         "apps/starchess/src/presentation/animations/components/DeathAnimation.tsx",
         "apps/starchess/src/presentation/animations/components/DeathAnimation.module.css",
         "apps/starchess/src/presentation/animations/components/FragImpact.tsx",
@@ -773,7 +784,12 @@
     {
       "spec": "_spec/apps/starchess/timeline/cue-playback.puml",
       "covers": [
-        "apps/starchess/src/__tests__/timelinePlayer.test.ts"
+        "apps/starchess/src/__tests__/timelinePlayer.test.ts",
+        "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
+        "apps/starchess/src/presentation/timeline/timelinePlayer.ts",
+        "apps/starchess/src/presentation/animations/projectiles.ts",
+        "apps/starchess/src/presentation/animations/clockSync.ts",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts"
       ],
       "fingerprint": null
     },

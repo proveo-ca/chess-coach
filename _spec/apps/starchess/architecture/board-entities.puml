@@ -9,6 +9,7 @@
 ' covers: apps/starchess/src/presentation/animations/components/CombatOverlayRoot.tsx
 ' covers: apps/starchess/src/presentation/animations/components/AttackAnimation.tsx
 ' covers: apps/starchess/src/presentation/animations/components/AttackAnimation.module.css
+' covers: apps/starchess/src/presentation/animations/projectiles.ts
 ' covers: apps/starchess/src/presentation/animations/components/DeathAnimation.tsx
 ' covers: apps/starchess/src/presentation/animations/components/DeathAnimation.module.css
 ' covers: apps/starchess/src/presentation/animations/components/FragImpact.tsx
@@ -277,6 +278,15 @@ note right of teamTintStyle
   plays both sides' shots at once, so one tint per layer paints black's
   ordnance blue. Custom properties inherit, so a cue's slot covers its
   descendants (the Ship's laser pulse rides its hull slot).
+end note
+
+note right of AttackAnimation
+  **Normal weapon volleys**
+  Marine rifle · three tracers
+  Mecha · two spreading streams of six rounds
+  Mobile Tank · two larger shells
+  Command Centers fire without projectiles.
+  Siege and Charon keep their own effects.
 end note
 
 note bottom of AttackAnimation

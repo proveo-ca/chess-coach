@@ -68,6 +68,57 @@ STARC_WEBGPU=1 pnpm --dir apps/e2e exec playwright test --config starchess-ml.co
 3. Keep the default seat and draft PR unchanged until the Executor accepts that human trial
    and the verified weights-only runtime replaces the hybrid. The diagnostic server cannot promote a model.
 
+### Weights-only training reference · anticipatory promotion defense
+
+Reserve Butter replay `sc-mxzelutu-ztfkvm8` and duplicate trajectories for diagnosis.
+The local, Git-ignored copy lives at `.cache/ml/diagnostics/sc-mxzelutu-ztfkvm8.json`.
+On another machine, select the same ID from a Review export.
+Use Red's observations. The human played Red against Blue ML. The replay yielded
+17 decisions without truncation. On turn 11, d4 was visibly empty and d5 was fogged.
+Red's memory still contained the Blue Marine seen on d5 during turn 10.
+On turn 12, Red could see the Marine on d7.
+
+Checkpoint `293da4778b6b1b8033f09b04cc7bf3b9413981cc911fdb8c715c979a605e2cd7`
+could express every order below. Each rank counts legal choices including STOP after
+supplying the human's preceding orders **within that turn**. These scores describe
+a diagnostic from Red's seat. Blue was the recorded ML opponent.
+
+| Turn | Red's orders in sequence | Direct policy ranks |
+| --- | --- | --- |
+| 10 | Gas e6 → e5, capture on f4 | 28/104, 1/34 |
+| 11 | Deploy Hoverbike b7 → c6, intercept c6 → d8, gas a4 → a3 | 8/120, 39/50, 5/6 |
+| 12 | Mine d8, withdraw d8 → e6, gas a3 → a2 | 37/124, 43/108, 33/38 |
+
+Removing just the remembered d5 sighting lowered the softmax probability of c6 → d8
+from 0.0209% to 0.0139%. Replacing the visible d7 Marine with an empty square and
+removing that sighting lowered the probability of mining d8 from 0.0248% to 0.0118%.
+Each comparison kept the same legal choices. The expanded hybrid proposed zero
+c6 → d8 interceptions among 256 plans on turn 11.
+
+The bike blocked an immediate promotion. The mine kept the square defended after
+the bike left. On turn 16, removing only the mine allowed a BattleShip promotion.
+Red still won by Command Center damage. This example establishes promotion denial.
+It supplies no evidence of an Elo gain.
+
+**Proposed experiment for the next session.** The current CLI trains one source at a
+time. A mixed trainer could start with 50% hybrid demonstrations, 25% validated human
+play, 10% tutorial positions, 10% independent interception scenarios and 5% matched
+negative examples. Exclude games where either player issued zero orders throughout.
+Split by trajectory and scenario family before augmentation. Vary sides, files,
+maps, sighting age, resources and competing threats. Include dead runners, existing
+blockades or mines, and urgent Command Center defenses.
+
+Compare the current policy, mixed imitation, offline counterfactual labels, learned
+spatial and temporal features, then greater capacity. Change one factor per run.
+Use several plausible replies to compare ignoring, capturing, blocking, withdrawing
+and mining before withdrawal. Credit equivalent defenses and concurrent counterplay.
+Keep hidden state and tactical evaluation out of runtime inputs.
+
+Track target coverage, action ranks, early STOP, autonomous multi-turn denial,
+wasted mines and general tactical regressions. Proposed diagnostic targets are
+100% representable orders, at least 90% denial on solvable held-out positions and
+at most 5% wasted mines on matched controls. Apply the independent release gates above.
+
 ## From engine to decision
 
 | Layer | Role |

@@ -29,6 +29,33 @@ Write the contact rule independently of the implementation's iteration order. Co
 
 Use two independent negative controls. Give the verifier a test implementation where the first Marine survives and require rejection of the casualty lemma. Separately, inject that incorrect outcome into a copy of the TypeScript result. The comparison runner must flag the first divergent phase against the verified reference. Extract only the verified model.
 
+### Stage 4 witness · crossing paths and a cancelled siege
+
+Vermeer replay `sc-mxzf5oqz-s1uln94`, turn 8 → 9, exercises a collision on a square
+**neither player targeted**. The [TypeScript witness](../../packages/starchess-core/src/__tests__/collision/collisionRaces.test.ts)
+includes the queued position. The [movement clock](../packages/starchess-core/move-timing.puml)
+charges both sliders two ticks per step, including a diagonal step.
+
+| Phase | Blue | Red |
+| --- | --- | --- |
+| B | Tank waits on g6 | Command Center deploys a Marine from e8 to e7 |
+| C intent | Tank g6 → g7 → g8 | Mecha f8 → g7 → h6 |
+| C tick 2 | Tank enters g7 and dies before g8 | Mecha enters g7 and dies before h6 |
+| F | The dead Tank cannot enter siege mode | The e7 Marine survives and e8 retains the spent marker |
+
+**Proposed F* lemma.** For two surviving opposing non-CC sliders whose first contact
+is simultaneous entry onto the same vacant intermediate square, truncate both paths
+at that tick. Remove each identity exactly once. Leave the contact square empty.
+The collision itself emits no ordinary attack. No later order can run on behalf of a
+dead identity, even if a new unit occupies its square. This contact preserves unrelated
+B effects and both CC health totals.
+
+Check the reflected position with colors exchanged and vary the interleaving of
+the two queues while preserving each side's order. As a negative control, use the
+existing a4 → h4 and d8 → d1 crossing. One slider leaves d4 before the other arrives.
+Reject a model that checks only shared destinations or only geometric intersection.
+The tests exercise these examples. The general lemma still requires F* verification.
+
 ## Verification boundary
 
 The [current engine](../engine-consolidation.puml) has product and native ML entry points with distinct admission rules and shared physics. Preserve those distinctions. Compare each entry point with its own contract and compare their physical results on common admitted inputs with the same rule context.

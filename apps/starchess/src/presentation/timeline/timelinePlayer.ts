@@ -20,7 +20,6 @@ import {
   GAS_DROP_MS,
   moveDurationMs,
 } from "~/presentation/timeline/timings";
-import type { AttackAnimKind } from "~/types/cues";
 import {
   CRUSH_DEATH_MS,
   MINE_MISSILE_MS,
@@ -41,11 +40,18 @@ import type { Scheduler } from "~/types/ports";
 
 export type { TimelineCallbacks } from "~/types/match";
 
+type TimelineAttack = Extract<TimelineCue, { kind: "attack" }>;
+
+const attackImpactMs = (a: TimelineAttack): number => impactMsFor(a.anim ?? ANIM_BY_PIECE[a.piece]);
+
+const waveImpactMs = (attacks: readonly TimelineAttack[]): number =>
+  Math.max(0, ...attacks.map(attackImpactMs));
+
 const attackCue = (
   a: ResolveAttack,
   id: string,
   siegedTanks: readonly Square[],
-): TimelineCue | null => {
+): TimelineAttack | null => {
   if (a.kind === "ccShot" && a.moveCollision) return null;
   if ("moveCollision" in a && a.moveCollision && a.kind === "capture") return null;
   const tankMode =
@@ -355,7 +361,7 @@ export const projectResolvePhases = (result: EndScTurnResult, viewer?: StarChess
   emitDeploys("specialBefore");
   emitPromotions("B");
 
-  const phase1Attacks: TimelineCue[] = [];
+  const phase1Attacks: TimelineAttack[] = [];
   const phase1Deaths: TimelineCue[] = [];
   for (const a of result.resolved.attacks) {
     if ("moveCollision" in a && a.moveCollision) continue;
@@ -410,6 +416,12 @@ export const projectResolvePhases = (result: EndScTurnResult, viewer?: StarChess
       kind: "attack", id: `a${n++}`, piece: "p", color: order.color,
       from: order.from, to: order.to, fizzle: true,
     });
+  }
+  const deathMs = waveImpactMs(phase1Attacks);
+  for (const shot of phase1Attacks) {
+    if (phase1Deaths.some(d => d.kind === "death" && d.at === shot.to)) {
+      shot.projectileImpactMs = deathMs;
+    }
   }
   cues = move;
   for (const m of result.resolved.moves) cues.push(moveCue(m, `c${n++}`));
@@ -528,7 +540,7 @@ export const projectResolvePhases = (result: EndScTurnResult, viewer?: StarChess
         );
       }
       const c = attackCue(a, `pra${n++}`, sieged);
-      if (c) cues.push(c);
+      if (c) cues.push({ ...c, projectileImpactMs: cueDuration(c) });
       if (a.victim) {
         cues.push({
           kind: "death",
@@ -631,14 +643,6 @@ const cueDuration = (cue: TimelineCue): number => {
 };
 
 const crushDurationMs = (): number => CRUSH_DEATH_MS + DEATH_MS;
-
-const attackImpactMs = (a: { anim?: string; piece: string }): number => {
-  const anim =
-    (a.anim as AttackAnimKind | undefined) ??
-    ANIM_BY_PIECE[a.piece as keyof typeof ANIM_BY_PIECE] ??
-    "marineRifle";
-  return impactMsFor(anim);
-};
 
 const hoverbikeLeg0 = (moves: readonly { id: string; piece: string }[]): Record<string, 0 | 1> => {
   const out: Record<string, 0 | 1> = {};
@@ -973,7 +977,7 @@ export const playTimeline = (
     const deathIds = deaths.map((c) => c.id);
     const attackHidden = attacks.map((c) => c.from);
     const deathHidden = deaths.map((c) => c.at);
-    const batchImpactMs = Math.max(...attacks.map(attackImpactMs));
+    const batchImpactMs = waveImpactMs(attacks);
 
     cb.onCommit({
       hidden: attackHidden,

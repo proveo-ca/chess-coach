@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/architecture/board-entities.puml
+// SPEC: _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/architecture/board-entities.puml, _spec/apps/starchess/timeline/cue-playback.puml
 import { expect, test, type Page } from "@playwright/test";
 
 import { endScTurn, formatScFen, parseScFen } from "../../../../packages/starchess-core/src/index";
@@ -52,6 +52,86 @@ test("a hit and a hidden enemy miss show just the successful rifle", async ({ pa
   await expect(page.locator(question)).toHaveCount(0);
   await expect(page.locator(intent)).toHaveCount(0);
   await expect(settledPiece(page, "d3", "w p")).toBeVisible();
+});
+
+const fireVolley = async (page: Page, seed: string, impactMs: number) => {
+  await gotoScfen(page, seed);
+  await page.getByTestId("turn-end").click();
+  const rounds = await page.locator('[data-part="projectile"]').first().evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-part="projectile"]')].map(round => {
+      const animation = round.getAnimations()[0]!;
+      const timing = animation.effect!.getComputedTiming();
+      const delay = Number(timing.delay);
+      const style = getComputedStyle(round);
+      animation.currentTime = delay / 2;
+      const before = Number(style.opacity);
+      animation.currentTime = delay + Number(timing.duration) / 2;
+      return {
+        weapon: round.dataset.weapon, barrel: round.dataset.barrel, height: parseFloat(style.height),
+        before, flying: Number(style.opacity), easing: style.animationTimingFunction, delay, endTime: Number(timing.endTime),
+      };
+    }), undefined, { timeout: 8_000 });
+  for (const round of rounds) {
+    expect(round.delay).toBeGreaterThan(0);
+    expect(round.before).toBe(0);
+    expect(round.flying).toBeGreaterThan(0);
+    expect(round.easing).toBe("linear");
+  }
+  for (const weapon of new Set(rounds.map(r => r.weapon))) {
+    expect(Math.max(...rounds.filter(r => r.weapon === weapon).map(r => r.endTime))).toBeCloseTo(impactMs);
+  }
+  return rounds;
+};
+
+test("the rifle burst and twin Tank shells land together in a mixed attack wave", async ({ page }) => {
+  const rounds = await fireVolley(page, "SCFEN|k7/8/8/8/3p4/5p2/3RP3/4K3|23|33|P|G:33:33|B:8:8|Q:w:C=d2d4;b:C=f3e2", 250);
+  const bullets = rounds.filter(r => r.weapon === "marineRifle");
+  const shells = rounds.filter(r => r.weapon === "tankBattery");
+  expect(bullets).toHaveLength(3);
+  expect(shells.map(r => r.barrel).sort()).toEqual(["0", "1"]);
+  expect(shells[0]!.height).toBeGreaterThan(bullets[0]!.height);
+});
+
+test("a Mecha fires six rounds from each gatling", async ({ page }) => {
+  const rounds = await fireVolley(page, "SCFEN|k7/8/8/8/5p2/8/3B4/4K3|23|33|P|G:33:33|B:8:8|Q:w:C=d2f4;b:C=a8b8", 250);
+  expect(rounds).toHaveLength(12);
+  for (const barrel of ["0", "1"]) {
+    expect(rounds.filter(r => r.weapon === "mechaGatlings" && r.barrel === barrel)).toHaveLength(6);
+  }
+});
+
+test("a solo mobile Tank lands both shells at its own impact time", async ({ page }) => {
+  const rounds = await fireVolley(page, "SCFEN|k7/8/8/8/3p4/8/3R4/4K3|23|33|P|G:33:33|B:8:8|Q:w:C=d2d4;b:C=a8b8", 220);
+  expect(rounds).toHaveLength(2);
+  for (const shell of rounds) expect(shell.endTime).toBeCloseTo(220);
+});
+
+test("a Tank discovering a Hoverbike in fog flashes as it fires and buries the target after the volley", async ({ page }) => {
+  await gotoScfen(page, "SCFEN|k7/8/8/4n3/8/8/8/4RK2|23|33|P|G:33:33|B:8:8|Q:w:C=e1e5;b:C=a8b8");
+  await page.getByTestId("turn-end").click();
+  const flight = await page.waitForFunction(() => {
+    const shells = [...document.querySelectorAll('[data-weapon="tankBattery"]')];
+    if (shells.length !== 2 || shells.some(r => Number(getComputedStyle(r).opacity) === 0)) return;
+    const flash = document.querySelector('[data-attack-anim="tankBattery"] [data-part="cannon-flash"]')!;
+    return {
+      flash: Number(getComputedStyle(flash).opacity),
+      landing: shells.map(r => r.getAnimations()[0]!.effect!.getComputedTiming().endTime),
+      dying: !!document.querySelector('[data-death-phase][data-square="e5"]'),
+    };
+  }, undefined, { timeout: 5_000 });
+  const seen = await flight.jsonValue();
+  expect(seen!.flash).toBeGreaterThan(0.8);
+  expect(seen!.dying).toBe(false);
+  for (const landing of seen!.landing) expect(landing).toBeCloseTo(1000);
+  await expect(page.locator('[data-death-phase][data-square="e5"]')).toHaveCount(1);
+  await expect(page.locator('[data-part="projectile"]')).toHaveCount(0);
+});
+
+test("the Vermeer crossing destroys both sliders on g7 without firing a weapon", async ({ page }) => {
+  await gotoScfen(page, "SCFEN|3nkb2/3p4/4p1R1/3pP3/3P4/2P5/5P2/5K2|8|33|P|G:00:11|B:4:1|Q:w:C=g6g8,F=siegeMode:g6;b:B=deploy:e8:e7:p,C=f8h6|U:e8f1");
+  await page.getByTestId("turn-end").click();
+  await expect(page.locator('[data-death-phase][data-square="g7"]')).toHaveCount(2);
+  await expect(page.locator('[data-part="projectile"], [data-attack-anim]')).toHaveCount(0);
 });
 
 test("Review replays both misses and respects player vision after a rewind", async ({ page }) => {

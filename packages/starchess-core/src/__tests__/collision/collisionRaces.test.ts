@@ -1,8 +1,10 @@
+// SPEC: _spec/packages/starchess-core/move-timing.puml
 /**
  * Collision races — mid-path block, same-square land, Hoverbike vs fleeing Marine.
  */
 import { describe, expect, it } from "vitest";
 
+import { moverContact, timedMover } from "../../board/move-timing";
 import { addScMove, endScTurn, parseScFen } from "../../index";
 
 describe("collision: mid-path before destination", () => {
@@ -77,7 +79,7 @@ describe("collision: same-square Mechas", () => {
     const r = endScTurn(s, { skipTurnStartChecks: true });
     expect(r.next.placement).toBe("4k3/8/8/8/8/8/8/4K3");
     expect(r.resolved.moveCollisions).toHaveLength(2);
-    expect(r.resolved.moveCollisions.every((c) => c.occupies === false)).toBe(
+    expect(r.resolved.moveCollisions.every((c) => c.kind === "capture" && c.occupies === false)).toBe(
       true,
     );
   });
@@ -109,7 +111,7 @@ describe("collision: Hoverbike speed vs gas Marine + Mecha", () => {
     const r = endScTurn(parseScFen(scfen), { skipTurnStartChecks: true });
     expect(r.next.placement).toBe("4k3/8/8/4P3/8/8/8/4K3");
     expect(r.resolved.moveCollisions).toHaveLength(2);
-    expect(r.resolved.moveCollisions.every((c) => c.occupies === false)).toBe(
+    expect(r.resolved.moveCollisions.every((c) => c.kind === "capture" && c.occupies === false)).toBe(
       true,
     );
     expect(r.bMoves).toEqual([
@@ -148,8 +150,46 @@ describe("collision: timed paths — colour-independent", () => {
     const r = run(scfen, [...moves]);
     expect(r.next.placement).toBe("k7/8/8/8/8/8/8/K7");
     expect(r.resolved.moveCollisions).toHaveLength(2);
-    expect(r.resolved.moveCollisions.every((c) => c.to === at && c.occupies === false)).toBe(true);
+    expect(r.resolved.moveCollisions.every((c) => c.kind === "capture" && c.to === at && c.occupies === false)).toBe(true);
     expect(r.resolved.moves.map((m) => m.to)).toEqual([at, at]);
+  });
+
+  it.each([
+    {
+      scfen: "SCFEN|3nkb2/3p4/4p1R1/3pP3/3P4/2P5/5P2/5K2|8|33|P|G:00:11|B:4:1|Q:w:C=g6g8,F=siegeMode:g6;b:B=deploy:e8:e7:p,C=f8h6|U:e8f1",
+      tank: ["g6", "g8"], mecha: ["f8", "h6"], at: "g7", spent: "e8",
+      placement: "3nk3/3pp3/4p3/3pP3/3P4/2P5/5P2/5K2",
+    },
+    {
+      scfen: "SCFEN|5k2/5p2/2p5/3p4/3Pp3/4P1r1/3P4/3NKB2|8|33|P|G:00:11|B:1:4|Q:w:B=deploy:e1:e2:p,C=f1h3;b:C=g3g1,F=siegeMode:g3|U:e1f8",
+      tank: ["g3", "g1"], mecha: ["f1", "h3"], at: "g2", spent: "e1",
+      placement: "5k2/5p2/2p5/3p4/3Pp3/4P3/3PP3/3NK3",
+    },
+  ] as const)("Vermeer turn 8 → 9: $at contact cancels siege and preserves the deployment", ({
+    scfen, tank, mecha, at, spent, placement,
+  }) => {
+    expect(moverContact(timedMover(tank[0], tank[1], "r"), timedMover(mecha[0], mecha[1], "b")))
+      .toEqual({ at, tick: 2, first: "both" });
+    const snap = parseScFen(scfen);
+    const orders = snap.queue!.actions;
+    for (const queue of [orders, [...orders.slice(2), ...orders.slice(0, 2)]]) {
+      const actions = queue.map((order, seq) => ({ ...order, seq }));
+      const { resolved, next, siegedThisTurn } = endScTurn({ ...snap, queue: { actions } });
+      expect(resolved.attacks).toEqual([]);
+      expect(resolved.pathRevealAttacks).toEqual([]);
+      expect(resolved.moves).toHaveLength(2);
+      expect(resolved.moves).toContainEqual(expect.objectContaining({ from: tank[0], to: at, piece: "r" }));
+      expect(resolved.moves).toContainEqual(expect.objectContaining({ from: mecha[0], to: at, piece: "b" }));
+      expect(resolved.moveCollisions).toHaveLength(2);
+      for (const piece of ["r", "b"]) {
+        expect(resolved.moveCollisions).toContainEqual(expect.objectContaining({
+          to: at, victim: expect.objectContaining({ piece }), moveCollision: true, occupies: false,
+        }));
+      }
+      expect(siegedThisTurn).toEqual([]);
+      expect(next.siegedTanks ?? []).toEqual([]);
+      expect(next).toMatchObject({ turn: 9, placement, specialsUsed: [spent], ccLives: snap.ccLives });
+    }
   });
 
   it("sliders crossing at different ticks pass through each other", () => {
