@@ -1,15 +1,14 @@
-// SPEC: _spec/apps/starchess/architecture/storybook-projection.puml
+// SPEC: _spec/apps/starchess/architecture/storybook-projection.puml, _spec/packages/starchess-core/gas-phase-vacancy.puml
 import type { TutorialStoryScript } from "~/tutorial/tutorialScript";
 
 export const livePlayDefense6 = {
   id: "live-play-defense-6",
   title: "Ship Snipe Defense",
   board: {
-    scfen: "SCFEN|7k/8/8/3q4/4B3/8/5b1P/4N2K|21|13|P|G:33:33|Q:w:;b:",
+    scfen: "SCFEN|7k/8/8/3q4/4B3/8/5b1P/4N2K|21|13|P|G:30:33|Q:w:;b:F=tacticalJump:d5:f1",
     stored: 0,
     endTurnAfterQueue: "moveAndSpecial",
-    choreography: "shipSnipeCounter",
-    docs: "Ally CC h1 at HP 1 with g1/f1 free. Enemy ship warps to f1 in B phase. Move Be4→g2, then F snipe g2→f1 in the 2nd gas phase to catch it post-jump. White marine h2 holds the flank; ally hoverbike e1 screens the base. Enemy mecha f2 spots the jump square.",
+    docs: "Move the Mecha from e4 to g2 and aim Charon at f1. In the second gas phase the BattleShip jumps from d5 to f1 before the missiles strike.",
   },
   comment: "",
   emotion: "shocked",
@@ -37,7 +36,7 @@ export const livePlayDefense6 = {
     },
     {
       when: { kind: "targeting", targetingKind: "charonMissiles" },
-      say: "Target f1. \n\nSneaky BattleShip will arrive to flying missiles.",
+      say: "Aim at f1. The BattleShip jumps there before your missiles hit.",
       emotion: "scanning",
       mark: { squares: ["f1"], arrows: [{ from: "g2", to: "f1" }] },
     },

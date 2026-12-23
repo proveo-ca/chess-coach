@@ -24,13 +24,13 @@ const config = {
             replacement: fromStorybook("../src"),
           },
           {
-            find: "@chess-coach/starchess-core",
+            find: /^@chess-coach\/starchess-core$/,
             replacement: fromStorybook("../../../packages/starchess-core/src/index.ts"),
           },
         ],
       },
     });
-    storybookConfig.plugins = storybookConfig.plugins?.flat(4).filter((plugin) => {
+    storybookConfig.plugins = storybookConfig.plugins?.flat(4).filter((plugin: unknown) => {
       if (!plugin || typeof plugin !== "object" || !("name" in plugin)) return true;
       return !String(plugin.name).startsWith("vite-plugin-pwa");
     });

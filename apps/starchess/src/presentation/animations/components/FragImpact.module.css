@@ -1,0 +1,154 @@
+/* SPEC: _spec/apps/starchess/architecture/board-entities.puml */
+.impact {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --core-size: 12px;
+  --ring-size: 8px;
+}
+
+.mine {
+  --frag-flight-ms: 0ms;
+  --core-size: clamp(16px, 38%, 36px);
+  --ring-size: clamp(12px, 30%, 28px);
+}
+
+.impact::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: var(--core-size);
+  height: var(--core-size);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #d0d5dc 18%,
+    #8b93a0 36%,
+    var(--team-tint, #3b7dd8) 52%,
+    rgba(var(--team-rgb, 59, 125, 216), 0.4) 68%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 0 1px rgba(180, 188, 198, 0.75),
+    0 0 5px rgba(var(--team-rgb, 59, 125, 216), 0.7),
+    0 0 9px rgba(140, 148, 160, 0.5);
+  opacity: 0;
+  transform: scale(0.2);
+  transform-origin: center;
+  animation: fragExplode 400ms ease-in-out 1 forwards;
+  animation-delay: var(--frag-flight-ms);
+  pointer-events: none;
+}
+
+.impact::after,
+.grey {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border-radius: 50%;
+  border: 1.5px solid rgb(var(--team-rgb, 59, 125, 216));
+  box-shadow: 0 0 0 0.5px rgba(160, 168, 176, 0.55);
+  opacity: 0;
+  transform: scale(0.4);
+  transform-origin: center;
+  animation: fragShockwave 400ms ease-in-out 1 forwards;
+  animation-delay: var(--frag-flight-ms);
+  pointer-events: none;
+}
+
+.grey {
+  border-color: rgb(140, 148, 160);
+  animation-name: fragShockwaveGrey;
+}
+
+@keyframes fragExplode {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  8% {
+    opacity: 1;
+    transform: scale(0.35);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.55);
+  }
+  48% {
+    opacity: 0.95;
+    transform: scale(0.7);
+  }
+  68% {
+    opacity: 0.9;
+    transform: scale(1.25);
+  }
+  88% {
+    opacity: 0.45;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes fragShockwave {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  8% {
+    opacity: 0.9;
+    transform: scale(0.45);
+  }
+  28% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+  86% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+  93% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes fragShockwaveGrey {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  8% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  28% {
+    opacity: 0.53;
+    transform: scale(1.85);
+  }
+  86% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  93% {
+    opacity: 0.14;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}

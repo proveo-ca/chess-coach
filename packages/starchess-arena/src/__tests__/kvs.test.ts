@@ -35,16 +35,29 @@ describe("kvs accumulation", () => {
     }
   });
 
-  it("adds the enemy deployed deficit to captured after a capture", () => {
+  it("counts a witnessed enemy kill, never the unseen deployed deficit", () => {
     const kvs = seedKvsForOpening(OPEN);
     const after = updateKvsForSnap(kvs, parseScFen(BLACK_MARINE_DOWN));
 
-    // White's view of black: one black Marine removed this ply ⇒ +1 captured.
+    // No resolve account ⇒ a silently missing Marine is NOT a known capture:
+    // the deficit stays hidden in the gap (fog-honest by construction).
     const whiteView = after.perSide.w;
     const expectedKnown = knownForTurn(1);
-    expect(whiteView.captured).toBe(1);
+    expect(whiteView.captured).toBe(0);
     expect(whiteView.known).toBe(expectedKnown);
-    expect(whiteView.gap).toBe(combineKnownVsSeen(expectedKnown, whiteView.scouted, 1).gap);
+    expect(whiteView.gap).toBe(combineKnownVsSeen(expectedKnown, whiteView.scouted, 0).gap);
+
+    // Our own capture names its victim: the same fold, with the resolve's
+    // account, counts the Marine we killed.
+    const witness = {
+      placement: parseScFen(BLACK_MARINE_DOWN).placement,
+      attacks: [
+        { kind: "capture", piece: "r", color: "w", from: "d2", to: "c7", victim: { piece: "p", color: "b" } },
+      ],
+    };
+    const witnessed = updateKvsForSnap(kvs, parseScFen(BLACK_MARINE_DOWN), witness);
+    expect(witnessed.perSide.w.captured).toBe(1);
+    expect(witnessed.perSide.b.captured).toBe(0);
   });
 
   it("stays deterministic and idempotent on repeated folds of the same snap", () => {

@@ -1,0 +1,56 @@
+@startuml runtime_protocol
+' purpose: Compare staged current and reference boundaries before committing a native proof
+' covers: packages/contracts/src/native-protocol.ts
+' covers: packages/contracts/src/native-intents.ts
+' covers: packages/contracts/src/resolution.ts
+' covers: packages/contracts/tests/native-protocol.test.ts
+' covers: packages/contracts/tests/native-intents.test.ts
+' covers: packages/runtime/src/job.ts
+' covers: packages/runtime/src/native-session.ts
+' covers: packages/runtime/src/worker.ts
+' covers: packages/runtime/src/worker-loop.ts
+' covers: packages/runtime/src/game-worker.ts
+' covers: packages/runtime/src/reference-worker.ts
+' covers: packages/runtime/src/current-driver.ts
+' covers: packages/runtime/src/reference-driver.ts
+' covers: packages/runtime/src/process-transport.ts
+' covers: packages/runtime/src/framing.ts
+' covers: packages/runtime/src/fixed-attempt.ts
+' covers: packages/runtime/src/artifacts.ts
+' covers: packages/runtime/tests/native-session.test.ts
+' covers: packages/runtime/tests/process-transport.test.ts
+' covers: packages/runtime/tests/reference.test.ts
+' covers: packages/runtime/tests/closure.test.ts
+' covers: tooling/build-reference.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Native staged transaction
+
+actor "Native proof job" as JOB <<app>>
+participant "NativeSession" as SESSION <<app>>
+participant "Current worker" as CURRENT <<async>>
+participant "Pinned reference worker" as REF <<async>>
+
+loop Initialize, open, pass/pass settlement
+  JOB ARROW_MAIN SESSION : request next operation
+  SESSION ARROW_QUEUE CURRENT : operation, session, ordinal, cursor
+  SESSION ARROW_QUEUE REF : same request over separate pipe
+  CURRENT --> SESSION : staged boundary and successor cursor
+  REF --> SESSION : staged boundary and successor cursor
+  SESSION -> SESSION : compare normalized boundaries\ncheck recipient prefixes and deadline
+  alt both staged boundaries agree
+    SESSION ARROW_QUEUE CURRENT : commit exact staged cursor and digest
+    SESSION ARROW_QUEUE REF : commit exact staged cursor and digest
+    CURRENT --> SESSION : committed cursor and digest
+    REF --> SESSION : committed cursor and digest
+    SESSION --> JOB : publish successor after both ACKs
+  else staging or commit fails
+    SESSION ARROW_ERROR CURRENT : stop owned process
+    SESSION ARROW_ERROR REF : stop owned process
+    SESSION --> JOB : fail attempt
+  end
+end
+JOB ARROW_MAIN SESSION : close
+SESSION ARROW_QUEUE CURRENT : close and finish
+SESSION ARROW_QUEUE REF : close and finish
+SESSION --> JOB : both natural stream EOFs and reaps, exit zero
+@enduml

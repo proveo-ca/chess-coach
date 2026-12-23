@@ -12,7 +12,6 @@ import { useKingDefenseIIChecks } from "~/demos/choreography/useKingDefenseIIChe
 import { useKingHuntGraduation } from "~/demos/choreography/useKingHuntGraduation";
 import { useMineRa1Counter } from "~/demos/choreography/useMineRa1Counter";
 import { usePawnGasDefenseCounter } from "~/demos/choreography/usePawnGasDefenseCounter";
-import { useShipSnipeCounter } from "~/demos/choreography/useShipSnipeCounter";
 import { useSiegeFocusCounter } from "~/demos/choreography/useSiegeFocusCounter";
 import { useTurtledOpeningScript } from "~/demos/choreography/useTurtledOpeningScript";
 import type { MatchStore } from "~/types/match";
@@ -48,7 +47,6 @@ export const CHOREOGRAPHY = {
   kingHuntGraduation: useKingHuntGraduation,
   siegeFocusCounter: useSiegeFocusCounter,
   pawnGasDefenseCounter: usePawnGasDefenseCounter,
-  shipSnipeCounter: useShipSnipeCounter,
   mineRa1Counter: useMineRa1Counter,
   turtledOpeningScript: useTurtledOpeningScript,
 } satisfies Record<LessonChoreographyId, LessonChoreography>;

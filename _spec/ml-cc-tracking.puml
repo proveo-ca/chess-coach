@@ -1,0 +1,65 @@
+@startuml
+' purpose: Track the enemy Command Center under player fog and test simultaneous threats in ML search.
+' covers: packages/starchess-ml/src/cc-tracking.ts
+' covers: packages/starchess-ml/src/cc-tactics.ts
+' covers: packages/starchess-ml/src/observation-history.ts
+' covers: packages/starchess-ml/src/context.ts
+' covers: packages/starchess-ml/src/search.ts
+' covers: packages/starchess-ml/src/index.ts
+' covers: packages/starchess-ml/src/webgpu.ts
+' covers: tooling/ml/series/ml-cc-session.ts
+' covers: apps/starchess/src/ml/trial.ts
+' covers: apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts
+' covers: packages/starchess-arena/src/players/ml.ts
+' covers: packages/starchess-arena/src/__tests__/ml.test.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess ML adjutant · Tracking a moving Command Center
+hide footbox
+
+participant "observation-history.ts" as History <<app>>
+participant "cc-tracking.ts" as Track <<app>>
+participant "planMl / planWithWebPolicy" as Planner <<app>>
+participant "search.ts" as Search <<app>>
+
+group ML observations for one side
+  History -> Track : Fold a settled turn or a turn-opening check
+  Track -> Track : Estimate enemy HP from our successful CC shots
+  alt Enemy CC visible now
+    Track -> Track : Pin its observed square
+  else Settled turn with a visible departure
+    Track -> Track : Check origin visibility on afterAttack\nwith friendly mines and siege modes
+    Track -> Track : Infer the adjacent square from the heading
+    note right of Track
+      Each Command Center travels one square per move.
+      Its visible departure direction identifies
+      the destination even under fog.
+    end note
+  else Settled turn with no observed departure
+    Track -> Track : Spread probability over staying and adjacent steps
+  else Turn-opening check
+    Track -> Track : Retain positions without a second movement step
+  end
+  Track -> Track : Exclude only squares current vision rules out
+  opt No possible location remains
+    Track -> Track : Rebuild from squares still in fog
+  end
+  Track --> History : Location probabilities and estimated HP
+end
+
+group Shared CPU and WebLLM planning
+  History -> Planner : Supply ML beliefs for the planning window
+  Planner -> Search : Evaluate plausible CC locations on projected boards
+  opt One-HP tactics
+    Search -> Search : Screen attacks against plausible lethal replies
+    Search -> Search : Check both CCs after simultaneous resolution\nand the next opening shots
+    Search -> Search : Prefer a surviving win over mutual destruction
+  end
+  Search --> Planner : Select the plan for this side
+end
+
+legend
+  Naive, Strategic and the Strategic fallback retain their original inputs.
+  A fully hidden retreat supplies no direction, even if the origin becomes visible later.
+  The blind trial keeps results for each planner revision separate.
+endlegend
+@enduml

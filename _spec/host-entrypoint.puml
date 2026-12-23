@@ -1,0 +1,18 @@
+@startuml
+' purpose: Collect bounded Docker and cgroup metadata with the native diagnostic
+' covers: crates/host-facts/**
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Host Docker runtime facts
+
+actor "Operator" as OPERATOR
+participant "host-docker-runtime-facts" as FACTS <<app>>
+participant "Docker daemon" as DOCKER <<host>>
+participant "Linux cgroup metadata" as CGROUP <<host>>
+
+OPERATOR ARROW_MAIN FACTS : --confirm-host
+FACTS ARROW_MAIN DOCKER : read daemon metadata
+DOCKER ARROW_MAIN FACTS : bounded response
+FACTS ARROW_MAIN CGROUP : read controller metadata
+CGROUP ARROW_MAIN FACTS : bounded projection
+FACTS ARROW_MAIN OPERATOR : read-only diagnostic facts
+@enduml

@@ -1,17 +1,42 @@
 /**
  * Shared special queue helpers — timing + single-commit used by every arm.
  * (Split out of the original marine arm; its shim was deleted in plan phase 5.)
- * // SPEC: _spec/apps/starchess/turn-input-sequence.puml
+ * // SPEC: _spec/apps/starchess/core/board/planning-projection.puml
  */
 import type { Square } from "chess.js";
 
-import type {
-  ScFenSnapshot,
-  SpawnPiece,
-  StarChessColor,
+import {
+  marineSingleTarget,
+  placementToMap,
+  plannedMarineOrigin,
+  type ScActionInput,
+  type ScFenSnapshot,
+  type SpawnPiece,
+  type StarChessColor,
 } from "@chess-coach/starchess-core";
 
 import type { MatchStore } from "~/types/match";
+import { isSquareVisibleToSide } from "~/presentation/board/fogVisibility";
+
+export const queueActionPath = (
+  action: ScActionInput,
+  queue: readonly ScActionInput[],
+  placement: string,
+): { from: Square; to?: Square } => {
+  if (action.timing !== "F" || action.kind !== "stimStep") return action;
+  const from = plannedMarineOrigin(queue, action, at =>
+    isSquareVisibleToSide(placement, action.color, at) && placementToMap(placement).get(at)?.type === "k");
+  return { from, to: marineSingleTarget(from, action.color) ?? undefined };
+};
+
+export const queueActionPathLabel = (
+  action: ScActionInput,
+  queue: readonly ScActionInput[],
+  placement: string,
+): string => {
+  const { from, to } = queueActionPath(action, queue, placement);
+  return to ? `${from}→${to}` : from;
+};
 
 /** B if no classical yet this turn for the side; else F (stack order). */
 export const specialTimingFor = (

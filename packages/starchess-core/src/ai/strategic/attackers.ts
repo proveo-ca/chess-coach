@@ -22,6 +22,7 @@ import type { Square } from "chess.js";
 import { placementToMap } from "../../board/placement";
 import { getSideVision } from "../../board/vision";
 import type { PieceColor, ScFenSnapshot } from "../../model/types";
+import { ATTACKER_MEMORY_TURNS } from "../../rules/constants";
 import { enemyOf } from "../context";
 import { ccAttackers, type CCAttacker, type ResolveWitness } from "./witness";
 
@@ -39,7 +40,7 @@ export type AttackerMemory = {
  * the board, short enough that a square it has certainly left stops pulling
  * units toward it.
  */
-export const ATTACKER_MEMORY_TURNS = 3;
+export { ATTACKER_MEMORY_TURNS };
 
 export const emptyAttackerMemory = (): AttackerMemory => ({
   attackers: [],

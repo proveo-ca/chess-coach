@@ -42,6 +42,10 @@ note right of REG
   ""mt"" / ""mtm"" cannot shadow each other. Ids keep their historic spelling —
   they are React keys and overlay handles now, nothing routes on them.
 
+  **Marine gas collisions** use the ""collision"" lane.
+  ""bmc"" selects ""preAfterB"" and ""fmc"" selects ""afterMove"".
+  Both deaths share the arrival square and the movement wave.
+
   **Arrival-mine cues carry the phase in the prefix**, because the same
   ""arrivalMineCues"" projector serves both ends of the resolve:
   | prefix | asked by | lane | board |

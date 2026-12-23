@@ -1,6 +1,10 @@
 @startuml turn-queue-sequence
 ' SPEC: _spec/packages/starchess-core/turn-queue-sequence.puml
-' purpose: Simultaneous turn queue — planning Q:<w>;<b>, End submits, B < C < F then w then b, next snap.
+' purpose: Simultaneous turn queue — planning Q:<w>;<b>, End submits, B < C < F with simultaneous sides, next snap.
+' covers: packages/starchess-core/src/resolve/submit-turn.ts
+' covers: packages/starchess-core/src/engine/planning-order.ts
+' covers: packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts
+' see also: _spec/packages/starchess-core/gas-phase-vacancy.puml
 !include ../../themes/proveo.puml
 
 title StarChess · Simultaneous Turn Queue
@@ -41,15 +45,17 @@ UI ARROW_MAIN ES : ""endScTurn(snapshot, { skipTurnStartChecks })""
 
 == Resolve ==
 
-ES ARROW_MAIN ES : resolve rank-major: B → C → F\n(+ king-checks unless skipped)\nw then b within each rank
+ES ARROW_MAIN ES : resolve rank-major: B → C → F\n(+ king-checks unless skipped)\nno color priority
 
 group 1 · turn-open legal king-checks (when not skipped)
-  ES ARROW_MAIN ES : white, then black\n""applyPendingCCShots"" + ""collectLegalCCChecks""
+  ES ARROW_MAIN ES : collect checks for both sides before applying damage\n""applyPendingCCShots"" + ""collectLegalCCChecks""
   ES ARROW_ERROR ES : adjacent kings — **mutual** chip, **1 HP per checker**\n(a king left at 0 HP bails — no B/C/F)
 end
 
 group 2 · rank B (specials before combat)
-  ES ARROW_MAIN ES : white B, then black B\n(applySpecial: spawn / mine / warp / siege)
+  ES ARROW_MAIN ES : B · Extra Steps and Tactical Jumps for both sides
+  ES ARROW_MAIN ES : B · Charon on the post-movement board, mine drops and siege
+  ES ARROW_MAIN ES : B · deploy at the ordered squares last
   ES ARROW_MAIN ES : ""rewriteClassicalAfterB"" — a B relocate + same-vector C\nfold into one longer advance (C rewritten to start at ""B.to"")
 end
 
@@ -72,7 +78,14 @@ group 3 · rank C (classical, both sides on same board)
 end
 
 group 4 · rank F (specials after combat)
-  ES ARROW_MAIN ES : white F, then black F\n(applySpecial: post-move siege / late drops)
+  ES ARROW_MAIN ES : F · Extra Steps and Tactical Jumps from actual C positions
+  ES ARROW_MAIN ES : F · Charon on the post-movement board, mine drops and siege
+  ES ARROW_MAIN ES : F · deploy at the ordered squares last
+  note right of ES
+    In either gas phase, opposing deployments
+    on one square destroy both new units.
+    Neither color has priority.
+  end note
 end
 
 note over ES

@@ -110,13 +110,11 @@ test.describe("VFX · cue coverage", () => {
   });
 
   test("V18 a connecting Command Center shot booms, then burns", async ({ page }) => {
-    // Kd1 vs kd2 — turn-open mutual shots chip HP on mount and on every End.
-    await gotoScfen(page, "SCFEN|8/8/8/8/8/8/3k4/3K4|1|33|P|G:11:11|Q:w:;b:");
+    await gotoScfen(page, "SCFEN|8/8/8/8/8/3k4/8/3K4|1|33|P|G:11:11|Q:w:;b:C=d3d2");
+    const watch = await recordResolve(page, { idleMs: 500 });
     await expect(page.getByTestId("cc-lives")).toHaveAttribute("data-w", "2", {
       timeout: 15_000,
     });
-
-    const watch = await recordResolve(page, { idleMs: 500 });
 
     expect(watch.ever).toContain("ccDamage");
     expect(watch.ever).toContain("attack");

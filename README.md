@@ -199,10 +199,19 @@ apps/
   e2e/       Playwright end-to-end tests (+ `npm run capture:hero`)
 packages/
   engine-core/   shared prompt/classification/commentary logic (@chess-coach/engine-core)
+  starchess-core/   shared product/ML rules; retained native corpus in tests/native
+  contracts/ policy/ runtime/   Bun/TS game integration for the ML runtime
+crates/          Rust + Burn ML runtime
+tooling/         ML model, ladder, and runtime build tools
 _spec/           living architecture specs (.puml + .md) — see CLAUDE.md for the index
 docs/            README assets (hero.gif — regenerated, not hand-drawn)
 Dockerfile       desktop-edition image (UI + native engines + Bun server)
 ```
+
+## StarChess ML Adjutant
+
+The ML opponent runs a frozen policy in a browser worker. The setup guide covers local play,
+model regeneration, the strength ladders, and native training. [ML setup](ML_SETUP.md)
 
 ## Further reading
 

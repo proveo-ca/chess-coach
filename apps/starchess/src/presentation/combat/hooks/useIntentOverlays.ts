@@ -10,13 +10,22 @@ import {
   intentOverlayActions,
   intentOverlayViewer,
 } from "~/presentation/combat/intentOverlayPolicy";
-import { sameFlat } from "~/presentation/board/memoEquals";
+import { sameFlat, sameList } from "~/presentation/board/memoEquals";
 import { intentOverlaysFromQueue } from "~/presentation/combat/intentOverlays";
 import { reviewVisionFilter } from "~/store/reviewVisionStore";
 import type { VisionMode } from "~/types/board";
-import type { MatchStore } from "~/types/match";
+import type { MatchStore, TimelineCue } from "~/types/match";
 
 export const useIntentOverlays = (store: MatchStore) => {
+  type Shot = Extract<TimelineCue, { kind: "attack" }>;
+  const firedMisses = createMemo<Shot[]>((previous) => {
+    const { active, cues, playingIds } = store.timeline();
+    if (!active) return [];
+    return cues.filter((c): c is Shot =>
+      c.kind === "attack" && c.piece === "p" && !!c.fizzle &&
+      (playingIds.includes(c.id) || previous.includes(c)));
+  }, [], { equals: sameList });
+
   const overlays = createMemo(() => {
     const s = store.shell();
     const snap = store.view.displayedSnapshot();
@@ -29,7 +38,11 @@ export const useIntentOverlays = (store: MatchStore) => {
       store.reviewIntentActions(),
     );
     const viewer = intentOverlayViewer(s.phase, s.viewer, filter);
-    return intentOverlaysFromQueue(actions, {
+    const misses = firedMisses();
+    const pending = misses.length ? actions?.filter(a =>
+      a.timing !== "C" || !misses.some(c => c.color === a.color && c.from === a.from && c.to === a.to),
+    ) : actions;
+    return intentOverlaysFromQueue(pending, {
       placement: snap.placement,
       siegedTanks: snap.siegedTanks,
       mines: snap.mines,

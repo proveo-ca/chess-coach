@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-core/gas-phase-vacancy.puml
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,7 +8,94 @@ import {
   endScTurn,
   parseScFen,
   spawnCCAnchor,
+  type ScActionInput,
 } from "../../index.ts";
+import { endWithJournal, seedCausalState } from "../../engine/causal-producer";
+
+describe("deployment onto a Marine using gas", () => {
+  const queue = (placement: string, ...orders: ScActionInput[]) => {
+    let snapshot = parseScFen(`SCFEN|${placement}|11|33|P|G:22:22|B:4:4|Q:w:;b:`);
+    for (const action of orders) snapshot = addScAction({ snapshot, action }).snapshot;
+    return snapshot;
+  };
+
+  for (const timing of ["B", "F"] as const) {
+    it.each([
+      ["w", "b", "e4", "d4", "d3", "4k3/8/8/8/3pK3/8/8/8", "4k3/8/8/8/3NK3/3p4/8/8"],
+      ["b", "w", "e5", "d5", "d6", "8/8/8/3Pk3/8/8/8/4K3", "8/8/3P4/3nk3/8/8/8/4K3"],
+    ] as const)(`${timing} keeps the %s drop on the vacated square`, (color, enemy, cc, at, to, start, end) => {
+      const snapshot = queue(start,
+        { timing, kind: "deploy", color, from: cc, to: at, unit: "n" },
+        { timing, kind: "stimStep", color: enemy, from: at, to },
+      );
+      const result = endScTurn(snapshot);
+      expect(result.afterB.placement).toBe(timing === "B" ? end : start);
+      expect(result.next.placement).toBe(end);
+      expect(timing === "B" ? result.bMoves : result.fMoves).toEqual([
+        { from: at, to, color: enemy, piece: "p" },
+      ]);
+      const drop = result.events.find(e => e.kind === "deploy");
+      expect(drop).toMatchObject({ color, from: cc, to: at, unit: "n" });
+      expect(drop?.victim).toBeUndefined();
+      const { result: native, journal } = endWithJournal(snapshot, seedCausalState(snapshot));
+      expect(native).toEqual(result);
+      expect(journal.events.filter(e => e.kind !== "visibility").map(e => e.kind)).toEqual([
+        "unit-moved", "unit-created", "deployment-resolved",
+      ]);
+    });
+  }
+
+  it("resolves a gas chain before dropping on its trailing Marine", () => {
+    const result = endScTurn(queue("4k3/8/8/8/3pK3/3p4/8/8",
+      { timing: "B", kind: "deploy", color: "w", from: "e4", to: "d4", unit: "p" },
+      { timing: "B", kind: "stimStep", color: "b", from: "d3", to: "d2" },
+      { timing: "B", kind: "stimStep", color: "b", from: "d4", to: "d3" },
+    ));
+    expect(result.afterB.placement).toBe("4k3/8/8/8/3PK3/3p4/3p4/8");
+  });
+
+  it.each([
+    ["w", "b", "e4", "d5", "d4", "d3", "4k3/8/8/3p4/3pK3/8/8/8", "4k3/8/8/8/3NK3/3p4/8/8"],
+    ["b", "w", "e5", "d4", "d5", "d6", "8/8/8/3Pk3/3P4/8/8/4K3", "8/8/3P4/3nk3/8/8/8/4K3"],
+  ] as const)("%s deploy crushes only the Marine following into the target", (color, enemy, cc, tail, at, to, start, end) => {
+    const snapshot = queue(start,
+      { timing: "B", kind: "deploy", color, from: cc, to: at, unit: "n" },
+      { timing: "B", kind: "stimStep", color: enemy, from: at, to },
+      { timing: "B", kind: "stimStep", color: enemy, from: tail, to: at },
+    );
+    const state = seedCausalState(snapshot);
+    const { result, journal } = endWithJournal(snapshot, state);
+    expect(result.afterB.placement).toBe(end);
+    expect(result.events.find(e => e.kind === "deploy")?.victim).toEqual({ color: enemy, type: "p" });
+    const follower = state.entities.find(e => e.square === tail);
+    expect(journal.events.filter(e => e.kind === "unit-destroyed")).toMatchObject([
+      { entity: { id: follower!.id, square: at } },
+    ]);
+  });
+
+  it.each([
+    ["4K3", "4k3/8/8/8/3N4/3pK3/8/8", undefined],
+    ["3PK3", "4k3/8/8/8/3N4/3PK3/8/8", { color: "b", type: "p" }],
+  ] as const)("checks the actual post-move F departure with rank three %s", (rank, end, victim) => {
+    const snapshot = queue(`4k3/8/8/3p4/8/${rank}/8/8`,
+      { timing: "F", kind: "deploy", color: "w", from: "e3", to: "d4", unit: "n" },
+      { timing: "C", kind: "classical", color: "b", from: "d5", to: "d4" },
+      { timing: "F", kind: "stimStep", color: "b", from: "d5", to: "d4" },
+    );
+    const result = endScTurn(snapshot);
+    expect(result.next.placement).toBe(end);
+    expect(result.events.find(e => e.kind === "deploy")?.victim).toEqual(victim);
+  });
+
+  it("crushes a Marine whose gas step belongs to the later phase", () => {
+    const result = endScTurn(queue("4k3/8/8/8/3pK3/8/8/8",
+      { timing: "B", kind: "deploy", color: "w", from: "e4", to: "d4", unit: "b" },
+      { timing: "F", kind: "stimStep", color: "b", from: "d4", to: "d3" },
+    ));
+    expect(result.next.placement).toBe("4k3/8/8/8/3BK3/8/8/8");
+    expect(result.events.find(e => e.kind === "deploy")?.victim).toEqual({ type: "p", color: "b" });
+  });
+});
 
 describe("crush spawn (deploy onto enemy)", () => {
   it("allyOccupied blocks only Command Centers (ally and enemy non-Command Centers crushable)", () => {

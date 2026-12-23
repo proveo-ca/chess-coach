@@ -42,6 +42,12 @@ Kill→death meeting point is per `AttackAnimKind` (`impactTiming.ts`). Timeline
 commits apply impact so death and hull suppression land together. Phase-1 waves
 use max batch impact so victims sync.
 
+Rifle, gatling and mobile Tank volleys travel at 25 ms per square from their muzzles.
+The last round from each barrel lands at the target's death tick. For a surviving
+Command Center, the hit follows the weapon's HP change. An ordinary fog capture
+starts its death cue after the full attack window. The launch delay absorbs the
+difference. [Playback contract](timeline/cue-playback.puml)
+
 ## Scheduler role
 
 Thin adapter only: `delay(ms, () => …)` with `runId` checks before commit/done.
@@ -59,6 +65,11 @@ mount for its first two frames: a late cue drops its opening and still lands its
 ending on time. Never fix a cut animation by making the timeline wait. The
 detector is `apps/e2e/tests/vfx/vfx-fps-throttle.spec.ts`. The largest seek per cue is also the
 menu CPU probe's signal (`onClockLag` → `vfxProbe.ts`, see `vfx-tier.puml`).
+
+For a projectile volley, `syncToClock` sets the start time of the muzzle and
+flight animations to the cue's mount time on the document timeline. A pending
+CSS animation can otherwise start a frame after a seek. An adjacent Tank shell
+crosses its entire visible path in 18.5 ms.
 
 ## Lite-tier death burst (`DeathAnimation.module.css`, `Shard lite`)
 

@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/turn-input-sequence.puml
+// SPEC: _spec/apps/starchess/core/board/planning-projection.puml
 /**
  * Marine gas drop arm — the Marine `stimStep` handler.
  */
@@ -11,7 +11,7 @@ import {
 
 import type { MatchStore } from "~/types/match";
 import { moveThenGasPromotes } from "~/presentation/board/hooks/useBoardInput";
-import { specialTimingFor, tryQueue } from "~/presentation/specials/queue";
+import { queueActionPathLabel, specialTimingFor, tryQueue } from "~/presentation/specials/queue";
 import type { ArmResult } from "~/presentation/specials/types";
 
 /**
@@ -70,10 +70,11 @@ export const marineGasArm = (
     });
     return "armed";
   }
+  const step = { timing, kind: "stimStep", color, from: ctx.square, to } as const;
   return tryQueue(
     store,
-    { timing, kind: "stimStep", color, from: ctx.square, to },
-    `Gas step ${ctx.square}→${to} queued · End to resolve`,
+    step,
+    `Gas step ${queueActionPathLabel(step, snap.queue?.actions ?? [], snap.placement)} queued · End to resolve`,
   )
     ? "armed"
     : false;

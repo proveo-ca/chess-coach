@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-core/submit-turn-activity.puml
 import { describe, expect, it } from "vitest";
 
 import {
@@ -146,6 +147,23 @@ describe("gas + last-rank promotion contract", () => {
     });
     // The deployed unit is not a spent special — U: never stamps the landing.
     expect(r.next.specialsUsed ?? []).not.toContain("e8");
+  });
+
+  it("clears the promoting Marine's gas mark before the BattleShip moves back to c2", () => {
+    let snap = parseScFen(
+      "SCFEN|3nk3/2pppp2/8/8/8/8/2pPPP2/4K3|3|33|P|G:11:11|Q:w:;b:",
+    );
+    for (const action of [
+      { timing: "B", kind: "stimStep", color: "w", from: "f2", to: "f3" },
+      { timing: "B", kind: "stimStep", color: "b", from: "c2", to: "c1", promotion: "q" },
+      { timing: "C", kind: "classical", color: "b", from: "c1", to: "c2" },
+    ] as const) {
+      snap = addScAction({ snapshot: snap, action }).snapshot;
+    }
+    const result = endScTurn(snap);
+    expect(placementToMap(result.afterB.placement).get("c1")).toEqual({ type: "q", color: "b" });
+    expect(placementToMap(result.next.placement).get("c2")).toEqual({ type: "q", color: "b" });
+    expect(result.next.specialsUsed).toEqual(["f3"]);
   });
 
   it("gas-only tank choice deploys a tank, not a battleship", () => {

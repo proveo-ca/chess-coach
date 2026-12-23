@@ -1,0 +1,39 @@
+@startuml
+' purpose: Build the native StarChess policy runtime from a prepared offline context
+' covers: tooling/runtime/Dockerfile
+' covers: tooling/runtime/Dockerfile.gpu
+' covers: tooling/runtime/gpu-build-inputs.json
+' covers: tooling/build-reference.ts
+' covers: packages/runtime/tests/gpu-recipe.test.ts
+' covers: crates/policy-io/tests/gpu.rs
+' covers: Cargo.lock
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Native policy runtime images
+
+component "Prepared offline context" as CONTEXT <<host>>
+component "Pinned Rust builder" as RUST <<app>>
+component "Pinned Bun builder" as BUN <<app>>
+component "Nonroot Bun runtime\nchess-init → packages/runtime/src/job.ts" as RUNTIME <<app>>
+component "Prepared CUDA build inputs\nrootfs + LLVM 23.1.0" as CUDA_BUILD <<host>>
+component "CUDA runtime inputs\nrootfs + libdevice.10.bc" as CUDA_RUNTIME <<host>>
+component "Host CUDA driver" as DRIVER <<host>>
+
+CONTEXT ARROW_MAIN RUST : current-native + cargo-home
+CONTEXT ARROW_MAIN BUN : current-runtime + bun-cache\nreference-input + builder-tools
+CONTEXT ARROW_MAIN RUNTIME : init/tini-static-amd64
+CUDA_BUILD ARROW_OPTIONAL RUST : GPU recipe\nexplicit supported CUDARC_CUDA_VERSION
+RUST ARROW_MAIN RUNTIME : policy-score, policy-channel, policy-initialize
+BUN ARROW_MAIN RUNTIME : application and compiled reference entrypoints\nreference corpus under /app/reference
+CUDA_RUNTIME ARROW_OPTIONAL RUNTIME : GPU recipe
+DRIVER ARROW_OPTIONAL RUNTIME : GPU device access at runtime
+
+note top of RUST
+  Cargo builds locked and offline.
+  CPU uses Flex. CUDA opts into gpu-prepared-llvm.
+end note
+
+note bottom of BUN
+  Bun installs frozen production dependencies.
+  Bun compiles the pinned reference entrypoints.
+end note
+@enduml

@@ -2,6 +2,499 @@
   "version": 1,
   "specs": [
     {
+      "spec": "_spec/apps/starchess/architecture/ml-adjutant.puml",
+      "covers": [
+        "packages/starchess-core/src/ai/plans/simulate.ts",
+        "packages/starchess-core/src/ai/plans/stacks.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-ml/**",
+        "packages/contracts/src/plan.ts",
+        "packages/runtime/src/ladder/candidate-row.ts",
+        "packages/runtime/src/ladder/plan-key.ts",
+        "packages/starchess-arena/src/players/ml.ts",
+        "packages/starchess-arena/src/run/runMatch.ts",
+        "packages/starchess-arena/src/cli/main.ts",
+        "apps/starchess/src/ml/opponent.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/ml/sessionHistory.ts",
+        "apps/starchess/src/app/MatchStoreContext.tsx",
+        "apps/starchess/src/app/matchReducer.ts",
+        "apps/starchess/src/components/features/NewGamePanel.tsx",
+        "apps/starchess/src/screens/SingleScreen.tsx",
+        "apps/starchess/src/screens/ReviewScreen.tsx",
+        "apps/starchess/src/types/newGame.ts",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/src/store/matchSessionStore.ts",
+        "apps/starchess/src/store/matchHistoryStore.ts",
+        "apps/starchess/src/utils/matchTitle.ts",
+        "apps/starchess/vite.config.ts",
+        "apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts",
+        "apps/e2e/tests/starchess/starchess-review-turns.spec.ts",
+        "tooling/ml/series/search-distillation.ts",
+        "tooling/ml/series/freeze-browser-model.ts",
+        "tooling/ml/series/browser-model-fixtures.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-tutorial-curriculum.puml",
+      "covers": [
+        "tooling/ml/series/tutorial-ladder.ts",
+        "tooling/ml/series/tutorial-ladder.test.ts",
+        "tooling/ml/series/tutorial-curriculum.test.ts",
+        "packages/starchess-ml/src/promotion-defense.ts",
+        "packages/starchess-ml/tests/promotion-defense.test.ts",
+        "packages/starchess-ml/src/tactics.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "packages/starchess-arena/src/players/ml.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-stockfish-gate.puml",
+      "covers": [
+        "tooling/ml/series/panel.ts",
+        "tooling/ml/series/stockfish-gate.ts",
+        "tooling/ml/series/stockfish-gate.test.ts",
+        "packages/starchess-arena/src/players/strategic.ts",
+        "packages/starchess-arena/src/feed/nodeStockfishFeed.ts",
+        "packages/starchess-arena/src/feed/types.ts",
+        "packages/starchess-arena/src/__tests__/feedRescue.test.ts",
+        "packages/starchess-core/src/replay/fen.ts",
+        "packages/starchess-core/src/__tests__/replay/fen.test.ts",
+        "packages/starchess-arena/src/__tests__/nodeStockfishFeed.test.ts",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-three-way-ladder.puml",
+      "covers": [
+        "packages/runtime/src/ladder/runner.ts",
+        "packages/runtime/src/ladder/index.ts",
+        "packages/runtime/tests/ladder-runner.test.ts",
+        "tooling/ml/series/panel.ts",
+        "tooling/ml/series/three-way-ladder.ts",
+        "tooling/ml/series/three-way-ladder.test.ts",
+        "tooling/ml/series/three-way-replay.ts",
+        "tooling/ml/series/three-way-replay.test.ts",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-live-evaluation.puml",
+      "covers": [
+        "packages/starchess-ml/src/evaluation.ts",
+        "packages/starchess-ml/src/projections.ts",
+        "packages/starchess-ml/tests/evaluation.test.ts",
+        "packages/starchess-ml/tests/projections.test.ts",
+        "tooling/ml/series/arena-corpus.ts",
+        "tooling/ml/series/plan-audit.ts",
+        "apps/starchess/src/screens/ReviewScreen.tsx",
+        "apps/starchess/src/demos/ReviewDemoScreen.tsx",
+        "apps/starchess/src/presentation/hud/components/PositionEvaluation.tsx",
+        "apps/starchess/src/presentation/hud/components/PositionEvaluation.module.css",
+        "apps/e2e/tests/starchess/starchess-evaluation.spec.ts",
+        "apps/starchess/vitest.config.ts",
+        "apps/starchess/vitest.coverage-full.config.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-challenger.puml",
+      "covers": [
+        "packages/policy/src/candidates.ts",
+        "packages/policy/src/index.ts",
+        "packages/policy/tests/continuations.test.ts",
+        "packages/starchess-ml/src/sequence.ts",
+        "packages/starchess-ml/tests/sequence.test.ts",
+        "tooling/ml/series/train-sequence.ts",
+        "tooling/ml/series/train-sequence.test.ts",
+        "tooling/ml/series/refine-proxy.ts",
+        "tooling/ml/series/proxy-arena.ts",
+        "tooling/ml/series/refine-proxy.test.ts",
+        "tooling/ml/series/predict-replies.ts",
+        "tooling/ml/series/predict-replies.test.ts",
+        "tooling/ml/series/forks.ts",
+        "tooling/ml/series/forks.test.ts",
+        "tooling/ml/series/fit-value.ts",
+        "tooling/ml/series/fit-value.test.ts",
+        "tooling/ml/series/population.ts",
+        "tooling/ml/series/population.test.ts",
+        "tooling/ml/series/ablation.ts",
+        "tooling/ml/series/ablation.test.ts",
+        "tooling/ml/series/qualify.ts",
+        "tooling/ml/series/qualify.test.ts",
+        "package.json",
+        "ML_SETUP.md",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/opponent.ts",
+        "packages/starchess-ml/src/calibrated.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-blind-trial.puml",
+      "covers": [
+        "tooling/ml/series/browser-trial.ts",
+        "tooling/ml/series/admit-trial.ts",
+        "tooling/ml/series/expanded-arena.ts",
+        "tooling/tests/starchess-vite-modes.test.mjs",
+        "tooling/tests/expanded-policy.test.ts",
+        "apps/e2e/starchess-ml.config.ts",
+        "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
+        "apps/e2e/tests/starchess/starchess-trial.spec.ts",
+        "apps/starchess/src/ml/trial.ts",
+        "apps/starchess/src/ml/opponent.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/ml/webPolicy.ts",
+        "apps/starchess/src/screens/SingleScreen.tsx",
+        "apps/starchess/src/screens/ReviewScreen.tsx",
+        "apps/starchess/vite.config.ts",
+        "apps/starchess/scripts/check-bundle-boundary.mjs",
+        "packages/starchess-ml/package.json",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/src/__tests__/ml/trial.test.ts",
+        "packages/starchess-ml/src/challenger.ts",
+        "packages/starchess-ml/src/expanded.ts",
+        "ML_SETUP.md"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-mlc-provisioning.puml",
+      "covers": [
+        "tooling/ml/mlc/**",
+        "tooling/ml/webgpu/**",
+        "tooling/tests/mlc-provisioning.test.ts",
+        "ML_SETUP.md",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-webgpu-policy.puml",
+      "covers": [
+        "tooling/ml/webgpu/**",
+        "tooling/ml/mlc/policy.sh",
+        "tooling/ml/mlc/mlc.sh",
+        "tooling/ml/series/browser-trial.ts",
+        "tooling/ml/series/admit-trial.ts",
+        "tooling/tests/expanded-policy.test.ts",
+        "tooling/tests/webgpu-policy.test.ts",
+        "packages/starchess-ml/package.json",
+        "packages/starchess-ml/src/policy.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/webgpu.ts",
+        "packages/starchess-ml/src/challenger.ts",
+        "packages/starchess-ml/src/expanded.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/ml/webPolicy.ts",
+        "apps/starchess/src/__tests__/ml/webPolicy.test.ts",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/vite.config.ts",
+        "apps/starchess/scripts/check-bundle-boundary.mjs",
+        "apps/starchess/scripts/web-policy.json",
+        "apps/e2e/starchess-ml.config.ts",
+        "apps/e2e/tsconfig.json",
+        "apps/e2e/tests/starchess/starchess-trial.spec.ts",
+        "apps/e2e/tests/starchess/starchess-webllm.spec.ts",
+        "apps/e2e/tests/starchess/starchess-production-ml.spec.ts",
+        "package.json",
+        "ML_SETUP.md"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-infrastructure.puml",
+      "covers": [
+        "tooling/ml/infra/verify.mjs",
+        "tooling/ml/infra/rust.sh",
+        "tooling/tests/ml-infra.test.mjs",
+        "package.json",
+        "ML_SETUP.md"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-expanded-learning.puml",
+      "covers": [
+        "tooling/ml/series/expanded-*.ts",
+        "tooling/ml/series/qualify.ts",
+        "tooling/ml/series/human-proxy.ts",
+        "tooling/ml/series/learned-proposals*.ts",
+        "tooling/ml/series/search-width*.ts",
+        "tooling/ml/series/width-arena*.ts",
+        "tooling/ml/series/browser-trial.ts",
+        "tooling/ml/series/admit-trial.ts",
+        "tooling/tests/expanded-policy.test.ts",
+        "packages/starchess-ml/src/expanded.ts",
+        "packages/starchess-ml/src/challenger.ts",
+        "packages/starchess-ml/src/model.ts",
+        "packages/starchess-ml/src/policy.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/proposals.ts",
+        "packages/starchess-ml/src/webgpu.ts",
+        "package.json",
+        "ML_SETUP.md"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-cc-tracking.puml",
+      "covers": [
+        "packages/starchess-ml/src/cc-tracking.ts",
+        "packages/starchess-ml/src/cc-tactics.ts",
+        "packages/starchess-ml/src/observation-history.ts",
+        "packages/starchess-ml/src/context.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/index.ts",
+        "packages/starchess-ml/src/webgpu.ts",
+        "tooling/ml/series/ml-cc-session.ts",
+        "apps/starchess/src/ml/trial.ts",
+        "apps/e2e/tests/starchess/starchess-ml-opponent.spec.ts",
+        "packages/starchess-arena/src/players/ml.ts",
+        "packages/starchess-arena/src/__tests__/ml.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-direct-policy.puml",
+      "covers": [
+        "packages/starchess-ml/src/direct-policy.ts",
+        "packages/starchess-ml/src/direct-webgpu.ts",
+        "packages/starchess-ml/tests/direct-policy.test.ts",
+        "packages/starchess-ml/tests/direct-webgpu.test.ts",
+        "tooling/ml/series/direct-policy.ts",
+        "tooling/ml/series/direct-policy.test.ts",
+        "tooling/ml/series/train-sequence.ts",
+        "tooling/ml/webgpu/direct.ts",
+        "apps/starchess/src/app/MatchStoreContext.tsx",
+        "apps/starchess/src/types/mlOpponent.ts",
+        "apps/starchess/src/ml/opponent.ts",
+        "apps/starchess/src/ml/opponent.worker.ts",
+        "apps/starchess/src/__tests__/ml/directWorker.test.ts",
+        "apps/starchess/src/__tests__/mlOpponent.test.ts",
+        "apps/starchess/vite.config.ts",
+        "apps/starchess/scripts/check-bundle-boundary.mjs",
+        "apps/e2e/tests/starchess/starchess-direct.spec.ts",
+        "apps/e2e/starchess-ml.config.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/turn-planning.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/planning-intents.ts",
+        "packages/starchess-core/src/engine/queue-action.ts",
+        "packages/starchess-core/src/engine/queue-validation.ts",
+        "packages/starchess-core/src/engine/native-classical.ts",
+        "packages/starchess-core/src/commands/queue-action.ts",
+        "packages/starchess-core/src/rules/validation.ts",
+        "packages/starchess-core/tests/native/queue-action.test.ts",
+        "packages/starchess-core/tests/native/planning-intents.test.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/tests/native/native-classical.test.ts",
+        "packages/starchess-core/tests/native/planning-corpus.ts",
+        "packages/starchess-core/tests/native/fixtures/canonical-planning.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-human-proxy.puml",
+      "covers": [
+        "package.json",
+        "packages/runtime/src/ladder/match-history.ts",
+        "tooling/ml/series/human-proxy.ts",
+        "tooling/ml/series/human-proxy.test.ts",
+        "tooling/ml/series/train-human-proxy.ts",
+        "tooling/ml/series/train-human-proxy.test.ts",
+        "tooling/ml/series/proxy-arena.ts",
+        "tooling/ml/series/proxy-arena.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-architecture-series.puml",
+      "covers": [
+        "package.json",
+        "packages/runtime/src/ladder/match-history.ts",
+        "packages/runtime/tests/ladder-match-history.test.ts",
+        "packages/starchess-ml/src/model.ts",
+        "packages/starchess-ml/src/proposals.ts",
+        "packages/starchess-ml/tests/proposals.test.ts",
+        "tooling/ml/series/train-history.ts",
+        "tooling/ml/series/train-history.test.ts",
+        "tooling/ml/series/training-arena.ts",
+        "tooling/ml/series/training-arena.test.ts",
+        "tooling/ml/series/training-health.ts",
+        "tooling/ml/series/training-report.ts",
+        "tooling/ml/ranker.ts",
+        "tooling/ml/series/panel.ts",
+        "tooling/ml/series/staged-plans.ts",
+        "tooling/ml/series/staged-plans.test.ts",
+        "tooling/ml/series/search-distillation.ts",
+        "tooling/ml/series/learned-value.ts",
+        "tooling/ml/series/freeze-browser-model.ts",
+        "tooling/ml/series/browser-model-fixtures.ts",
+        "packages/starchess-ml/src/ranker.ts",
+        "packages/starchess-ml/src/policy.ts",
+        "packages/starchess-ml/src/search.ts",
+        "packages/starchess-ml/src/value.ts",
+        "packages/starchess-ml/src/frozen-model.json",
+        "packages/starchess-ml/tests/frozen-model.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/engine-consolidation.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/**",
+        "packages/starchess-core/src/index.ts",
+        "packages/starchess-core/src/commands/queue-action.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/resolve/resolve-turn.ts",
+        "packages/starchess-core/src/board/vision.ts",
+        "packages/starchess-core/src/board/ray-scan.ts",
+        "packages/starchess-core/src/board/siege.ts",
+        "packages/starchess-core/src/model/square.ts",
+        "packages/starchess-core/src/__tests__/engine-consolidation.test.ts",
+        "packages/starchess-core/tsconfig.integration-tests.json",
+        "packages/starchess-core/tests/native/**",
+        "packages/starchess-core/package.json",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.tests.json",
+        "packages/contracts/package.json",
+        "packages/policy/package.json",
+        "tooling/tests/workspace-integration.test.ts",
+        "packages/contracts/tests/shared-engine.e2e.test.ts",
+        "packages/contracts/tests/causal-journal.test.ts",
+        "packages/contracts/src/game-session.ts",
+        "packages/contracts/src/causal-journal.ts",
+        "packages/policy/src/**",
+        "packages/policy/tests/source-boundary.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/game-core.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/**",
+        "packages/starchess-core/src/model/square.ts",
+        "packages/starchess-core/tests/native/**",
+        "packages/starchess-core/package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/causal-journal.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/causal-*.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/resolve/resolve-turn.ts",
+        "packages/starchess-core/src/board/vision.ts",
+        "packages/starchess-core/src/board/ray-scan.ts",
+        "packages/contracts/src/causal-journal.ts",
+        "packages/contracts/tests/causal-journal.test.ts",
+        "packages/starchess-core/tests/native/causal-events.test.ts",
+        "packages/starchess-core/tests/native/causal-parity.test.ts",
+        "packages/contracts/tests/game-session.test.ts",
+        "packages/starchess-core/src/__tests__/gas/deployLast.test.ts",
+        "packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts",
+        "packages/contracts/tests/recipient-privacy.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/turn-resolution.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/resolve.ts",
+        "packages/starchess-core/src/engine/queue-validation.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/tests/native/turn-resolution.test.ts",
+        "packages/starchess-core/tests/native/gas-symmetry.test.ts",
+        "packages/starchess-core/tests/native/canonical-turn.test.ts",
+        "packages/starchess-core/tests/native/turn-corpus.ts",
+        "packages/starchess-core/tests/native/fixtures/canonical-turn-resolution.json",
+        "packages/starchess-arena/src/__tests__/ml.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/classical-resolution.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/classical-resolution.ts",
+        "packages/starchess-core/src/resolve/resolve-turn.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/__tests__/engine-consolidation.test.ts",
+        "packages/starchess-core/tests/native/canonical-classical.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ladder-runtime.puml",
+      "covers": [
+        "packages/runtime/src/ladder/**",
+        "packages/runtime/tests/ladder-schedule.test.ts",
+        "packages/runtime/tests/ladder-runner.test.ts",
+        "packages/runtime/tests/ladder-ml.test.ts",
+        "packages/runtime/package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ladder-gate.puml",
+      "covers": [
+        "packages/runtime/src/ladder/rating.ts",
+        "packages/runtime/src/ladder/gate.ts",
+        "packages/runtime/src/ladder/coverage.ts",
+        "packages/runtime/src/ladder/plan-key.ts",
+        "packages/runtime/src/ladder/bc-campaign.ts",
+        "packages/runtime/src/ladder/checkpoint-port.ts",
+        "packages/runtime/src/ladder/match-history.ts",
+        "packages/runtime/src/ladder/decisions.ts",
+        "packages/runtime/src/ladder/cli.ts",
+        "packages/runtime/src/ladder/index.ts",
+        "packages/runtime/tests/ladder-rating.test.ts",
+        "packages/runtime/tests/ladder-gate.test.ts",
+        "packages/runtime/tests/ladder-agreement.test.ts",
+        "packages/runtime/tests/ladder-coverage.test.ts",
+        "packages/runtime/tests/ladder.e2e.test.ts",
+        "packages/runtime/tests/ladder-bc.test.ts",
+        "packages/runtime/tests/ladder-bc.e2e.test.ts",
+        "packages/runtime/tests/ladder-match-history.test.ts",
+        "packages/runtime/tests/ladder-fixture.ts",
+        "package.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/ml-runtime-architecture.puml",
+      "covers": [
+        "packages/starchess-core/src/engine/**",
+        "packages/starchess-core/src/resolve/**",
+        "packages/starchess-core/tests/native/**",
+        "packages/starchess-core/package.json",
+        "packages/contracts/package.json",
+        "packages/policy/package.json",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.tests.json",
+        "packages/contracts/src/game-session.ts",
+        "tooling/tests/workspace-integration.test.ts",
+        "_spec/architecture.md",
+        "crates/learning/Cargo.toml",
+        "crates/learning/src/batch.rs",
+        "crates/learning/src/lib.rs",
+        "crates/learning/src/model.rs",
+        "crates/learning/tests/model.rs",
+        "packages/policy/tests/source-boundary.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/apps/e2e/nx-compose.puml",
       "covers": [
         "package.json",
@@ -20,14 +513,57 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/packages/starchess-core/submit-turn-activity.puml",
+      "covers": [
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/__tests__/gas/gasLastRank.test.ts",
+        "packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/packages/starchess-core/gas-phase-vacancy.puml",
       "covers": [
         "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/__tests__/spawn/crushSpawn.test.ts",
+        "packages/starchess-core/src/__tests__/marine/marineGasCollision.test.ts",
+        "packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts",
+        "packages/starchess-core/src/__tests__/shipJumpCollision.test.ts",
+        "apps/starchess/src/tutorial/steps/specials/cc.ts",
+        "apps/starchess/src/tutorial/steps/live-play/live-play-defense-6.ts",
+        "apps/starchess/src/__tests__/tutorialScript.test.ts",
+        "packages/starchess-core/src/__tests__/gas/gasMoverContact.test.ts",
+        "apps/starchess/src/tutorial/steps/specials/marine.ts",
+        "packages/starchess-core/src/rules/specials/gasMovement.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/src/engine/planning-intents.ts",
+        "packages/starchess-core/src/__tests__/gas/gasDeparture.test.ts",
+        "packages/starchess-core/src/__tests__/turn/gasVacancy.test.ts",
+        "packages/starchess-core/tests/native/planning-intents.test.ts",
+        "packages/starchess-core/tests/native/gas-symmetry.test.ts",
+        "packages/contracts/tests/game-session.test.ts",
+        "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
+        "apps/e2e/tests/starchess/starchess-gas-vacancy.spec.ts",
+        "apps/starchess/src/tutorial/steps/specials/ship.ts",
+        "packages/starchess-core/src/__tests__/gas/deployLast.test.ts",
+        "packages/starchess-core/tests/native/causal-events.test.ts",
+        "apps/e2e/tests/starchess/starchess-queue.spec.ts",
+        "apps/e2e/tests/starchess/starchess-deploy-ally.spec.ts",
         "packages/starchess-core/src/resolve/resolve-turn.ts",
         "packages/starchess-core/src/rules/validation.ts",
         "packages/starchess-core/src/board/moves.ts",
         "apps/starchess/src/presentation/specials/planning/occupancy.ts",
         "apps/starchess/src/presentation/combat/intentOverlays.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/packages/starchess-core/move-timing.puml",
+      "covers": [
+        "packages/starchess-core/src/board/move-timing.ts",
+        "packages/starchess-core/src/__tests__/move-timing.test.ts",
+        "packages/starchess-core/src/__tests__/collision/collisionRaces.test.ts",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts"
       ],
       "fingerprint": null
     },
@@ -173,7 +709,7 @@
       "covers": [
         "packages/starchess-core/src/resolve/resolve-turn.ts",
         "packages/starchess-core/src/resolve/submit-turn.ts",
-        "packages/starchess-core/src/__tests__/rook/**"
+        "packages/starchess-core/src/__tests__/tank/**"
       ],
       "fingerprint": null
     },
@@ -181,6 +717,7 @@
       "spec": "_spec/packages/starchess-core/resolve-turn-activity.puml",
       "covers": [
         "packages/starchess-core/src/resolve/resolve-turn.ts",
+        "packages/starchess-core/tests/native/turn-resolution.e2e.test.ts",
         "packages/starchess-core/src/__tests__/rook/**",
         "packages/starchess-core/src/__tests__/collision/fogVacatedTarget.test.ts"
       ],
@@ -207,14 +744,54 @@
     {
       "spec": "_spec/apps/starchess/timeline/cue-projection.puml",
       "covers": [
-        "apps/starchess/src/__tests__/timelinePlayer.test.ts"
+        "apps/starchess/src/presentation/timeline/timelinePlayer.ts",
+        "apps/starchess/src/presentation/timeline/cueLanes.ts",
+        "apps/starchess/src/presentation/timeline/resolveWaves.ts",
+        "apps/starchess/src/__tests__/timelinePlayer.test.ts",
+        "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
+        "apps/e2e/tests/starchess/starchess-promotion.spec.ts",
+        "apps/e2e/tests/starchess/starchess-queue.spec.ts",
+        "apps/starchess/src/__tests__/AttackAnimation.test.tsx",
+        "apps/starchess/src/app/MatchStoreContext.tsx",
+        "apps/starchess/src/types/cues.ts",
+        "apps/starchess/src/types/match.ts",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/apps/starchess/architecture/board-entities.puml",
+      "covers": [
+        "apps/starchess/src/presentation/board/components/LiveStarChessBoard.tsx",
+        "apps/starchess/src/presentation/combat/hooks/useCombatOverlays.ts",
+        "apps/starchess/src/presentation/combat/hooks/useIntentOverlays.ts",
+        "apps/starchess/src/presentation/animations/combatCueFrame.ts",
+        "apps/starchess/src/presentation/animations/components/CombatOverlayRoot.tsx",
+        "apps/starchess/src/presentation/animations/components/AttackAnimation.tsx",
+        "apps/starchess/src/presentation/animations/components/AttackAnimation.module.css",
+        "apps/starchess/src/presentation/animations/projectiles.ts",
+        "apps/starchess/src/presentation/animations/components/DeathAnimation.tsx",
+        "apps/starchess/src/presentation/animations/components/DeathAnimation.module.css",
+        "apps/starchess/src/presentation/animations/components/FragImpact.tsx",
+        "apps/starchess/src/presentation/animations/components/FragImpact.module.css",
+        "apps/starchess/public/achievements/mines.svg",
+        "apps/starchess/src/__tests__/AttackAnimation.test.tsx",
+        "apps/starchess/src/__tests__/DeathAnimation.test.tsx",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts",
+        "apps/e2e/tests/vfx/vfx-cue-coverage.spec.ts",
+        "apps/e2e/tests/vfx/vfx-playback-integrity.spec.ts"
       ],
       "fingerprint": null
     },
     {
       "spec": "_spec/apps/starchess/timeline/cue-playback.puml",
       "covers": [
-        "apps/starchess/src/__tests__/timelinePlayer.test.ts"
+        "apps/starchess/src/__tests__/timelinePlayer.test.ts",
+        "apps/starchess/src/__tests__/collision/collisionContact.test.ts",
+        "apps/starchess/src/presentation/timeline/timelinePlayer.ts",
+        "apps/starchess/src/presentation/animations/projectiles.ts",
+        "apps/starchess/src/presentation/animations/clockSync.ts",
+        "apps/e2e/tests/vfx/vfx-combat-feedback.spec.ts"
       ],
       "fingerprint": null
     },
@@ -222,7 +799,14 @@
       "spec": "_spec/apps/starchess/core/board/planning-projection.puml",
       "covers": [
         "apps/starchess/src/presentation/combat/intentOverlays.ts",
-        "apps/starchess/src/presentation/specials/planning/occupancy.ts"
+        "apps/starchess/src/presentation/specials/planning/occupancy.ts",
+        "apps/starchess/src/presentation/specials/queue.ts",
+        "apps/starchess/src/presentation/specials/arms/marineGas.ts",
+        "apps/starchess/src/presentation/hud/components/TurnBar.tsx",
+        "apps/starchess/src/presentation/hud/components/TurnBarSidebar.tsx",
+        "apps/starchess/src/__tests__/gas/marineGasOrder.test.tsx",
+        "apps/e2e/tests/starchess/starchess-gas-vacancy.spec.ts",
+        "packages/starchess-core/src/index.ts"
       ],
       "fingerprint": null
     },
@@ -271,6 +855,191 @@
         "apps/e2e/primitives.config.ts",
         "apps/e2e/tests/primitives/shared-ui.spec.ts",
         "apps/starchess/src/__tests__/navTouchTargets.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/gpu-cooperative-policy.puml",
+      "covers": [
+        "crates/gpu-owner/src/**",
+        "tooling/runtime/gpu-policy.ts",
+        "packages/runtime/tests/gpu-policy.test.ts",
+        "packages/runtime/tests/gpu-policy-conformance.test.ts",
+        "tooling/runtime/fixtures/gpu-policy-traces.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/gpu-owner.puml",
+      "covers": [
+        "crates/gpu-owner/**",
+        "packages/contracts/src/gpu-job.ts",
+        "packages/contracts/tests/gpu-job.test.ts",
+        "packages/runtime/src/gpu-job.ts",
+        "packages/runtime/tests/gpu-job.test.ts",
+        "packages/runtime/src/fixed-attempt.ts",
+        "packages/runtime/src/training-coordinator.ts",
+        "packages/runtime/src/match-session.ts",
+        "packages/runtime/tests/fixed-attempt-gpu-owner.test.ts",
+        "packages/runtime/tests/fixtures/gpu-owner/**"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/reference/object-graph-authentication.puml",
+      "covers": [
+        "packages/runtime/tests/reference-bundles.test.ts",
+        "tooling/reference-entrypoints.json",
+        "packages/runtime/tests/fixtures/reference-sources.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/gate-closure.puml",
+      "covers": [
+        "tooling/build-reference.ts",
+        "tooling/reference-entrypoints.json",
+        "tooling/runtime/Dockerfile",
+        "crates/host-facts/tests/recipe.rs",
+        "packages/runtime/src/artifacts.ts",
+        "packages/runtime/tests/artifacts.test.ts",
+        "packages/runtime/tests/closure.test.ts",
+        "packages/runtime/tests/reference-bundles.test.ts",
+        "packages/runtime/tests/fixtures/reference-sources.json"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/gpu-build.puml",
+      "covers": [
+        "tooling/runtime/Dockerfile",
+        "tooling/runtime/Dockerfile.gpu",
+        "tooling/runtime/gpu-build-inputs.json",
+        "tooling/build-reference.ts",
+        "packages/runtime/tests/gpu-recipe.test.ts",
+        "crates/policy-io/tests/gpu.rs",
+        "Cargo.lock"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/runtime-protocol.puml",
+      "covers": [
+        "packages/contracts/src/native-protocol.ts",
+        "packages/contracts/src/native-intents.ts",
+        "packages/contracts/src/resolution.ts",
+        "packages/contracts/tests/native-protocol.test.ts",
+        "packages/contracts/tests/native-intents.test.ts",
+        "packages/runtime/src/job.ts",
+        "packages/runtime/src/native-session.ts",
+        "packages/runtime/src/worker.ts",
+        "packages/runtime/src/worker-loop.ts",
+        "packages/runtime/src/game-worker.ts",
+        "packages/runtime/src/reference-worker.ts",
+        "packages/runtime/src/current-driver.ts",
+        "packages/runtime/src/reference-driver.ts",
+        "packages/runtime/src/process-transport.ts",
+        "packages/runtime/src/framing.ts",
+        "packages/runtime/src/fixed-attempt.ts",
+        "packages/runtime/src/artifacts.ts",
+        "packages/runtime/tests/native-session.test.ts",
+        "packages/runtime/tests/process-transport.test.ts",
+        "packages/runtime/tests/reference.test.ts",
+        "packages/runtime/tests/closure.test.ts",
+        "tooling/build-reference.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/checkpoint-runtime.puml",
+      "covers": [
+        "packages/runtime/src/training-campaign.ts",
+        "packages/runtime/src/training-coordinator.ts",
+        "packages/runtime/src/training-store.ts",
+        "packages/runtime/src/private-state.ts",
+        "packages/runtime/src/model-inputs.ts",
+        "packages/runtime/src/curriculum.ts",
+        "packages/runtime/src/rng.ts",
+        "packages/runtime/src/storage-bounds.ts",
+        "packages/runtime/src/match-session.ts",
+        "packages/runtime/src/learner-pair.ts",
+        "packages/runtime/src/corpus.ts",
+        "packages/runtime/src/strategic.ts",
+        "packages/contracts/src/training-state.ts",
+        "packages/contracts/src/training-artifact.ts",
+        "packages/runtime/tests/training-campaign.test.ts",
+        "packages/runtime/tests/training-coordinator.test.ts",
+        "packages/runtime/tests/training-store.test.ts",
+        "packages/runtime/tests/training-artifact.test.ts",
+        "packages/runtime/tests/private-state.test.ts",
+        "packages/runtime/tests/storage-bounds.test.ts",
+        "packages/runtime/tests/repository-scratch.ts",
+        "packages/runtime/tests/training-fixture.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/gpu-readiness.puml",
+      "covers": [
+        "crates/policy-io/src/device.rs",
+        "crates/policy-io/src/bin/policy-initialize.rs",
+        "crates/policy-io/tests/gpu.rs",
+        "crates/learning/tests/finite_difference.rs",
+        "tooling/runtime/Dockerfile",
+        "tooling/runtime/Dockerfile.gpu",
+        "tooling/runtime/gpu-build-inputs.json",
+        "packages/runtime/tests/gpu-recipe.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/host-entrypoint.puml",
+      "covers": [
+        "crates/host-facts/**"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/supervision.puml",
+      "covers": [
+        "packages/runtime/src/job.ts",
+        "packages/runtime/src/native-session.ts",
+        "packages/runtime/src/process-transport.ts",
+        "packages/runtime/tests/job.test.ts",
+        "packages/runtime/tests/process-transport.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/packages/starchess-core/scfen-queue.puml",
+      "covers": [
+        "packages/starchess-core/src/scfen/codec.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/src/rules/specials/gasMovement.ts",
+        "packages/starchess-core/src/__tests__/gas/gasMoverContact.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/packages/starchess-core/turn-queue-sequence.puml",
+      "covers": [
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/engine/planning-order.ts",
+        "packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/specials/mecha-charon.puml",
+      "covers": [
+        "packages/starchess-core/src/rules/specials/mechaCharon.ts",
+        "packages/starchess-core/src/resolve/submit-turn.ts",
+        "packages/starchess-core/src/__tests__/gas/gasPhasePriority.test.ts",
+        "packages/starchess-core/src/__tests__/gas/deployLast.test.ts",
+        "apps/starchess/src/tutorial/steps/live-play/live-play-defense-6.ts",
+        "apps/starchess/src/tutorial/steps/specials/ship.ts",
+        "apps/starchess/src/__tests__/AttackAnimation.test.tsx",
+        "apps/starchess/src/__tests__/charonArmed.test.ts"
       ],
       "fingerprint": null
     }

@@ -1,0 +1,55 @@
+@startuml learning_runtime
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Frozen MLP episode - supported Burn accumulation
+' covers: packages/contracts/src/learning-channel.ts
+' covers: packages/contracts/tests/learning-channel.test.ts
+' covers: crates/learning/src/batch.rs, crates/learning/src/episode.rs
+start
+:Bind frozen model, baseline and validated F64 device;
+while (Another trusted ACKed decision?) is (yes)
+  :Compute finite selected log probability through Burn;
+  :Differentiate negative log probability on unchanged model;
+  :Accumulate and finite-check Burn parameter gradients;
+  :Release candidate tensors / backward graph;
+endwhile (no)
+if (Verified eligible completion with samples?) then (yes)
+  :Scale accumulated gradient by frozen advantage;
+  :Differentiate L2 once through Burn;
+  :Combine through Burn and propose one SGD step;
+  :Finite-check complete proposal before atomic commit;
+else (no)
+  :Discard buffers without PG / L2 / baseline insertion;
+endif
+note right
+  C7: 2,724 coordinates per active/inactive fixture.
+  eps=1e-6; atol=1e-8; rtol=1e-5.
+  No claim of all-parameter coverage or training authorization.
+end note
+note left
+  BC pilot (item 5) reuses this exact loop:
+  return +1 with baseline 0 makes the
+  summed objective plain cross-entropy on
+  the strategic teacher's committed plan.
+  Labels are covered windows only — the
+  frozen learning channel acknowledges
+  selected <= 511, so a plan reachable
+  only through the injected 513th row is
+  skipped and receipted, never relabeled.
+  The training-time logits come from a
+  per-window policy-score one-shot over
+  the same frozen record; the journal's
+  uniform is the midpoint of the teacher
+  row's CDF interval, so every sampled
+  event is a fact. Burn record BYTES are
+  not spawn-deterministic — parameter
+  identity (parameterSha256) is the
+  cross-run identity.
+  Learning frames take the same fast path: header + small commands stay
+  zod-validated; 1..513-row score/acknowledge payloads use the tight
+  finite/bounds loop (parity test-pinned; the zod schema stays canonical),
+  removing the ~1.4s/exchange zod tax. A deep-trained CDF midpoint rounding
+  onto the sample rule's [0,1) boundary is an honest UNIFORM_ENGINEERING
+  label refusal; genuine CANDIDATE_KEYS / DISTRIBUTION faults propagate.
+end note
+stop
+@enduml

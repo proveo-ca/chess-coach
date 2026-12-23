@@ -19,7 +19,6 @@ import {
   mapToPlacement,
   mineAt,
   parseSquare,
-  marineSingleTarget,
   placementToMap,
   rayBetween,
   rewriteClassicalAfterB,
@@ -31,6 +30,7 @@ import {
 } from "@chess-coach/starchess-core";
 
 import { pieceAtQueuedSquare } from "~/presentation/specials/planning/occupancy";
+import { queueActionPath } from "~/presentation/specials/queue";
 import {
   isSquareVisibleToSide,
   pieceVisibleToViewer,
@@ -179,6 +179,7 @@ const pushCanister = (
 const stackEndpoints = (
   queue: readonly ScAction[],
   placement: string,
+  opts: IntentOverlayOpts,
 ): Map<string, Square> => {
   const out = new Map<string, Square>();
   const projected = rewriteClassicalAfterB(queue, placement);
@@ -192,19 +193,14 @@ const stackEndpoints = (
   const afterC = placementToMap(placementAfterClassicalQueue(placement, queue));
   for (const a of queue) {
     if (a.timing !== "F" || a.kind !== "stimStep") continue;
-    const c = queue.find(
-      (q) =>
-        q.timing === "C" &&
-        q.kind === "classical" &&
-        q.color === a.color &&
-        q.from === a.from,
-    );
-    if (!c || c.timing !== "C") continue;
-    // Resolver fizzles a blocked / off-board F step and the unit parks on the
-    // classical landing — no gas leg to paint.
-    const land = marineSingleTarget(c.to, a.color);
-    if (!land || afterC.has(land)) continue;
-    out.set(`${a.color}:${a.from}`, land);
+    const { from, to } = queueActionPath(a, queue, placement);
+    if (from === a.from) continue;
+    const occupant = to && afterC.get(to);
+    const blocked = to && occupant &&
+      (!opts.viewer || pieceVisibleToViewer(placement, opts.viewer, to, occupant.color, opts)) &&
+      !queue.some(q => q.color === a.color && q.from === to && q.timing === "F" &&
+        (q.kind === "stimStep" || q.kind === "tacticalJump"));
+    out.set(`${a.color}:${a.from}`, !to || blocked ? from : to);
   }
   return out;
 };
@@ -253,13 +249,12 @@ export const intentOverlaysFromQueue = (
   const seenCheck = new Set<string>();
   const map = opts?.placement ? placementToMap(opts.placement) : null;
   const viewer = opts?.viewer;
-  const queue = actions ?? [];
+  const queue = (viewer ? actions?.filter(a => a.color === viewer) : actions) ?? [];
   const stackEnd = opts?.placement
-    ? stackEndpoints(queue, opts.placement)
+    ? stackEndpoints(queue, opts.placement, opts)
     : new Map<string, Square>();
 
   for (const a of queue) {
-    if (viewer && a.color !== viewer) continue;
     if (a.timing === "C") {
       // Resolve actor via post-B occupancy (spawn / gas / warp landing) so a
       // classical after deploy paints a move ghost — not only the B ghost.
@@ -366,11 +361,8 @@ export const intentOverlaysFromQueue = (
   // — that would leak their intent.
   if (opts?.placement) {
     const placements = [opts.placement];
-    const projectQueue = viewer
-      ? queue.filter((a) => a.color === viewer)
-      : queue;
-    if (projectQueue.some((a) => a.timing === "C" && a.kind === "classical")) {
-      placements.push(placementAfterClassicalQueue(opts.placement, projectQueue));
+    if (queue.some((a) => a.timing === "C" && a.kind === "classical")) {
+      placements.push(placementAfterClassicalQueue(opts.placement, queue));
     }
     const fogOpts = { siegedTanks: opts.siegedTanks, mines: opts.mines };
     /**

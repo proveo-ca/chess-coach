@@ -1,0 +1,162 @@
+@startuml ml-challenger
+' purpose: Track each StarChess challenger experiment through sequential qualification gates.
+' covers: packages/policy/src/candidates.ts
+' covers: packages/policy/src/index.ts
+' covers: packages/policy/tests/continuations.test.ts
+' covers: packages/starchess-ml/src/sequence.ts
+' covers: packages/starchess-ml/tests/sequence.test.ts
+' covers: tooling/ml/series/train-sequence.ts
+' covers: tooling/ml/series/train-sequence.test.ts
+' covers: tooling/ml/series/refine-proxy.ts
+' covers: tooling/ml/series/proxy-arena.ts
+' covers: tooling/ml/series/refine-proxy.test.ts
+' covers: tooling/ml/series/predict-replies.ts
+' covers: tooling/ml/series/predict-replies.test.ts
+' covers: tooling/ml/series/forks.ts
+' covers: tooling/ml/series/forks.test.ts
+' covers: tooling/ml/series/fit-value.ts
+' covers: tooling/ml/series/fit-value.test.ts
+' covers: tooling/ml/series/population.ts
+' covers: tooling/ml/series/population.test.ts
+' covers: tooling/ml/series/ablation.ts
+' covers: tooling/ml/series/ablation.test.ts
+' covers: tooling/ml/series/qualify.ts
+' covers: tooling/ml/series/qualify.test.ts
+' covers: package.json
+' covers: ML_SETUP.md
+' covers: packages/starchess-ml/src/search.ts
+' covers: packages/starchess-ml/src/opponent.ts
+' covers: packages/starchess-ml/src/calibrated.ts
+' Related: _spec/ml-human-proxy.puml, _spec/ml-live-evaluation.puml, _spec/_plans/PLAN-ml-adjutant.md
+' Related: _spec/ml-blind-trial.puml, _spec/ml-webgpu-policy.puml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Sequential challenger qualification
+
+package "Stage 2 · Experimental generator" {
+  database "Verified player decisions\nSplit by whole game" as HISTORY <<db>>
+  component "train-sequence.ts\nLearn next actions and STOP" as FIT <<app>>
+  component "packages/policy · candidates.ts\nRecipient view and admitted prefix\nB* / C? / F* / STOP" as GRAMMAR <<app>>
+  component "sequence.ts\nNeural next-action scores\nBounded beam search" as BEAM <<app>>
+  component "Held-out decisions\nNext-action loss\nComplete-plan coverage" as VALIDATE <<app>>
+}
+
+package "Stages 3–8 · Sequential gates" {
+  component "3 · refine-proxy.ts\nCompare held-out predictions\n80 games on paired starts" as PROXY <<app>>
+  component "4 · predict-replies.ts\nopponent.ts and search.ts\nInferred opponent views" as REPLIES <<app>>
+  component "5 · forks.ts\nReplay a verified prefix\nAdapt both seats after commitment" as FORKS <<app>>
+  database "Verified positions and outcomes\nGroup by opening family" as POSITIONS <<db>>
+  component "6 · fit-value.ts and calibrated.ts\nTrain the value network\nCheck calibration on held-out families" as VALUE <<app>>
+  component "7 · population.ts\nEight original training openings\n--retrain adds 12 fresh openings\n7 opponents × both colors = 168 games" as POPULATION <<app>>
+  component "ablation.ts · 288 development games\nSix variants vs Current Frozen\n24 common openings × both colors" as SCREEN <<app>>
+  component "8 · qualify.ts · 1,800 games\n200 independent held-out openings\n1,100 challenger games\n700 matched control games" as GATE <<app>>
+  component "Any failed gate\nDiagnostics only · no promotion" as FAIL <<error>>
+}
+
+database "Current Frozen\nUnchanged reference" as FROZEN <<db>>
+HISTORY ARROW_MAIN FIT : training games
+HISTORY ARROW_MAIN VALIDATE : held-out games
+FIT ARROW_MAIN BEAM : experimental weights
+GRAMMAR ARROW_MAIN BEAM : legal extensions
+BEAM ARROW_MAIN VALIDATE : generated plans
+VALIDATE ARROW_MAIN PROXY : generator and validation result
+PROXY ARROW_MAIN REPLIES : proxy and imitation result
+REPLIES ARROW_MAIN FORKS : same unseen opposing commitment
+FORKS ARROW_MAIN POSITIONS : grouped branches
+POSITIONS ARROW_MAIN VALUE : disjoint training and validation splits
+VALUE ARROW_MAIN POPULATION : evaluated checkpoint
+POPULATION ARROW_OPTIONAL GATE : original combined challenger
+POPULATION ARROW_MAIN SCREEN : baseline and refitted values
+FROZEN ARROW_MAIN SCREEN : development opponent
+SCREEN ARROW_MAIN GATE : highest direct score · first listed wins ties
+FROZEN ARROW_MAIN GATE : control on shared starts
+GATE ARROW_ERROR FAIL : any stage failed
+
+note right of PROXY
+  Diagnostic refit · 2,232 human decisions
+  Beam width 12 · 48 completions
+  Promotion +1.5 · immediate STOP −4 log units
+  Legacy plans fill unused coverage slots.
+end note
+
+note left of PROXY
+  The proxy cannot observe enemy mine locations.
+  It rejects Hoverbike sequences that deploy
+  a mine after hopping but accepts the
+  opposite order.
+end note
+
+note right of REPLIES
+  Per hidden-position hypothesis
+  1 Strategic reply + 1 predicted reply
+  Beam width 3 from the inferred recipient.
+  Keep Strategic alternatives for duplicates
+  or inadmissible predictions.
+end note
+
+note right of FORKS
+  Select defenses from sight or memory before
+  reading the recorded enemy plan. Preserve each
+  opportunity along a trajectory.
+end note
+
+note left of FORKS
+  Compare the same initial commitment.
+  Both policies adapt with a common seed,
+  excluding subsequent recorded moves.
+end note
+
+note right of GATE
+  Each arm · 400 proxy · 200 Strategic · 100 Naive
+  Direct comparison · 400 games
+  500 ms per move · no fallback or abort
+  Five unscored warmup turns per worker
+  on a training opening for the selected variant
+end note
+
+note left of GATE
+  6,000 bootstrap draws by opening, both colors
+  Lower 95% bounds
+  Direct Elo and proxy score differences > 0
+  Strategic and Naive score margins −0.05
+end note
+
+note right of POPULATION
+  Frozen · Strategic · policy only · value only
+  Training proxy at two widths · self-play
+  Engine frames include bank and plans.
+  Refit inputs · training league, forks and pool
+  Six epochs · initial learning rate 0.0005
+end note
+
+note right of SCREEN
+  1 · reply     2 · value     3 · combined
+  4 · refit-value     5 · refit-combined
+  6 · expanded · frozen weights
+  Up to 256 proposals · four search slots
+end note
+
+note left of SCREEN
+  Exclude known positions and prior openings
+  before each draw. Keep the new starts for
+  retraining, development and qualification
+  disjoint.
+end note
+
+note left of VALUE
+  Opening families by seed · every fifth held out
+  No repeated positions across the split
+  Training only for each scalar baseline
+  Held-out Brier and log losses after each fit
+  Separate ranking for nonterminal defense pairs
+end note
+
+note right of VALUE
+  Win, draw, loss · 19 signed inputs
+  Eight tanh units · even draw logits
+end note
+
+legend bottom
+  Pass each gate in order to qualify.
+  After a failure, later runs provide diagnostic evidence only.
+endlegend
+@enduml

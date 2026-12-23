@@ -91,6 +91,9 @@ export const recordFromMatchState = (
     // Records outlive the settings value — clamp on the way in.
     playerName: clampPlayerName(opts.playerName),
     opponent: opts.opponent,
+    ...(opts.opponent === "ml" && match.opponentPlanCounts ? {
+      opponentPlanCounts: { ...match.opponentPlanCounts },
+    } : {}),
     scfens: snaps.map((s) => formatScFen(normalizeSnapGas(s))),
     resolves: [...match.settledResolves],
   };

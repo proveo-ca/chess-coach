@@ -189,7 +189,10 @@ export const LiveStarChessBoard: Component<{
    * persistent slot so the hatch / battery CSS can play, which leaves this cue
    * as the only thing drawing that CC for the length of the shot.
    */
-  const attackCues = createMemo(() => withCCFire(combat.attackCues(), ccDamage()));
+  const attackCues = createMemo(() => withCCFire(
+    combat.attackCues().filter(c => c.piece !== "p" || !c.fizzle || moverFxVisible(c)),
+    ccDamage(),
+  ));
 
   /** Attack hull owns the square — drop fire overlay so hatch/battery CSS can play. */
   const attackFrom = createMemo(() => new Set(attackCues().map((c) => c.from)));
@@ -325,6 +328,7 @@ export const LiveStarChessBoard: Component<{
     attackCues: attackCues(),
     attackDying: combat.attackDying(),
     deathCues: combat.deathCues(),
+    overflowMineImpacts: combat.overflowMineImpacts(),
     moveCues: moveCues(),
     moveProgress: combat.moveProgress(),
     moveLeg: combat.moveLeg(),

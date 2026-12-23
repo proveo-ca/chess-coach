@@ -1,0 +1,29 @@
+@startuml supervision
+' purpose: Distinguish native proof child lifetime from the separate GPU owner
+' covers: packages/runtime/src/job.ts
+' covers: packages/runtime/src/native-session.ts
+' covers: packages/runtime/src/process-transport.ts
+' covers: packages/runtime/tests/job.test.ts
+' covers: packages/runtime/tests/process-transport.test.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Native proof process lifetime
+
+actor "Registered launcher" as LAUNCH <<host>>
+participant "NativeJob\nBoot, pass proof, completion" as JOB <<app>>
+participant "NativeSession" as SESSION <<app>>
+participant "Independent current and reference transports" as PORTS <<async>>
+
+LAUNCH ARROW_MAIN JOB : fixed session
+JOB --> LAUNCH : boot
+LAUNCH ARROW_MAIN JOB : one bounded native-proof start
+JOB ARROW_MAIN SESSION : create under original deadlines
+SESSION ARROW_QUEUE PORTS : staged init, open, pass/pass, close
+alt matching boundaries and natural process completion
+  PORTS --> SESSION : close ACKs, stdin closed, EOFs, reaps
+  SESSION --> JOB : three committed boundaries
+  JOB --> LAUNCH : native-proof-complete
+else failed binding, protocol, clock, or process
+  SESSION ARROW_ERROR PORTS : terminate owned transports
+  JOB --> LAUNCH : fail attempt
+end
+@enduml

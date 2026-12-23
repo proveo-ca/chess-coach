@@ -3,6 +3,13 @@
 ' purpose: Projection — intent-time view models; clicks become commands, never resolve.
 ' covers: apps/starchess/src/presentation/combat/intentOverlays.ts
 ' covers: apps/starchess/src/presentation/specials/planning/occupancy.ts
+' covers: apps/starchess/src/presentation/specials/queue.ts
+' covers: apps/starchess/src/presentation/specials/arms/marineGas.ts
+' covers: apps/starchess/src/presentation/hud/components/TurnBar.tsx
+' covers: apps/starchess/src/presentation/hud/components/TurnBarSidebar.tsx
+' covers: apps/starchess/src/__tests__/gas/marineGasOrder.test.tsx
+' covers: apps/e2e/tests/starchess/starchess-gas-vacancy.spec.ts
+' covers: packages/starchess-core/src/index.ts
 ' see also: _spec/packages/starchess-core/gas-phase-vacancy.puml
 !include ../../../../themes/proveo.puml
 
@@ -30,7 +37,7 @@ package "Dispatch" {
 
 package "Board queries (public core)" {
   component "scMovesFrom · spawnCCAnchor\nadjacentSquares · getSideVision\ncollectLegalKingChecks · costs" as BQ <<db>>
-  component "rewriteClassicalAfterB\npawnSingleTarget\n(pure stack folding)" as FOLD <<db>>
+  component "rewriteClassicalAfterB\nmarineSingleTarget\n(pure stack folding)" as FOLD <<db>>
 }
 
 BASE ARROW_MAIN IN : board host
@@ -52,7 +59,7 @@ note bottom
   **Pattern:** Projection stack — no third occupancy fork.
   Vision base: resolved placement + B gas/warp relocates (**not** spawn).
   Fog filter on vision base → layer spawn ghosts → scMovesFrom.
-  Deploy intent grants **no** vision; End resolves the unit first.
+  Deploy intent grants **no** vision. The unit lands last in its gas phase.
   Under player fog: pawn front-diagonals stay attack intents without a
   visible victim; intent attack/move rings paint **above** fog (enemies stay hidden).
   A pawn diagonal rings whether or not the target holds a fogged enemy — ringing
@@ -78,6 +85,23 @@ note bottom
    hand, the guards are the contract.
    **Forbidden:** endScTurn / resolveTurn / addScAction from projections.
  end note
+
+note as GAS
+  **Extra Step** · Project only your own orders.
+  After e2 × d3, store e2 → e3 and show d3 → d4.
+  Removing the step keeps the capture.
+  A Mecha leaving e3 in C frees e3 for F.
+  Marines can chain e3 → e4 then e2 → e3 in B or F.
+end note
+GAS .. OV
+
+note as SHOT
+  A Marine firing at a visible Command Center
+  stays in place. Show its step from there.
+  A hidden Command Center cannot change
+  the queue, gas charge or preview.
+end note
+SHOT .. OV
 
 note as N_CANISTER
   Spawn badges ride the deploy square so a

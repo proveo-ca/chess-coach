@@ -1,3 +1,4 @@
+// SPEC: _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/timeline/cue-playback.puml
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -23,6 +24,7 @@ describe("cueLanes routing", () => {
   const cases: Array<[string, string]> = [
     ["gd0", "gasDrop"],
     ["b0", "move"],
+    ["bmc0", "collision"],
     ["ch0", "bSpecial"],
     ["chd0", "bSpecial"],
     ["chf0", "bSpecial"],
@@ -54,8 +56,11 @@ describe("cueLanes routing", () => {
     ["prdm0", "approach"],
     ["pro0", "approach"],
     ["f0", "move"],
+    ["fmc0", "collision"],
     ["pw0", "promoWalk"],
     ["pd0", "promoDeploy"],
+    ["pwb0", "promoWalk"],
+    ["pdb0", "promoDeploy"],
   ];
   for (const [id, lane] of cases) {
     it(`routes ${id} → ${lane}`, () => {
@@ -64,7 +69,136 @@ describe("cueLanes routing", () => {
   }
 });
 
+describe("Marine rifle misses", () => {
+  const resolve = (placement: string, orders: string, gas = "33", extra = "") =>
+    endScTurn(parseScFen(`SCFEN|${placement}|23|33|P|G:${gas}:33|B:8:8|Q:${orders}${extra}`),
+      { skipTurnStartChecks: true });
+
+  it.each([
+    ["k7/8/8/8/8/8/4P3/4K3", "w:C=e2d3;b:", "33", "w", "e2", "d3"],
+    ["k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2d3;b:B=stimStep:d3:d2", "32", "w", "e2", "d3"],
+    ["k7/8/8/8/8/8/4P3/4K3", "w:B=stimStep:e2:e3,C=e3d4;b:", "23", "w", "e3", "d4"],
+    ["k7/3p4/4P3/8/8/8/8/4K3", "w:B=stimStep:e6:e7;b:C=d7e6", "23", "b", "d7", "e6"],
+    ["k7/8/8/8/8/8/8/4K3", "w:B=deploy:e1:d1:p,C=d1c2;b:", "23", "w", "d1", "c2"],
+  ])("plays the ordered diagonal after gas settlement for %s %s", (placement, orders, gas, color, from, to) => {
+    const result = resolve(placement, orders, gas);
+    const attack = splitResolveWaves(result).find(w => w.id === "attack");
+    expect(attack?.cues).toEqual([expect.objectContaining({
+      kind: "attack", lane: "phase1Attack", board: "afterB", fizzle: true, piece: "p", color, from, to,
+    })]);
+    expect(result.resolved.attacks).toEqual([]);
+    expect(result.resolved.moves).toEqual([]);
+    expect(result.next.placement).toBe(result.afterB.placement);
+  });
+
+  it("omits hidden enemy orders from live timing and keeps both shots in full review", () => {
+    const result = resolve("k7/3p4/8/8/8/8/4P3/4K3", "w:C=e2d3;b:C=d7e6");
+    expect(projectResolveTimeline(result, "w").map(c => c.color)).toEqual(["w"]);
+    expect(projectResolveTimeline(result, "b").map(c => c.color)).toEqual(["b"]);
+    expect(projectResolveTimeline(result).map(c => c.color)).toEqual(["w", "b"]);
+    const hidden = resolve("k7/3p4/8/8/8/8/8/4K3", "w:;b:C=d7e6");
+    expect(projectResolveTimeline(hidden, "w")).toEqual([]);
+  });
+
+  it("fires with a visible enemy before handing a killed shooter to the death layer", () => {
+    const result = resolve("k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2f3;b:C=d3e2");
+    expect(projectResolveTimeline(result, "b").slice(0, 3)).toMatchObject([
+      { kind: "attack", from: "d3", to: "e2" },
+      { kind: "attack", from: "e2", to: "f3", fizzle: true },
+      { kind: "death", at: "e2", color: "w" },
+    ]);
+  });
+
+  it.each([
+    ["k7/8/8/8/8/8/4P3/4K3", "w:C=e2e3;b:", "33", ""],
+    ["k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2d3;b:", "33", ""],
+    ["k7/8/8/8/8/3p4/4P3/4K3", "w:C=e2d3;b:F=stimStep:d3:d2", "32", ""],
+    ["k7/8/8/8/8/8/4P3/4K3", "w:C=e2d3;b:", "33", "|M:w:;b:d3"],
+    ["8/8/8/8/8/3k4/4P3/K7", "w:C=e2d3;b:", "33", ""],
+    ["8/8/8/8/8/4k3/4P3/K7", "w:C=e2d3;b:B=deploy:e3:e2:p", "32", ""],
+  ])("never adds a miss to a move, hit, cleared mine or lost order for %s %s", (placement, orders, gas, extra) => {
+    const cues = projectResolveTimeline(resolve(placement, orders, gas, extra));
+    expect(cues.filter(c => c.kind === "attack" && c.fizzle)).toEqual([]);
+  });
+});
+
 describe("timelinePlayer", () => {
+  it("promotes on c1 before the BattleShip moves back to c2", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|3nk3/2pppp2/8/8/8/8/2pPPP2/4K3|4|33|P|G:10:11|Q:w:;b:B=stimStep:c2:c1:q,C=c1c2",
+    ));
+    const cues = projectResolveTimeline(result);
+    expect(cues.map(c => c.lane)).toEqual(["gasDrop", "move", "promoWalk", "promoDeploy", "move"]);
+    expect(splitResolveWaves(result).map(w => [w.id, w.cues.map(c => c.lane)])).toEqual([
+      ["specialBefore", ["gasDrop", "move", "promoWalk", "promoDeploy"]],
+      ["move", ["move"]],
+    ]);
+    const jobs: Array<() => void> = [];
+    const boards: string[] = [];
+    playTimeline(result, {
+      delay: (_ms, run) => { jobs.push(run); return () => undefined; },
+    }, {
+      onStart: () => undefined,
+      onCommit: ({ placement }) => {
+        if (!placement) return;
+        const board = placementToMap(placement);
+        const pair = (board.get("c1")?.type ?? "-") + (board.get("c2")?.type ?? "-");
+        if (boards.at(-1) !== pair) boards.push(pair);
+      },
+      onDone: () => undefined,
+    });
+    while (jobs.length) jobs.shift()!();
+    expect(boards).toEqual(["-p", "p-", "--", "q-", "-q"]);
+  });
+
+  it("suppresses both promotion cues when Charon kills the arrival in the same phase", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|k7/4P3/8/1b6/8/8/8/4K3|11|33|P|G:10:22|Q:w:B=stimStep:e7:e8:q;b:B=charonMissiles:b5:e8",
+    ));
+    expect(result.resolved.promotions).toHaveLength(1);
+    const cues = projectResolveTimeline(result);
+    expect(cues.at(-1)).toMatchObject({ kind: "death", at: "e8" });
+    expect(cues.some(c => c.lane === "promoWalk" || c.kind === "deploy")).toBe(false);
+  });
+
+  it.each(["B", "F"])("keeps only the replacement when a %s drop crushes an identical promoted unit", timing => {
+    const result = endScTurn(parseScFen(
+      `SCFEN|k7/3KP3/8/8/8/8/8/8|11|33|P|G:02:22|B:4:4|Q:w:${timing}=stimStep:e7:e8:n,${timing}=deploy:d7:e8:n;b:`,
+    ));
+    expect(result.resolved.promotions).toHaveLength(1);
+    const cues = projectResolveTimeline(result);
+    expect(cues.filter(c => c.kind === "deploy")).toMatchObject([{ at: "e8", piece: "n", lane: "deploy" }]);
+    expect(cues.filter(c => c.kind === "death")).toMatchObject([{ at: "e8", piece: "n", lane: "crush" }]);
+    expect(cues.some(c => c.lane === "promoWalk")).toBe(false);
+  });
+
+  it("finishes the B promotion before the classical shot kills the promoted ship", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|k6r/4P3/8/8/8/8/8/4K3|1|33|P|G:01:11|Q:w:B=stimStep:e7:e8:q;b:C=h8e8",
+    ));
+    const cues = projectResolveTimeline(result);
+    expect(cues.slice(2, 4).map(c => c.lane)).toEqual(["promoWalk", "promoDeploy"]);
+    expect(cues.findIndex(c => c.kind === "death" && c.piece === "q" && c.at === "e8")).toBeGreaterThan(3);
+  });
+
+  it("plays the classical promotion before a late deployment crushes it", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|4k3/8/8/8/8/8/2pK4/8|1|33|P|G:01:11|B:4:4|Q:w:F=deploy:d2:c1:b;b:C=c2c1q",
+    ), { skipTurnStartChecks: true });
+    expect(projectResolveTimeline(result).map(c => c.lane)).toEqual([
+      "move", "promoWalk", "promoDeploy", "gasDrop", "deploy", "crush",
+    ]);
+  });
+
+  it("keeps an F-only promotion in the late special wave", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|k7/4P3/8/8/8/8/8/4K3|1|33|P|G:01:11|Q:w:F=stimStep:e7:e8:q;b:",
+    ));
+    expect(splitResolveWaves(result).map(w => [w.id, w.cues.map(c => c.lane)])).toEqual([
+      ["specialAfter", ["gasDrop", "move", "promoWalk", "promoDeploy"]],
+    ]);
+  });
+
   it("projects B-only stimStep as a move cue", () => {
     let snap = parseScFen(
       "SCFEN|4k3/8/8/8/8/8/4P3/4K3|11|33|P|G:22:22|Q:w:;b:",
@@ -1835,6 +1969,72 @@ describe("timelinePlayer", () => {
     const cues = projectResolveTimeline(result);
     const atk = cues.find((c) => c.kind === "attack" && c.from === "f4");
     expect(atk).toMatchObject({ kind: "attack", tankMode: "siege" });
+  });
+
+  it.each([
+    { lane: "phase1Death", toggle: true, legacy: false },
+    { lane: "phase1Death", toggle: false, legacy: false },
+    { lane: "approach", toggle: true, legacy: false },
+    { lane: "approach", toggle: false, legacy: false },
+    { lane: "phase1Death", toggle: true, legacy: true },
+  ])("lands the capturing Tank mobile after $lane, F siege = $toggle, legacy replay = $legacy", ({ lane, toggle, legacy }) => {
+    const visible = lane === "phase1Death";
+    const remaining = visible ? ["d4"] : [];
+    const snap = parseScFen(
+      `SCFEN|4k2r/8/8/8/${visible ? "3R4" : "8"}/7R/8/4K3|24|11|P|G:00:33|Q:w:C=h3h8${toggle ? ",F=siegeMode:h3" : ""};b:|S:${remaining.join("")}h8`,
+    );
+    const result = endScTurn(snap, { skipTurnStartChecks: true });
+    if (legacy) result.next = { ...result.next, siegedTanks: ["d4"] };
+    const cues = projectResolveTimeline(result);
+    const death = cues.find(c => c.kind === "death" && c.at === "h8");
+    expect(death).toMatchObject({ lane, piece: "r", color: "b", tankMode: "siege" });
+    const gas = cues.find(c => c.kind === "gasDrop" && c.at === "h8");
+    expect(!!gas).toBe(toggle);
+
+    const jobs: Array<() => void> = [];
+    let siege: readonly string[] = snap.siegedTanks ?? [];
+    const frames: string[] = [];
+    playTimeline(result, {
+      delay: (_ms, run) => { jobs.push(run); return () => undefined; },
+    }, {
+      onStart: () => undefined,
+      onCommit: patch => {
+        siege = patch.siegedTanks ?? siege;
+        if (patch.playingIds?.includes(death!.id)) expect(siege).toContain("h8");
+        if (gas && patch.playingIds?.includes(gas.id)) expect(siege).toEqual(remaining);
+        if (!patch.placement) return;
+        const at = placementToMap(patch.placement).get("h8");
+        const frame = `${at?.color ?? "-"}:${siege.join("")}`;
+        if (frames.at(-1) !== frame) frames.push(frame);
+      },
+      onDone: () => undefined,
+    });
+    while (jobs.length) jobs.shift()!();
+    const other = remaining.join("");
+    expect(frames).toEqual([
+      `b:${other}h8`, `-:${other}`, `w:${other}`, ...(toggle && !legacy ? [`w:${other}h8`] : []),
+    ]);
+  });
+
+  it("clears the last siege flag when a lethal fog shot cancels F", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|4k2r/4r3/8/8/8/7R/4K3/8|24|11|P|G:00:33|Q:w:C=h3h8,F=siegeMode:h3;b:C=e7e1|S:h8",
+    ), { skipTurnStartChecks: true });
+    expect(result.next.phase).toBe("O");
+    expect(result.next.siegedTanks).toBeUndefined();
+    const jobs: Array<() => void> = [];
+    const commit = vi.fn();
+    playTimeline(result, {
+      delay: (_ms, run) => { jobs.push(run); return () => undefined; },
+    }, {
+      onStart: cues => expect(cues.some(c => c.kind === "gasDrop")).toBe(false),
+      onCommit: commit,
+      onDone: () => undefined,
+    });
+    while (jobs.length) jobs.shift()!();
+    expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({
+      placement: result.next.placement, siegedTanks: [],
+    }));
   });
 
   it("projects a death cue for lethal ccShot (command center collapse)", () => {

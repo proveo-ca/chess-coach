@@ -19,7 +19,7 @@
  * nothing scored).
  */
 
-import { addScAction, AddScActionError } from "../../commands/queue-action";
+import { addScAction, AddScActionError } from "../../engine/queue-action";
 import type { PieceColor, ScFenSnapshot } from "../../model/types";
 import type { Candidate } from "../context";
 import { buildStrategicCtx, type StrategicAdjutantContext } from "./context";

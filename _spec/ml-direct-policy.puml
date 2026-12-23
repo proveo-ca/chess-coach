@@ -1,0 +1,86 @@
+@startuml
+' purpose: Keep direct ML in development QA until it passes both held-out matches and the separate human trial.
+' covers: packages/starchess-ml/src/direct-policy.ts
+' covers: packages/starchess-ml/src/direct-webgpu.ts
+' covers: packages/starchess-ml/tests/direct-policy.test.ts
+' covers: packages/starchess-ml/tests/direct-webgpu.test.ts
+' covers: tooling/ml/series/direct-policy.ts
+' covers: tooling/ml/series/direct-policy.test.ts
+' covers: tooling/ml/series/train-sequence.ts
+' covers: tooling/ml/webgpu/direct.ts
+' covers: apps/starchess/src/app/MatchStoreContext.tsx
+' covers: apps/starchess/src/types/mlOpponent.ts
+' covers: apps/starchess/src/ml/opponent.ts
+' covers: apps/starchess/src/ml/opponent.worker.ts
+' covers: apps/starchess/src/__tests__/ml/directWorker.test.ts
+' covers: apps/starchess/src/__tests__/mlOpponent.test.ts
+' covers: apps/starchess/vite.config.ts
+' covers: apps/starchess/scripts/check-bundle-boundary.mjs
+' covers: apps/e2e/tests/starchess/starchess-direct.spec.ts
+' covers: apps/e2e/starchess-ml.config.ts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess ML · Weights-only challenger and release gates
+hide footbox
+
+participant "tooling/ml/series/\ndirect-policy.ts" as Run <<host>>
+participant "train-sequence.ts\nfitSequence" as Fit <<app>>
+participant "packages/starchess-ml/src/\ndirect-policy.ts" as Policy <<app>>
+participant "opponent.worker.ts" as Worker <<async>>
+participant "direct-webgpu.ts\nWebLLM" as GPU <<app>>
+
+group Train an independent checkpoint
+  alt Teacher distillation
+    Run -> Run : Play a mirror game and a Strategic game\nfor each of 48 distinct openings
+    Run -> Run : Train on 40 openings (80 games)\nand validate on 8 others (16 games)
+  else Human imitation
+    Run -> Run : Split whole human games chronologically\nand reserve later games for evaluation
+  end
+  Run -> Fit : Fit the sequence model on the training split
+  Fit --> Run : Return the challenger's weights
+end
+
+group Direct mode in development QA
+  Worker -> GPU : Load the weights converted by tooling/ml/webgpu/direct.ts\nstate[f,h] = sign(out[h]) × embedding[f,h]\nbias[h] = abs(out[h]) with all other entries zero
+  Worker -> GPU : Check startup parity against CPU scores\nacross all token columns
+  break Missing observation history
+    Worker -> Worker : Reject the planning request
+  end
+  Worker -> Policy : Request a plan for the current player
+  alt WebLLM available
+    Policy -> GPU : Score legal sequence choices
+    GPU --> Policy : Return scores
+  else WebLLM failure
+    Worker -> Policy : Recover on CPU with the same direct weights
+  end
+  Policy --> Worker : Return actions without a scripted fallback
+end
+
+group Compare held-out opening pairs against upgraded Frozen and Strategic
+  Run -> Run : Derive the confirmation opening band\nfrom the pinned checkpoint
+  loop Play each opening in both colors against each opponent
+    loop Each challenger turn
+      Run -> Policy : Supply weights, the player's raw observation,\nfog memory and own state
+      loop Until STOP or the action limit
+        Policy -> Policy : Mask illegal choices for the current action prefix
+        Policy -> Policy : Select the highest scoring legal action or STOP
+      end
+      Policy --> Run : Return the learned action sequence
+    end
+  end
+end
+
+legend
+  **Decision boundary**
+  The rules determine legality. Weights choose every action and when to stop.
+  Strategic nominations, tactical search and heuristic beliefs stay outside the challenger.
+  The app preserves submitted human orders while it waits for the direct plan.
+
+  **ML switch and draft PR #51 merge gates**
+  Direct mode stays in development QA. Regular ML keeps the current hybrid.
+  Verify real WebLLM parity and pass regressions.
+  Beat Strategic and the upgraded Frozen hybrid separately on held-out opening pairs.
+  Each matchup requires at least 20 completed pairs and a 95% Elo lower bound above zero.
+  Any abort or fallback fails qualification.
+  Then pass a separate 100-game human trial before switching ML or merging the PR.
+endlegend
+@enduml

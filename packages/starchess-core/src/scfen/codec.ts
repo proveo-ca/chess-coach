@@ -5,7 +5,7 @@
  * Wire / tickets: STARCHESS_FEN.md
  */
 
-import type { Square } from "chess.js";
+import type { Square } from "../model/square";
 
 import { toClassicFen } from "../board/classicFen";
 import { energyForTurn } from "../rules/constants";
@@ -25,6 +25,7 @@ import type {
   SpawnPiece,
 } from "../model/types";
 import { specialGasCost } from "../rules/specials/registry";
+import { conflictingGasLanding } from "../rules/specials/gasMovement";
 import { currentKind } from "./legacyKinds";
 
 export type { ScPhaseCode, ScFenSnapshot, ScAction, ScTurnQueue, ScFenError };
@@ -331,6 +332,12 @@ export const assertQueueShape = (actions: readonly ScAction[]): void => {
         );
       }
       specialed.add(a.from);
+    }
+    const landing = conflictingGasLanding(side);
+    if (landing) {
+      throw Object.assign(new Error(`SCFEN queue: ${color} cannot jump and step onto ${landing} in one gas phase`), {
+        code: "SC_QUEUE_SHAPE" as const,
+      });
     }
   }
 };

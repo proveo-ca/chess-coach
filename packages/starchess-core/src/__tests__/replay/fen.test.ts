@@ -1,3 +1,4 @@
+// SPEC: _spec/ml-stockfish-gate.puml
 /**
  * scfenToFen — SCFEN→classical FEN projection + legality guard for the arena's
  * stockfish feed. Projection is lossy by design (classical movement hint only);
@@ -61,6 +62,36 @@ describe("scfenToFen", () => {
     expect(proj).toEqual({
       ok: true,
       fen: "4k3/2pppp2/8/8/8/8/2PPPP2/4K3 w - - 0 1",
+    });
+  });
+
+  it("exports the requested mover and allows its king to be in check", () => {
+    const snap = { ...parseScFen(START), placement: "4k3/8/8/8/8/8/4R3/4K3" };
+    expect(scfenToFen(snap, "b")).toEqual({
+      ok: true,
+      fen: "4k3/8/8/8/8/8/4R3/4K3 b - - 0 1",
+    });
+    expect(scfenToFen(snap, "w")).toEqual({ ok: false, reason: "invalid-classical-check" });
+  });
+
+  it("rejects a projection with more than eight Marines in one color", () => {
+    const snap = { ...parseScFen(START), placement: "4k3/8/8/8/8/P7/PPPPPPPP/4K3" };
+    expect(scfenToFen(snap, "b")).toEqual({ ok: false, reason: "excess-classical-material" });
+  });
+
+  it.each([
+    ["4k3/8/8/8/8/RRRR4/PPPPPPP1/4K3", "b"],
+    ["4k3/qqrrr3/ppppppp1/8/8/8/8/4K3", "w"],
+  ] as const)("rejects material requiring more promotions than missing pawns (%s)", (placement, mover) => {
+    const snap = { ...parseScFen(START), placement };
+    expect(scfenToFen(snap, mover)).toEqual({ ok: false, reason: "excess-classical-material" });
+  });
+
+  it("allows extra material when missing pawns cover the promotions", () => {
+    const snap = { ...parseScFen(START), placement: "4k3/8/8/8/8/RRR5/PPPPPPP1/4K3" };
+    expect(scfenToFen(snap, "b")).toEqual({
+      ok: true,
+      fen: "4k3/8/8/8/8/RRR5/PPPPPPP1/4K3 b - - 0 1",
     });
   });
 });

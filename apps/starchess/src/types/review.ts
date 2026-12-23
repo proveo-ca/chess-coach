@@ -9,6 +9,7 @@ import type {
 } from "@chess-coach/starchess-core";
 
 import type { BoardVariant } from "~/types/board";
+import type { OpponentPlanCounts } from "~/types/mlOpponent";
 import type { AdjutantKind } from "~/types/newGame";
 
 export type ReviewTurnPhase =
@@ -54,6 +55,7 @@ export type StarChessGameRecord = {
    * the opponent was selectable — those read as the unqualified "Adjutant".
    */
   opponent?: AdjutantKind;
+  opponentPlanCounts?: OpponentPlanCounts;
   /** Settled DualNav plies as SCFEN strings. */
   scfens: string[];
   /**

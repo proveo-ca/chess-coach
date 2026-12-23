@@ -108,6 +108,10 @@ test.describe("VFX · playback integrity", () => {
 
   test("V24 the fog tutorial burns a Chess Command Center, StarChess burns the hull", async ({ page }) => {
     await page.goto("tutorial/fog/bishop");
+    const skin = page.getByTestId("tutorial-skin-toggle");
+    await expect(skin).toBeChecked();
+    await skin.locator("..").click();
+    await expect(skin).not.toBeChecked();
     await expect(page.locator("[data-board-grid] [data-square]").first()).toBeVisible({
       timeout: 20_000,
     });

@@ -1,8 +1,9 @@
-// SPEC: _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/navigation-chrome.md, _spec/apps/starchess/architecture/reactivity/tutorial.md
+// SPEC: _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/navigation-chrome.md, _spec/apps/starchess/architecture/reactivity/tutorial.md, _spec/ml-live-evaluation.puml
 
 import { placementToMap, type StarChessColor } from "@chess-coach/starchess-core";
 import type { Square } from "chess.js";
 import {
+  batch,
   createEffect,
   createMemo,
   onCleanup,
@@ -12,6 +13,7 @@ import {
   type Component,
   type JSX,
 } from "solid-js";
+import { Portal } from "solid-js/web";
 
 import {
   achievementBubbles,
@@ -37,6 +39,7 @@ import { formatScriptLabel } from "~/utils/matchTitle";
 import { isCheckOnlyResolve } from "~/presentation/hud/isCheckOnlyResolve";
 import { HudDock } from "~/presentation/hud/components/HudDock";
 import { MatchBoardHost } from "~/presentation/hud/components/MatchBoardHost";
+import { ReviewEvaluation } from "~/presentation/hud/components/PositionEvaluation";
 import { ResourceBar } from "~/presentation/hud/components/ResourceBar";
 import { ReviewTurnNav } from "@chess-coach/ui-web/atoms/ReviewTurnNav";
 import { TurnBarSidebar } from "~/presentation/hud/components/TurnBarSidebar";
@@ -84,6 +87,9 @@ export type ReviewDemoScreenProps = {
 
   hideDualNav?: boolean;
 
+  dynamicTurnDock?: boolean;
+
+  showEvaluation?: boolean;
 
   tutorial?: boolean;
 
@@ -136,12 +142,21 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
    * take the width the ‹ › used to hold.
    */
   const footerNav = () => mobileViewport() && !dynamicMobile();
+  const floatingNav = () => props.dynamicTurnDock && dynamicMobile() && !props.hideDualNav;
 
   const reviewBusy = () =>
     timelineActive() ||
     store.reviewPhase() === "check" ||
     store.reviewPhase() === "intent" ||
     store.reviewPhase() === "resolve";
+
+  const seekPosition = (index: number) => {
+    if (reviewBusy()) return;
+    batch(() => {
+      store.dispatch({ type: "REVIEW_SEEK", index });
+      store.reviewSetPhase(index === store.shell().settledSnapshots.length - 1 ? "final" : "start");
+    });
+  };
 
   const reviewTurnNumber = createMemo(() => {
     const settled = store.shell().settledSnapshots[reviewIndex()];
@@ -221,6 +236,7 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
     }
 
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (props.hideDualNav) return;
       if (e.key === "ArrowLeft") {
@@ -315,6 +331,19 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
     forwardDisabled: reviewNavDisabled().forward,
   }));
 
+  const captionedTurnNav = () => (
+    <ReviewTurnNav
+      onBack={() => store.reviewBack()}
+      onForward={() => store.reviewForward()}
+      backDisabled={reviewNavDisabled().back}
+      forwardDisabled={reviewNavDisabled().forward}
+    >
+      <span class={styles.navLabel} data-testid="review-dock-caption">
+        {caption()}
+      </span>
+    </ReviewTurnNav>
+  );
+
   const header = createMemo(() => props.header);
 
   return (
@@ -355,7 +384,10 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
               </Show>
             </ScreenBackNav>
             <Show when={!props.hideResources}>
-              <Show when={!props.hideDualNav && !footerNav()} fallback={dualResourceBars()}>
+              <Show
+                when={!props.hideDualNav && !footerNav() && !floatingNav()}
+                fallback={dualResourceBars()}
+              >
                 <ReviewTurnNav
                   onBack={() => store.reviewBack()}
                   onForward={() => store.reviewForward()}
@@ -393,27 +425,33 @@ const ReviewDemoInner: Component<ReviewDemoScreenProps> = (props) => {
         <div class={styles.footerStack}>
           {props.footerExtra}
           <Show when={footerNav() && !props.hideDualNav}>
-            <HudDock
-              center={
-                <ReviewTurnNav
-                  onBack={() => store.reviewBack()}
-                  onForward={() => store.reviewForward()}
-                  backDisabled={reviewNavDisabled().back}
-                  forwardDisabled={reviewNavDisabled().forward}
-                >
-                  <span class={styles.navLabel} data-testid="review-dock-caption">
-                    {caption()}
-                  </span>
-                </ReviewTurnNav>
-              }
-            />
+            <HudDock center={captionedTurnNav()} />
           </Show>
           <p class={styles.caption}>
             Review · {props.reviewLabel ?? "Review"} · {caption()}
           </p>
         </div>
       </Screen.Footer>
-
+      <Show when={props.showEvaluation}>
+        <ReviewEvaluation
+          snapshots={store.shell().settledSnapshots}
+          bankEstimated={!props.history.settledSnapshots[reviewIndex()]?.stored}
+          side={props.playerColor ?? "w"}
+          index={reviewIndex()}
+          busy={reviewBusy()}
+          onSeek={seekPosition}
+        />
+      </Show>
+      <Show when={floatingNav()}>
+        <Portal>
+          <nav
+            class={`dynamic-hud-dock ${styles.floatingTurnNav}`}
+            aria-label="Replay navigation"
+          >
+            {captionedTurnNav()}
+          </nav>
+        </Portal>
+      </Show>
     </Screen>
   );
 };
@@ -446,6 +484,8 @@ export const ReviewDemoScreen: Component<ReviewDemoScreenProps> = (props) => {
             onHome={props.onHome}
             hideResources={props.hideResources}
             hideDualNav={props.hideDualNav}
+            dynamicTurnDock={props.dynamicTurnDock}
+            showEvaluation={props.showEvaluation}
             tutorial={props.tutorial}
             header={props.header}
             footerExtra={props.footerExtra}

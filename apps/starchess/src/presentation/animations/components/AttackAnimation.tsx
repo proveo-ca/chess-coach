@@ -1,5 +1,5 @@
-// SPEC: _spec/apps/starchess/architecture/board-entities.puml
-import { For, Show, createMemo, untrack, type Component, type JSX } from "solid-js";
+// SPEC: _spec/apps/starchess/architecture/board-entities.puml, _spec/apps/starchess/timeline/cue-playback.puml
+import { For, Index, Show, createMemo, untrack, type Component, type JSX } from "solid-js";
 import type { Square } from "chess.js";
 
 import {
@@ -15,6 +15,7 @@ import {
 } from "~/presentation/animations/attackAnim";
 import { CC_REST_AIM_DEG, TANK_REST_AIM_DEG } from "~/presentation/pieces/geometry";
 import styles from "~/presentation/animations/components/AttackAnimation.module.css";
+import { FragImpact } from "~/presentation/animations/components/FragImpact";
 import { syncToClock } from "~/presentation/animations/clockSync";
 import { vfxTier } from "~/store/vfxTierStore";
 import {
@@ -23,6 +24,7 @@ import {
   charonVolleyStyle,
 } from "~/presentation/animations/mechaCharon";
 import { fragFlightMsCss } from "~/presentation/animations/impactTiming";
+import { muzzleTiming, projectileStyle, projectileVolley } from "~/presentation/animations/projectiles";
 import { teamTintStyle } from "~/presentation/pieces/teamColors";
 import {
   aimPoseFor,
@@ -294,17 +296,32 @@ export const AttackAnimation: Component<AttackAnimationProps> = (props) => {
           // Keyed by cue.id — keep hull CSS timelines across cue-object remap.
           const anim = () => cue().anim ?? ANIM_BY_PIECE[cue().piece];
           const isDying = () => dying(id);
+          const tankMode = () => cue().piece === "r" ? (cue().tankMode ?? tankModeAt(cue().from)) : undefined;
+          const rounds = createMemo(() => projectileVolley(cue(), tankMode() === "siege"));
           return (
             // `contents`: one clock-sync root for every sibling layer of the cue.
-            <div style={{ display: "contents" }} ref={(el) => syncToClock(el)}>
+            <div style={{ display: "contents" }} ref={(el) => syncToClock(el, performance.now(), rounds().length > 0)}>
               <div
                 class={styles.targetSlot}
                 style={squareBoxStyle(cue().to, props.boardWidth, props.boardHeight)}
                 data-square={cue().to}
               />
 
-              {/* HE impact is siege-only — tank mode uses Command Center-style muzzle flashes. */}
-              <Show when={cue().piece === "r" && (cue().tankMode ?? tankModeAt(cue().from)) === "siege"}>
+              <Index each={rounds()}>
+                {(round) => (
+                  <div
+                    class={styles.projectile}
+                    classList={{ [styles.shell]: anim() === "tankBattery" }}
+                    style={projectileStyle(cue(), round(), props.boardWidth, props.boardHeight)}
+                    data-part="projectile"
+                    data-weapon={anim()}
+                    data-barrel={round().barrel}
+                    aria-hidden="true"
+                  />
+                )}
+              </Index>
+
+              <Show when={tankMode() === "siege"}>
                 <BoardFx
                   class={styles.tankImpact}
                   style={tankImpactStyle(cue(), props.boardWidth, props.boardHeight)!}
@@ -372,9 +389,10 @@ export const AttackAnimation: Component<AttackAnimationProps> = (props) => {
               <Show when={!isDying()}>
                 <div
                   class={styles.originSlot}
-                  classList={{ [styles[`anim-${anim()}`]]: true }}
+                  classList={{ [styles[`anim-${anim()}`]]: true, [styles.firing]: rounds().length > 0 }}
                   style={{
                     ...squareBoxStyle(cue().from, props.boardWidth, props.boardHeight),
+                    ...muzzleTiming(rounds()),
                     // Inherited by the hull and the Ship's laser pulse inside it.
                     ...teamTintStyle(cue().color),
                     // Per-weapon impact; board overlay keeps default FRAG_FLIGHT_MS.
@@ -386,9 +404,7 @@ export const AttackAnimation: Component<AttackAnimationProps> = (props) => {
                   data-square={cue().from}
                   data-attack-anim={anim()}
                   data-special-used={hullUsed(cue(), anim()) ? "true" : undefined}
-                  data-tank-mode={
-                    cue().piece === "r" ? (cue().tankMode ?? tankModeAt(cue().from)) : undefined
-                  }
+                  data-tank-mode={tankMode()}
                 >
                   <div class={styles.aimWrap} style={battleShipAimWrapStyle(cue())}>
                     {attackNode(cue, {
@@ -404,6 +420,19 @@ export const AttackAnimation: Component<AttackAnimationProps> = (props) => {
                       />
                     </Show>
                   </div>
+                  <Show when={cue().piece === "p" && cue().fizzle}>
+                    <div
+                      class={styles.missRay}
+                      style={{ transform: `rotate(${screenAngleDeg(vecBetween(cue().from, cue().to))}deg)` }}
+                      aria-hidden="true"
+                    />
+                    <div
+                      class={styles.missBubble}
+                      classList={{ [styles.below]: cue().from[1] === "8" }}
+                      data-part="marine-miss"
+                      aria-hidden="true"
+                    >?</div>
+                  </Show>
                 </div>
               </Show>
 
@@ -417,7 +446,7 @@ export const AttackAnimation: Component<AttackAnimationProps> = (props) => {
                   aria-hidden="true"
                 >
                   <div class={styles.fragCylinder} />
-                  <div class={styles.fragShockwaveGrey} />
+                  <FragImpact source="hoverbike" />
                 </div>
               </Show>
             </div>

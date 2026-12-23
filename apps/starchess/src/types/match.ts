@@ -13,6 +13,7 @@ import type { Square } from "chess.js";
 
 import type { PendingPromotion } from "~/types/chess";
 import type { AttackAnimKind } from "~/types/cues";
+import type { OpponentPlanCounts } from "~/types/mlOpponent";
 import type { ReviewTurnPhase } from "~/types/review";
 import type { ResolveWaveId } from "~/types/tutorial";
 
@@ -111,9 +112,10 @@ export type TimelineCue = CueRouting &
       ccShot?: { target: StarChessColor; livesAfter: number };
       /** Override ANIM_BY_PIECE (e.g. mechaCharon — wire-frozen cue id). */
       anim?: AttackAnimKind;
+      projectileImpactMs?: number;
       /** Siege Tank mode for tankBattery VFX (from afterB siegedTanks). */
       tankMode?: "siege" | "tank";
-      /** Charon fizzle — no ship at resolve: missiles fly the full ray off-board, no impact burst. */
+      /** Missed Marine rifle or Charon volley. */
       fizzle?: boolean;
     }
   | {
@@ -252,6 +254,8 @@ export type MatchState = {
    */
   playerColor: ViewerColor;
   arenaPlayers?: { w: string; b: string };
+  opponentPlanCounts?: OpponentPlanCounts;
+  opponentPlanTurn?: number;
   deadlineAt: number | null;
   targeting: TargetingState;
   specialsUsed: ReadonlySet<Square>;
@@ -339,7 +343,7 @@ export type MatchAction =
       mineMissileTrails?: ReadonlyArray<{ id: string; from: Square; to: Square }>;
       spentMines?: readonly Square[];
     }
-  | { type: "TIMELINE_DONE" }
+  | { type: "TIMELINE_DONE"; checkTurnCap?: boolean }
   /**
    * Mid-resolve tutorial wave finished — clear `active` so the next wave can
    * `REVIEW_PLAY`, but keep display overlays for the partial board.
@@ -359,6 +363,8 @@ export type MatchAction =
 
 /** Match state without timeline — HUD / planning shell. */
 export type MatchShell = Omit<MatchState, "timeline">;
+
+export type MatchPlanningWindow = Pick<MatchState, "turnStartChecksApplied" | "planningMineralSpend">;
 
 /** Match store surface — dual-signal shell ∥ timeline + reducer runners. */
 export type MatchStore = {

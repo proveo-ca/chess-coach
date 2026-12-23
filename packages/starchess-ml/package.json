@@ -1,0 +1,25 @@
+{
+  "name": "@chess-coach/starchess-ml",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./challenger": "./src/challenger.ts",
+    "./direct-policy": "./src/direct-policy.ts",
+    "./direct-webgpu": "./src/direct-webgpu.ts",
+    "./webgpu": "./src/webgpu.ts",
+    "./evaluation": "./src/evaluation.ts",
+    "./observation-history": "./src/observation-history.ts"
+  },
+  "scripts": {
+    "test": "bun --no-env-file --no-install test ./tests",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@chess-coach/contracts": "workspace:*",
+    "@chess-coach/policy": "workspace:*",
+    "@chess-coach/starchess-core": "workspace:*",
+    "fflate": "^0.8.3"
+  }
+}

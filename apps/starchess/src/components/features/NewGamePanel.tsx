@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/menu-flow.puml
+// SPEC: _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/architecture/ml-adjutant.puml
 /**
  * StarChess single-player setup — MAP / TEAM / OPPONENT / START.
  * Opponent restores from starchess_setup, not Coach difficulty.
@@ -15,7 +15,8 @@ import { Button } from "@chess-coach/ui-web/primitives/Button";
 import { Select } from "@chess-coach/ui-web/primitives/Select";
 import { savedOpponent, setSavedOpponent } from "~/store/newGameSetupStore";
 import type { BoardVariant } from "~/types/board";
-import { isAdjutantKind, type AdjutantKind, type NewGameOptions } from "~/types/newGame";
+import { ADJUTANT_KINDS, isAdjutantKind, type AdjutantKind, type NewGameOptions } from "~/types/newGame";
+import { adjutantKindLabel } from "~/utils/matchTitle";
 
 const MAPS: readonly BoardVariant[] = ["eclipse", "butter", "vermeer"];
 
@@ -106,8 +107,9 @@ export const NewGamePanel: Component<NewGamePanelProps> = (props) => {
             aria-label="Opponent"
             data-testid="new-game-opponent"
           >
-            <option value="naive">Adjutant (Script)</option>
-            <option value="strategic">Adjutant (Strategic)</option>
+            <For each={ADJUTANT_KINDS}>
+              {(kind) => <option value={kind}>{adjutantKindLabel(kind)}</option>}
+            </For>
           </Select>
         </section>
 

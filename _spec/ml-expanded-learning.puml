@@ -1,0 +1,133 @@
+@startuml ml-expanded-learning
+' purpose: Train the expanded policy and test search width on independent paired openings.
+' covers: tooling/ml/series/expanded-*.ts
+' covers: tooling/ml/series/qualify.ts
+' covers: tooling/ml/series/human-proxy.ts
+' covers: tooling/ml/series/learned-proposals*.ts
+' covers: tooling/ml/series/search-width*.ts
+' covers: tooling/ml/series/width-arena*.ts
+' covers: tooling/ml/series/browser-trial.ts
+' covers: tooling/ml/series/admit-trial.ts
+' covers: tooling/tests/expanded-policy.test.ts
+' covers: packages/starchess-ml/src/expanded.ts
+' covers: packages/starchess-ml/src/challenger.ts
+' covers: packages/starchess-ml/src/model.ts
+' covers: packages/starchess-ml/src/policy.ts
+' covers: packages/starchess-ml/src/search.ts
+' covers: packages/starchess-ml/src/proposals.ts
+' covers: packages/starchess-ml/src/webgpu.ts
+' covers: package.json
+' covers: ML_SETUP.md
+' Related: _spec/ml-challenger.puml, _spec/ml-webgpu-policy.puml, _spec/ml-blind-trial.puml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Expanded policy training and independent qualification
+
+package "Training · expanded-training.ts" {
+  database "Verified human replays\nChronological split" as GAMES <<db>>
+  component "expanded-examples.ts\nRecipient observation and legal plans\nUp to 256 candidates per decision" as POOL <<app>>
+  component "Recorded plan\nOnly when present in the pool" as HUMAN <<app>>
+  component "Projected value · scorePlan\nUp to four windows per game\nSkip uniform scores and rotate tied targets" as TEACH <<app>>
+  component "expanded-curriculum.ts\nCC defense, witnessed attackers, mines, promotion defense\nand firing lanes" as TACTICS <<app>>
+  component "expanded-fit.ts\nHuman alone or with projections,\nlessons, or both · three epochs\nAverage each tensor with its frozen parent" as FIT <<async>>
+  database "Four policy checkpoints\nFloat64 little endian · SHA-256" as CHECK <<db>>
+  database "health.json · summary.json · retention.json\nLoss, target coverage and shortlist retention" as METRICS <<db>>
+}
+
+package "Search · policy.ts and search.ts" {
+  component "expanded-model.ts · expanded.ts\nCheck training report and weights\nBind identity to policy and search profile" as MODEL <<app>>
+  component "Fixed search · four plans\nReserve the Strategic baseline" as FOUR <<app>>
+  component "Adaptive search · four or eight plans\nClose cutoff, one CC life or runner threat" as WIDTH <<app>>
+  component "finishSearch\nReserve tactical and promotion defenses\nResolve replies within the selected width" as SEARCH <<app>>
+}
+
+package "Arena · expanded-arena.ts · 500 ms per decision" {
+  component "Development · 336 games\nSeven variants against Current Frozen\n24 paired openings per variant" as DEV <<async>>
+  component "Qualification · 1,800 games\n400 direct, 800 Human Proxy,\n400 Strategic and 200 Naive" as GATE <<async>>
+  component "Independent confirmation · 2,400 games\nSame models, budget and four bounds\n400 direct, 800 Human Proxy,\n400 Strategic and 800 Naive" as CONFIRM <<async>>
+  component "verifyExpandedQualification\nReplay selection and aggregate records\nBootstrap 6,000 samples by opening pair" as VERIFY <<app>>
+  component "admit-trial.ts\nRequire matching hardware parity" as TRIAL <<app>>
+  component "Keep Current Frozen\nNo human WebLLM admission" as STOP <<error>>
+}
+
+package "Diagnostic comparisons · separate from trial admission" {
+  component "learned-proposals.ts\nReproduce the training-only sequence model\nBeam width 12 · up to 48 completions" as BEAM <<app>>
+  component "Legal unique proposals · cap 256\nStrategic, then beam, then expanded pool\nCount targets gained and displaced" as MERGE <<app>>
+  component "search-width.ts\nFit score cutoff on training projections\nFreeze before evaluating held-out games" as CALIBRATE <<app>>
+  component "width-arena.ts · 192 games\n24 new pairs per variant against Frozen\nAdaptive, fixed eight, calibrated, learned" as SCREEN <<async>>
+}
+
+GAMES ARROW_MAIN POOL
+POOL ARROW_MAIN HUMAN
+POOL ARROW_MAIN TEACH
+HUMAN ARROW_MAIN FIT : training only
+TEACH ARROW_MAIN FIT : training only
+TACTICS ARROW_MAIN FIT : five repetitions
+FIT ARROW_MAIN CHECK
+FIT ARROW_MAIN METRICS : progress
+POOL ARROW_OPTIONAL METRICS : validation
+CHECK ARROW_MAIN MODEL
+MODEL ARROW_MAIN FOUR : frozen policy and four refits
+MODEL ARROW_MAIN WIDTH : frozen and combined policies
+FOUR ARROW_MAIN SEARCH
+WIDTH ARROW_MAIN SEARCH
+SEARCH ARROW_QUEUE DEV
+DEV ARROW_QUEUE GATE : best eligible score on development openings
+GATE ARROW_MAIN VERIFY
+GATE ARROW_OPTIONAL CONFIRM : verified original records and locked selection
+CONFIRM ARROW_MAIN VERIFY : score only the fresh pairs
+VERIFY ARROW_MAIN TRIAL : strength passes
+VERIFY ARROW_ERROR STOP : invalid games or insufficient strength
+GAMES ARROW_OPTIONAL BEAM : earlier games only
+BEAM ARROW_MAIN MERGE : recipient observation
+TEACH ARROW_OPTIONAL CALIBRATE : training targets
+MODEL ARROW_OPTIONAL CALIBRATE : combined policy
+CALIBRATE ARROW_QUEUE SCREEN : calibrated width only
+MERGE ARROW_QUEUE SCREEN : learned pool only
+
+note right of CONFIRM
+  Recheck original selection and game records.
+  Pin the original manifest and record digests.
+  Reserve seeds 100000 through 100199.
+  Exclude earlier positions and swap colors.
+  Quadruple the Naive pairs per model.
+end note
+note right of CALIBRATE
+  Round the cutoff gap to five decimal places.
+  Choose the smallest cutoff that retains at least
+  95% of training hits from fixed-eight search.
+  Urgent defenses always receive eight slots.
+end note
+note right of SCREEN
+  Reserve all panels through confirmation.
+  Start at seed 110000. Pin fit and weights.
+  Compare paired score differences against
+  the original adaptive rule. Measure slots
+  and proposal latency once per window.
+end note
+
+note right of METRICS
+  Coverage counts targets that appear in the
+  candidate pool. Retention measures how often
+  those targets survive policy ranking before
+  tactical overrides.
+end note
+note right of WIDTH
+  Compare the third and fourth alternatives
+  after reserving the Strategic baseline.
+  Expand if the score difference rounded to
+  hundredths is at most 0.15 or defense is urgent.
+end note
+note right of DEV
+  Reserve the earlier 91000 and 92000 starts.
+  Use new disjoint sets from 95000 and 96000.
+  The original policy on expanded proposals
+  serves only as the control. Break ties among
+  the six alternatives in the declared order.
+end note
+note right of VERIFY
+  Require positive lower 95% bounds for direct
+  Elo and the Human Proxy score difference.
+  Both control differences must exceed minus
+  five percentage points at the lower bound.
+end note
+@enduml

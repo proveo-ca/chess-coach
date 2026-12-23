@@ -34,6 +34,7 @@ import { getSideVision, isMoverVisibleToSide } from "../../board/vision";
 import type { ResolveAttack, ResolveMove } from "../../resolve/resolve-turn";
 import type { EndScTurnResult } from "../../resolve/submit-turn";
 import type { PieceColor, ScMine } from "../../model/types";
+import { UNIT_COST } from "../../rules/constants";
 import { enemyOf, rankOf, RUNNER_RANKS_PER_TURN, stepsToPromotion } from "../context";
 
 /**
@@ -131,6 +132,27 @@ export const ourMarineKills = (
     if (ours) out.add(a.to);
   }
   return out;
+};
+
+/**
+ * Deployed value of enemy units whose death this side witnessed this ply.
+ */
+export const witnessedEnemyKillValue = (
+  witness: ResolveWitness,
+  side: PieceColor,
+): number => {
+  const enemy = enemyOf(side);
+  const { litSquares, revealedPieces } = witnessVision(witness, side);
+  const visible = (at: Square): boolean => litSquares.has(at) || revealedPieces.has(at);
+  let value = 0;
+  for (const a of witness.attacks ?? []) {
+    const victim =
+      a.kind === "capture" ? a.victim : a.kind === "mineBlast" ? (a.victim ?? null) : null;
+    if (!victim || victim.color !== enemy) continue;
+    const ours = a.color === side || (a.kind === "mineBlast" && a.mineColor === side);
+    if (ours || visible(a.to)) value += UNIT_COST[victim.piece];
+  }
+  return value;
 };
 
 /**

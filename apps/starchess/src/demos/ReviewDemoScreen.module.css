@@ -161,3 +161,13 @@
   text-overflow: ellipsis;
   color: var(--sc-guide-green, #3ecf8e);
 }
+
+.floatingTurnNav {
+  border: 1px solid #3a4550;
+  border-radius: 999px;
+  background: #12171c;
+}
+
+.floatingTurnNav .navLabel {
+  width: 7rem;
+}

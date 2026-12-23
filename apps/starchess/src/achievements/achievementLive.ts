@@ -18,6 +18,7 @@ import {
   type FoldPly,
 } from "~/achievements/analysis";
 import { achievementsFor } from "~/achievements/catalog";
+import { achievementOpponent } from "~/achievements/opponentTier";
 import { tierForOpponent } from "~/achievements/types";
 import { schedule } from "~/adapters/timers";
 import { matchHistory } from "~/store/matchHistoryStore";
@@ -162,7 +163,7 @@ const loadCareer = (): CareerFile => {
   }
 };
 
-type HistoryGame = Pick<StarChessGameRecord, "id" | "result" | "opponent">;
+type HistoryGame = Pick<StarChessGameRecord, "id" | "result" | "opponent" | "opponentPlanCounts" | "arenaPlayers">;
 
 /**
  * Career wins per Adjutant tier across every game ever recorded: the union of
@@ -181,7 +182,7 @@ export const careerWins = (
     for (const id of list) add(tier, id);
   }
   for (const game of history) {
-    const tier = tierForOpponent(game.opponent);
+    const tier = tierForOpponent(achievementOpponent(game));
     if (tier && game.result === "win") add(tier, game.id);
   }
   const out: Record<string, number> = {};

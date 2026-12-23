@@ -6,6 +6,7 @@ type LaneEntry = { prefix: string; lane: CueLane; board: CueBoard };
 const REGISTRY: readonly LaneEntry[] = [
   { prefix: "gd", lane: "gasDrop", board: "preAfterB" },
   { prefix: "b", lane: "move", board: "preAfterB" },
+  { prefix: "bmc", lane: "collision", board: "preAfterB" },
   { prefix: "chd", lane: "bSpecial", board: "preAfterB" },
   { prefix: "ch", lane: "bSpecial", board: "preAfterB" },
   { prefix: "chfd", lane: "bSpecial", board: "afterMove" },
@@ -46,6 +47,9 @@ const REGISTRY: readonly LaneEntry[] = [
   { prefix: "prm", lane: "mine", board: "afterMove" },
   { prefix: "prv", lane: "mine", board: "afterMove" },
   { prefix: "f", lane: "move", board: "afterMove" },
+  { prefix: "fmc", lane: "collision", board: "afterMove" },
+  { prefix: "pwb", lane: "promoWalk", board: "afterB" },
+  { prefix: "pdb", lane: "promoDeploy", board: "afterB" },
   { prefix: "pw", lane: "promoWalk", board: "afterMove" },
   { prefix: "pd", lane: "promoDeploy", board: "afterMove" },
 ];

@@ -1,0 +1,91 @@
+@startuml causal_journal
+' purpose: host-only causal collection from shared-kernel mutation sites
+' covers: packages/starchess-core/src/engine/causal-*.ts
+' covers: packages/starchess-core/src/resolve/submit-turn.ts
+' covers: packages/starchess-core/src/resolve/resolve-turn.ts
+' covers: packages/starchess-core/src/board/vision.ts
+' covers: packages/starchess-core/src/board/ray-scan.ts
+' covers: packages/contracts/src/causal-journal.ts
+' covers: packages/contracts/tests/causal-journal.test.ts
+' covers: packages/starchess-core/tests/native/causal-events.test.ts
+' covers: packages/starchess-core/tests/native/causal-parity.test.ts
+' covers: packages/contracts/tests/game-session.test.ts
+' covers: packages/starchess-core/src/__tests__/gas/deployLast.test.ts
+' covers: packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts
+' covers: packages/contracts/tests/recipient-privacy.test.ts
+' details: _spec/causal-journal.md
+' consolidation goal: _spec/engine-consolidation.puml
+' stationary CC-shot details: _spec/causal-journal.md
+' codec boundary: serialized consistency is separate from private producer proof and source-bound replay authority
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title Causal journal · shared mutation kernel
+participant "contracts/src/game-session.ts\nGameSession" as SESSION <<app>>
+participant "engine/causal-producer.ts\nhost wrapper" as PRODUCER <<app>>
+participant "engine/resolve.ts\nnative admission facade" as NATIVE <<app>>
+participant "resolve/submit-turn.ts\nresolve/resolve-turn.ts" as KERNEL <<app>>
+participant "engine/causal-events.ts\nprivate CausalJournal" as JOURNAL <<app>>
+
+SESSION -> PRODUCER : beginWithJournal / endWithJournal
+PRODUCER -> JOURNAL : create per-call collector; assertSnapshot
+PRODUCER -> NATIVE : begin / end with optional effects
+NATIVE -> KERNEL : same physical kernel as product
+loop Each logical mutation group
+  KERNEL -> JOURNAL : bind actual operands; capture live preimage
+  KERNEL -> KERNEL : apply actual physical mutation
+  KERNEL -> JOURNAL : stable unit / mine IDs; action sequence
+  opt Tank movement, birth or mode change
+    JOURNAL -> JOURNAL : keep the moving Tank's own mode
+    note right of JOURNAL
+      Deployment and promotion start mobile.
+      Only a siege order changes the actor's mode.
+      A capture cannot grant the victim's vision.
+    end note
+  end
+  opt Both Command Centers deploy on one square in the same gas phase
+    KERNEL -> JOURNAL : destroy any non-CC occupant
+    KERNEL -> JOURNAL : collideDeployments(first, second)
+    JOURNAL -> JOURNAL : record both births and dispositions, then both deaths
+    note right of JOURNAL
+      One preimage governs visibility.
+      Neither temporary unit grants sight.
+      Each drop charges its own side.
+    end note
+  end
+  opt Successful deferred target application
+    KERNEL -> JOURNAL : consume actual live target
+    JOURNAL -> JOURNAL : attach target fact before casualty clearing
+  end
+  JOURNAL -> JOURNAL : emit changed recipient cells
+end
+KERNEL --> NATIVE : physical result + timeline
+NATIVE --> PRODUCER : same result with or without sink
+PRODUCER -> JOURNAL : finish; check final physical snapshot
+PRODUCER --> SESSION : state.v1 + journal.v1 + physical result
+SESSION -> SESSION : validate bounded JSON / Zod journal
+SESSION -> SESSION : stage both recipient successors before commit
+
+note over KERNEL,JOURNAL
+  Each group captures live sight before removing
+  casualties and mines in their native order.
+  A deferred discovery grants a target fact only
+  when the actual live operation succeeds.
+end note
+note over JOURNAL
+  Stationary CC shots need evidence from the same
+  group for actor identity, action and actual
+  damage. Otherwise the movement exception admits
+  forged consumption, while captures still require
+  actual movement.
+end note
+note over SESSION,PRODUCER
+  Private data, not runtime authority.
+  No F9 or training-readiness claim.
+end note
+note over SESSION
+  Step one alone cannot waive movement without
+  matching ray geometry, identities, damage and
+  prior cells. The codec checks wire consistency,
+  not private producer proof or source-bound
+  replay authority.
+end note
+@enduml

@@ -1,8 +1,4 @@
-/**
- * Charon launchers belong to the Mecha that spent its own gas on a strike —
- * never to a Mecha that merely stands where some other unit used gas.
- * Scenarios are real resolves: SCFEN → `endScTurn`.
- */
+// SPEC: _spec/specials/mecha-charon.puml
 import { endScTurn, parseScFen } from "@chess-coach/starchess-core";
 import { describe, expect, it } from "vitest";
 
@@ -36,14 +32,13 @@ describe("Charon launchers follow the Mecha that fired", () => {
   });
 
   it("does not arm a Mecha that captures a unit which used gas", () => {
-    // Black's e6 Marine gas-steps to e5; Bc3 takes it there. `U:` now marks
-    // e5 — where the Mecha stands — but the gas was the Marine's.
     const esr = resolve(
       "SCFEN|4k3/8/4p3/8/8/2B5/8/4K3|1|33|P|G:10:11|Q:w:C=c3e5;b:B=stimStep:e6:e5",
     );
     expect(esr.next.placement).toBe("4k3/8/8/4B3/8/8/8/4K3");
-    expect(esr.next.specialsUsed).toContain("e5");
+    expect(esr.next.specialsUsed).toBeUndefined();
     expect(restingCharonSquares(esr, esr.next.specialsUsed)).toEqual([]);
+    expect(restingCharonSquares(esr, ["e5"])).toEqual([]);
     expect(charonTrailSquares(esr).size).toBe(0);
   });
 

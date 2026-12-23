@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/match-store.puml, _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/core/turn/playback-interpreter.puml, _spec/apps/starchess/core/turn/turn-bonus-broadcast.puml, _spec/apps/starchess/core/engine-boundary.puml, _spec/apps/starchess/architecture/timeline-perf.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md
+// SPEC: _spec/apps/starchess/match-store.puml, _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/core/turn/playback-interpreter.puml, _spec/apps/starchess/core/turn/turn-bonus-broadcast.puml, _spec/apps/starchess/core/engine-boundary.puml, _spec/apps/starchess/architecture/timeline-perf.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-direct-policy.puml
 /**
  * Match store — Solid signal + reducer; timeline / timer / DualNav review runners.
  */
@@ -61,6 +61,7 @@ import {
 } from "~/app/selectors";
 import { sameFlat } from "~/presentation/board/memoEquals";
 import type { ResolveWaveId } from "~/types/tutorial";
+import type { PlanningOpponent, StagedOpponentTurn } from "~/types/mlOpponent";
 
 export type { MatchStore };
 
@@ -75,9 +76,10 @@ const runTimeline = (
   dispatch: (a: MatchAction) => void,
   scheduler: Scheduler,
   onDone: () => void,
+  viewer?: MatchState["viewer"],
 ): (() => void) => {
   const { callbacks, cancelGate } = bindTimeline(dispatch, scheduler, onDone);
-  const cancelPlayer = playTimeline(result, scheduler, callbacks);
+  const cancelPlayer = playTimeline(result, scheduler, callbacks, { viewer });
   return () => {
     cancelGate();
     cancelPlayer();
@@ -111,6 +113,7 @@ export const createMatchStore = (opts?: {
    */
   autoArmTimer?: boolean | (() => boolean | undefined);
   turnBonuses?: boolean;
+  planningOpponent?: PlanningOpponent;
 }): MatchStore => {
   const clock = opts?.clock ?? browserClock;
   const scheduler = opts?.scheduler ?? browserScheduler;
@@ -133,19 +136,31 @@ export const createMatchStore = (opts?: {
   let cancelReviewTurn: (() => void) | null = null;
   let cancelDeferredSubmit: (() => void) | null = null;
   let cancelArmWhenIdle: (() => void) | null = null;
+  let waitingForOpponent = false;
   let reviewBusy = false;
   /** Settled index when the in-flight one-arrow turn began. */
   let reviewTurnStart = 0;
 
-  const dispatch = (action: MatchAction) => {
+  const dispatch = (action: MatchAction, staged?: StagedOpponentTurn) => {
+    if (action.type === "LOAD_SCFEN" || action.type === "CANCEL_EFFECTS") waitingForOpponent = false;
+    if (waitingForOpponent) return;
     perfNoteDispatch(action.type);
     const prev = peek();
-    const next = matchReducer(prev, action);
+    const reduced = matchReducer(staged?.state ?? prev, action);
+    const committed = staged && reduced.phase === "resolving";
+    const next = staged && !committed
+      ? { ...prev, statusText: reduced.statusText, pendingPromotion: reduced.pendingPromotion }
+      : reduced;
     perfNoteMatch(next.phase, next.timeline.active);
     if (next === prev) return;
+    if (action.type === "LOAD_SCFEN" || action.type === "CANCEL_EFFECTS") opts?.planningOpponent?.reset();
+    if (canSubmit(next) && next.turnStartChecksApplied && !prev.turnStartChecksApplied) {
+      opts?.planningOpponent?.open(next);
+    }
     batch(() => {
       shellFields.write(toShell(next));
       if (untrack(timeline) !== next.timeline) setTimeline(next.timeline);
+      if (committed) staged.committed();
     });
     if (action.type === "LOAD_SCFEN") armWhenIdle();
   };
@@ -296,19 +311,25 @@ export const createMatchStore = (opts?: {
       // If checks are animating, defer submit until planning re-opens.
       if (peek().phase === "resolving") return;
     }
-    dispatch({ type: "SUBMIT_TURN", reason });
+    const staged = opts?.planningOpponent?.stage(peek());
+    if (!staged && opts?.planningOpponent?.deferSubmit?.(peek(), () => submitTurn(reason))) {
+      waitingForOpponent = true;
+      return;
+    }
+    waitingForOpponent = false;
+    dispatch({ type: "SUBMIT_TURN", reason }, staged);
     const after = peek();
     const result = after.lastResolve;
     if (!result) return;
     cancelTimeline?.();
     cancelTimeline = runTimeline(result, dispatch, scheduler, () => {
-      dispatch({ type: "TIMELINE_DONE" });
+      dispatch({ type: "TIMELINE_DONE", checkTurnCap: !!opts?.planningOpponent });
       const next = peek();
       if (next.phase === "planning") {
         ensureTurnOpenChecks({ armTimer: autoArmTimer() });
       }
       if (next.phase === "gameOver") syncReviewPhaseIdle();
-    });
+    }, after.viewer);
   };
 
   const reviewBack = () => {
@@ -481,6 +502,7 @@ export const createMatchStore = (opts?: {
     );
     return dispose;
   });
+  if (canSubmit(initial) && initial.turnStartChecksApplied) opts?.planningOpponent?.open(initial);
   armWhenIdle();
   if (getOwner()) {
     onCleanup(() => {
@@ -489,6 +511,7 @@ export const createMatchStore = (opts?: {
       cancelTimer?.();
       cancelDeferredSubmit?.();
       cancelArmWhenIdle?.();
+      opts?.planningOpponent?.reset();
       disposeDisplayed();
     });
   }

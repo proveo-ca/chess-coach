@@ -1,3 +1,4 @@
+// SPEC: _spec/packages/starchess-arena/arena.puml, _spec/apps/server/starchess-arena-feed.puml, _spec/ml-stockfish-gate.puml
 /**
  * `strategicScript` — the strategic adjutant as an arena player.
  *
@@ -10,8 +11,8 @@
  * *scores* from the engine but never lets it decide legality:
  *
  *   1. rank candidates deterministically (`strategicCandidates`),
- *   2. commit each of the top-K in turn, project the post-action snapshot to a
- *      classical FEN (`scfenToFen`), skip ineligible projections,
+ *   2. settle the acting side's plans individually and project top-K eligible
+ *      outcomes to classical FEN (`scfenToFen`),
  *   3. score that subset with the feed, fold `cp`/`mateIn` back into the rank
  *      (perspective flip: after our candidate the opponent is to move),
  *   4. re-sort and commit the first *legal* move via the pure core gate.
@@ -19,16 +20,16 @@
  * Deterministic whenever no feed is attached or `movetimeMs === 0` — the
  * runner refuses to hand the player a budget in that case, so mirror-
  * determinism tests stay green.
- *
- * // SPEC: _spec/packages/starchess-arena/arena.puml, _spec/apps/server/starchess-arena-feed.puml
  */
 
 import {
   applyCandidate,
+  endScTurn,
   strategicAdjutant,
   strategicCandidates,
   scfenToFen,
   type Candidate,
+  type FenProjection,
   type ScFenSnapshot,
   type StrategicAdjutantContext,
 } from "@chess-coach/starchess-core";
@@ -72,6 +73,8 @@ export const strategicScript = (
     feed?: EngineFeed | null;
     name?: string;
     topK?: number;
+    onProjection?: (projection: FenProjection) => void;
+    onFeedFailure?: (cause: unknown) => void;
   } = {},
 ): ScriptPlayer => {
   const feed = opts.feed ?? null;
@@ -101,8 +104,9 @@ export const strategicScript = (
 
       // Engine path: rank, score a top-K subset, fold, re-rank, commit.
       try {
-        return await playWithFeed(snap, ctx, adjCtx, feed, topK);
-      } catch {
+        return await playWithFeed(snap, ctx, adjCtx, feed, topK, opts.onProjection);
+      } catch (cause) {
+        opts.onFeedFailure?.(cause);
         // A feed/projection failure never decides a game — fall back to the
         // deterministic rank (same guarantee as a plain run).
         const plain = strategicAdjutant(snap, adjCtx);
@@ -118,6 +122,7 @@ const playWithFeed = async (
   adjCtx: StrategicAdjutantContext,
   feed: EngineFeed,
   topK: number,
+  onProjection?: (projection: FenProjection) => void,
 ): Promise<{ snapshot: ScFenSnapshot; spendMinerals?: number }> => {
   const built = strategicCandidates(snap, adjCtx);
   if (!built) return { snapshot: snap };
@@ -127,11 +132,19 @@ const playWithFeed = async (
   // the exact candidate it was scored for even when earlier ones were skipped.
   const scored: ScoredCandidate[] = [];
   const projections: { origIndex: number; fen: string }[] = [];
+  const opponent = ctx.color === "w" ? "b" : "w";
   for (let i = 0; i < built.candidates.length && scored.length < topK; i += 1) {
     const candidate = built.candidates[i]!;
     const result = applyCandidate(snap, candidate, ctx.color);
     if (!result) continue;
-    const projected = scfenToFen(result.snapshot);
+    const actions = (result.snapshot.queue?.actions ?? []).filter((action) => action.color === ctx.color);
+    const solo: ScFenSnapshot = {
+      ...result.snapshot,
+      queue: { actions },
+    };
+    const settled = endScTurn(solo, { skipTurnStartChecks: true }).next;
+    const projected = scfenToFen(settled, opponent);
+    onProjection?.(projected);
     if (!projected.ok) continue;
     scored.push({ origIndex: i, candidate });
     projections.push({ origIndex: i, fen: projected.fen });

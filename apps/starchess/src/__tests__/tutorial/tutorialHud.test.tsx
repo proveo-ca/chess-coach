@@ -29,7 +29,7 @@ describe("tutorial guide bubble", () => {
     props: Partial<Parameters<typeof TutorialGuideBubble>[0]>,
   ) =>
     render(() => (
-      <TutorialGuideBubble message="Nicely done." lineKey="k" {...props} />
+      <TutorialGuideBubble message="Nicely done." lineKey="k" onDismiss={() => {}} {...props} />
     ));
 
   it("drops the line between ✓ Objective complete and Next lesson", () => {
@@ -62,7 +62,11 @@ describe("king-attack-3 tutorial HUD", () => {
       matchTitle: LIVE_ADJUTANT_MATCH_TITLE,
       onExitToMenu: () => {},
       guideBubble: (
-        <TutorialGuideBubble message="Hunt the enemy King." lineKey="final-test" />
+        <TutorialGuideBubble
+          message="Hunt the enemy King."
+          lineKey="final-test"
+          onDismiss={() => {}}
+        />
       ),
     });
 

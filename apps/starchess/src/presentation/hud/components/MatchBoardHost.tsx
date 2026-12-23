@@ -12,6 +12,8 @@ type BoardHostProps = {
   class?: string;
   /** Root test id on the board host wrapper. */
   "data-testid"?: string;
+  "data-opponent-plan"?: "ml" | "strategic";
+  "data-opponent-ready"?: boolean;
   ref?: (el: HTMLDivElement) => void;
   children?: JSX.Element;
 };
@@ -39,6 +41,8 @@ const BoardHost: Component<BoardHostProps> = (props) => (
   <div
     class={props.class}
     data-testid={props["data-testid"]}
+    data-opponent-plan={props["data-opponent-plan"]}
+    data-opponent-ready={props["data-opponent-ready"] ? "true" : undefined}
     ref={props.ref}
   >
     {props.children}

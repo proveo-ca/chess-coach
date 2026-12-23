@@ -13,7 +13,8 @@
     "cli": "tsx src/cli/main.ts"
   },
   "dependencies": {
-    "@chess-coach/starchess-core": "workspace:*"
+    "@chess-coach/starchess-core": "workspace:*",
+    "@chess-coach/starchess-ml": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

@@ -99,8 +99,8 @@ const grantIncome = (
   };
 };
 
-const seedFromSnap = (snap: ScFenSnapshot, stored: number): MatchState => {
-  const outcome = snap.phase === "O" ? scOutcome(snap) : null;
+const seedFromSnap = (snap: ScFenSnapshot, stored: number, checkTurnCap = false): MatchState => {
+  const outcome = snap.phase === "O" || checkTurnCap ? scOutcome(snap) : null;
   const economies = economiesFromSnap(snap, stored);
   const stamped = stampSnapStored(snap, economies);
   return {
@@ -146,9 +146,10 @@ export const createInitialMatchState = (): MatchState => {
 export const createMatchStateFromScfen = (
   scfen: string,
   stored = OPENING_STORED_MATERIAL,
+  checkTurnCap = false,
 ): MatchState => {
   try {
-    return seedFromSnap(parseScFen(scfen), stored);
+    return seedFromSnap(parseScFen(scfen), stored, checkTurnCap);
   } catch {
     return {
       ...createInitialMatchState(),
@@ -744,7 +745,7 @@ export const matchReducer = (state: MatchState, action: MatchAction): MatchState
         };
       }
       const next = result.next;
-      const outcome = next.phase === "O" ? scOutcome(next) : null;
+      const outcome = next.phase === "O" || action.checkTurnCap ? scOutcome(next) : null;
       const economies =
         next.turn > state.liveSnapshot.turn
           ? grantIncome(state.economies, next.turn)

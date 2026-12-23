@@ -2,6 +2,9 @@
 ' SPEC: _spec/packages/starchess-core/submit-turn-activity.puml
 ' purpose: beginScTurn / endScTurn rank pipeline — ordering, bail-outs, event
 ' stamping and the invariants that throw.
+' covers: packages/starchess-core/src/resolve/submit-turn.ts
+' covers: packages/starchess-core/src/__tests__/gas/gasLastRank.test.ts
+' covers: packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts
 !include ../../themes/proveo.puml
 
 skinparam defaultTextAlignment left
@@ -39,33 +42,42 @@ partition "endScTurn — the End pass" {
     stop
   endif
 
-  :**2 · rank B specials** — white then black, queue order within a side;
-  :""siegeMode"" toggles the flag set only (placement untouched);
-  :""applySpecial"" → snipe · warp · **gas step** · **deploy** · mine drop;
+  :Bind each F siege order to its Tank before B;
+  :**2 · rank B** — move both sides' Extra Steps and Tactical Jumps.\nResolve departures before followers. Opposing arrivals on one vacant tile both die;
+  :Two ships jumping to one square collide before landing.\nThe unit below them survives;
+  :Resolve Charon volleys against a common post-movement board.\nPlace mines and toggle siege;
+  :Deploy last at the ordered square. Crush any non-CC occupant.\nIf both CCs target that square, both units explode before mine contact;
   :warp / gas step / deploy end in ""applyArrivalMine(squares)"": the last\nentry is the tile the unit rests on, so a hostile mine anywhere on that\nwalk detonates there (event carries ""mineColor"" + ""victim"" / ""unit"",\nplus ""chaseFrom"" when the mine was woken earlier on the walk);\nan allied mine stays inert;
   :a gas step that died on a mine leaves ""bMoves"" (it did hop) but\n**cancels its promotion** — nothing left to deploy;
   :**hold** a gas step's arrival mine when a C is queued on the same\nmarine: only the rewrite knows whether the walk is handed on, so its\n""specialBefore"" event is *collected*, not logged (""mine-contact.puml"");
 
   :**3 · rank C classical** — post-B vision for attack fog;
   :""rewriteClassicalAfterB"": a C sharing ""from"" with a B relocate is\nre-based onto the square the stack actually reaches;
-  :**settle the held gas steps** against the rewrite — handed on ⇒ leave the\nmine armed and tag the plan ""extraStepFrom""; not handed on ⇒ blow it on\nthe marine's own tile. Then flush the collected B events, so ""ev-<n>""\nstays in queue order;
+  :**settle the held gas steps** against the rewrite — handed on ⇒ leave the\nmine armed and tag the plan ""extraStepFrom""; not handed on ⇒ blow it on\nthe marine's own tile. Then flush the collected B events, so ""ev-<n>""\nfollows resolution order;
   :→ **afterB** snapshot (placement · mines · siegedTanks);
   :throw if a surviving pawn's last-rank C carries no promotion;
   :""resolveTurn(...)"" → phases 1–4;
   :stamp events: attacks → moves → mineTriggers → moveCollisions →\npathRevealAttacks (semantic cue order, ids ""ev-<n>"" in sequence);
-  :drop siege flags for squares that no longer hold a rook;
+  :**After C** — drop siege on empty squares, non-Tanks and replacements.\nUse actual arrivals, including fog captures, before the terminal check;
+  note right
+    **Vermeer 24 → 25**
+    Red dies sieged on h8. Blue arrives mobile
+    from h3. Only d4 remains sieged after C.
+    Blue's F toggle adds h8 exactly once.
+  end note
   if (a king reached 0 HP during the classical pass?) then (yes)
     :**bail out** on the far side of C — the pass is simultaneous and\nresolves as one unit, so no F special resolves behind a dead king.\nIncludes fog-discovered checks (a slider walking onto a hidden king);
     stop
   endif
 
-  :**4 · rank F specials** — post-move siege / late drops;
-  :actor square = first candidate still holding one of our units\n(""a.from"" → rewritten C ""to"" / ""from"" → original C ""to"" / ""from"")\nso fire-in-place, quiet relocate and gas-ride all land;
+  :**4 · rank F** — repeat B priority for both sides.\nMovement → Charon and other effects → deployment;
+  :Use each actor's actual C landing, including fog approaches.\nA paid Charon shot can still fire from the original square if its Mecha died;
+  :Toggle the surviving Tank's own mode once per valid ""siegeMode"" order.\nCancel on replacement in B, C or F. A jump that kills a Tank clears its siege;
   :""spiderMine"" re-bases its drop onto that post-move square;
   :F gas step recomputes +1 from the post-C square and takes the arrival-mine\ncontact over **both** hops (""[at, to]""), so a mine the classical leg held\nback chases onto the Extra Step tile. Blocked / off-board ⇒ the step fizzles\nand the held mine fires on ""at"" — the walk ends where it really ends;
 
   :**invariants — throw, never repair:** mine cap per side, exactly one\nking per side in the final placement;
-  :stamp ""U:"" (""collectSpecialsUsed"") — gas-spend squares, migrated\nthrough B moves / warps / rewritten C / F moves, minus promotion\nlandings (a deployed unit is new, not the gas carrier);
+  :stamp ""U:"" (""collectSpecialsUsed"") — move gas marks with B steps and warps.\nClear each B promotion mark before classical movement.\nMove each wave's marks together using actual C and F travel.\nClear marks on deployment and promotion;
   :next snap: turn+1, gas 0, fresh income, empty queue, mines, siege;
   note right
   **""rewriteClassicalAfterB"" is a published contract** (exported, pure):
@@ -82,7 +94,9 @@ partition "endScTurn — the End pass" {
   or the hull a mine took on a warp / gas step; ""mineColor"" = the mine owner
   for any **arrival** blast; ""chaseFrom"" = the wake tile when that mine chased
   the unit off an earlier hop (the timeline draws the missile from it);
-  ""unit"" = the deployed type on every ""spawn"" (with
+  ""collider"" identifies a jumper lost against an occupant or a deployed
+  unit lost against the other deployment.
+  ""unit"" = the deployed type on every ""deploy"" (with
   ""mineColor"" set it is also the unit the mine destroyed — one tile, two
   deaths, both reported).
   end note

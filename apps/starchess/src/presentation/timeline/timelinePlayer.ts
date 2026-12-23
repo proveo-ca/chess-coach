@@ -1,6 +1,6 @@
 // SPEC: _spec/apps/starchess/timeline/overview.puml, _spec/apps/starchess/timeline/cue-projection.puml, _spec/apps/starchess/timeline/cue-playback.puml, _spec/apps/starchess/timeline/cue-lanes.puml, _spec/apps/starchess/animation-pipeline.md, _spec/apps/starchess/core/turn/playback-interpreter.puml
-import type { EndScTurnResult, ResolveAttack, ResolveEvent, ResolveMove, StarChessColor, StarChessPiece } from "@chess-coach/starchess-core";
-import { placementToMap, mapToPlacement, charonRayEdge } from "@chess-coach/starchess-core";
+import type { EndScTurnResult, ResolveAttack, ResolveMove, ResolvePromotion, StarChessColor, StarChessPiece } from "@chess-coach/starchess-core";
+import { attacksSquare, placementToMap, mapToPlacement, charonRayEdge } from "@chess-coach/starchess-core";
 import type { Square } from "chess.js";
 
 import { ANIM_BY_PIECE } from "~/presentation/animations/attackAnim";
@@ -20,7 +20,6 @@ import {
   GAS_DROP_MS,
   moveDurationMs,
 } from "~/presentation/timeline/timings";
-import type { AttackAnimKind } from "~/types/cues";
 import {
   CRUSH_DEATH_MS,
   MINE_MISSILE_MS,
@@ -33,6 +32,7 @@ import {
   TACTICAL_JUMP_TRAVEL_MS,
 } from "~/presentation/specials/shipTacticalJump";
 import { gasDropCornerFor } from "~/presentation/animations/gasDrop";
+import { pieceVisibleToViewer } from "~/presentation/board/fogVisibility";
 import { tankModeAt } from "~/presentation/board/tankMode";
 import type { CueLane, TimelineCallbacks, TimelineCue } from "~/types/match";
 import { BOARD_RUNG, withLane } from "~/presentation/timeline/cueLanes";
@@ -40,11 +40,18 @@ import type { Scheduler } from "~/types/ports";
 
 export type { TimelineCallbacks } from "~/types/match";
 
+type TimelineAttack = Extract<TimelineCue, { kind: "attack" }>;
+
+const attackImpactMs = (a: TimelineAttack): number => impactMsFor(a.anim ?? ANIM_BY_PIECE[a.piece]);
+
+const waveImpactMs = (attacks: readonly TimelineAttack[]): number =>
+  Math.max(0, ...attacks.map(attackImpactMs));
+
 const attackCue = (
   a: ResolveAttack,
   id: string,
   siegedTanks: readonly Square[],
-): TimelineCue | null => {
+): TimelineAttack | null => {
   if (a.kind === "ccShot" && a.moveCollision) return null;
   if ("moveCollision" in a && a.moveCollision && a.kind === "capture") return null;
   const tankMode =
@@ -163,9 +170,57 @@ const livesBeforeAnimatedShots = (
   return lives;
 };
 
-export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] => {
-  const cues: TimelineCue[] = [];
+const survivingPromotions = (result: EndScTurnResult) => {
+  const phases: Record<"B" | "C" | "F", ResolvePromotion[]> = { B: [], C: [], F: [] };
+  for (const p of result.resolved.promotions) {
+    const arrived = (m: ResolveMove) => m.color === p.color && m.piece === "p" && m.to === p.at;
+    const phase = result.bMoves.some(m => arrived(m) && m.from === p.from) ? "B"
+      : result.fMoves.some(arrived) ? "F" : "C";
+    const board = phase === "B" ? result.afterB : phase === "F" ? result.next : result.resolved.afterAll;
+    const landed = placementToMap(board.placement).get(p.at);
+    if (landed?.color !== p.color || landed.type !== p.unit) continue;
+    const special = phase === "B" ? "specialBefore" : "specialAfter";
+    if (phase !== "C" && result.events.some(e =>
+      e.phase === special && e.kind === "deploy" && e.to === p.at &&
+      e.victim?.color === p.color && e.victim.type === p.unit,
+    )) continue;
+    phases[phase].push(p);
+  }
+  return phases;
+};
+
+const missedMarineShots = (result: EndScTurnResult, viewer?: StarChessColor) => {
+  const { afterB, resolved } = result;
+  const board = placementToMap(afterB.placement);
+  return (result.queue ?? []).filter(order => order.timing === "C").filter(order => {
+    const { from, to, color } = order;
+    const actor = board.get(from);
+    if (actor?.type !== "p" || actor.color !== color || board.has(to) || !attacksSquare(board, from, to)) return false;
+    if (resolved.attacks.some(a => a.color === color && a.from === from && a.to === to)) return false;
+    return !viewer || pieceVisibleToViewer(afterB.placement, viewer, from, color, afterB);
+  });
+};
+
+export const projectResolvePhases = (result: EndScTurnResult, viewer?: StarChessColor) => {
+  const promotions = survivingPromotions(result);
+  const specialBefore: TimelineCue[] = [];
+  const move: TimelineCue[] = [];
+  const specialAfter: TimelineCue[] = [];
+  let cues = specialBefore;
   let n = 0;
+
+  const emitPromotions = (phase: keyof typeof promotions) => {
+    const suffix = phase === "B" ? "b" : "";
+    for (const p of promotions[phase]) {
+      cues.push({
+        kind: "move", id: `pw${suffix}${n++}`, piece: "p", color: p.color,
+        from: p.at, to: promoWalkOffTo(p.at, p.color),
+      });
+    }
+    for (const p of promotions[phase]) {
+      cues.push({ kind: "deploy", id: `pd${suffix}${n++}`, piece: p.unit, color: p.color, at: p.at });
+    }
+  };
 
   const bGas: TimelineCue[] = [];
   const fGas: TimelineCue[] = [];
@@ -188,198 +243,125 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
   }
   cues.push(...bGas);
 
-  for (const m of result.bMoves) cues.push(moveCue(m, `b${n++}`, { stim: true }));
-
-  for (const ev of result.events) {
-    if (ev.phase !== "specialBefore") continue;
-    if (ev.kind === "charonMissiles" && ev.from && ev.to) {
-      // ev.victim is authoritative (resolve returns it on kills only) —
-      // never fall back to board lookup, which would fabricate deaths for
-      // occupied fizzles (screened ship, marine, ally on the aim square).
-      const victim = ev.victim;
-      const fizzle = !victim;
+  const emitGasSpecials = (phase: "specialBefore" | "specialAfter") => {
+    const before = phase === "specialBefore";
+    const moves = before ? result.bMoves : result.fMoves;
+    const prefix = before ? "b" : "f";
+    const events = result.events.filter(ev => ev.phase === phase);
+    const casualties = events.filter(ev =>
+      ev.from && ev.to && !ev.mineColor && !ev.collider && ev.victim?.color === ev.color &&
+      ((ev.kind === "stimStep" && ev.victim.type === "p" && moves.some(m =>
+        m.from === ev.from && m.to === ev.to && m.color === ev.color && m.piece === "p")) ||
+        (ev.kind === "tacticalJump" && ev.victim.type === "q")),
+    );
+    const collisions = new Set(casualties.filter(ev =>
+      casualties.some(other => other.to === ev.to && other.color !== ev.color),
+    ));
+    for (const m of moves) cues.push(moveCue(m, `${prefix}${n++}`, { stim: true }));
+    for (const ev of collisions) {
+      if (ev.kind !== "tacticalJump" || !ev.from || !ev.to) continue;
       cues.push({
-        kind: "attack",
-        id: `ch${n++}`,
-        piece: "b",
-        color: ev.color,
-        from: ev.from,
-        to: fizzle ? charonRayEdge(ev.from, ev.to) : ev.to,
-        anim: MECHA_CHARON,
-        ...(fizzle ? { fizzle: true as const } : {}),
+        kind: "move", id: `${prefix}${n++}`, piece: "q", color: ev.color,
+        from: ev.from, to: ev.to, shipJump: true,
       });
-      if (victim) {
-        cues.push({
-          kind: "death",
-          id: `chd${n++}`,
-          piece: victim.type,
-          color: victim.color,
-          at: ev.to,
-        });
-      }
     }
-    if (ev.kind === "stimStep" && ev.to && ev.mineColor && ev.victim) {
-      cues.push(
-        ...arrivalMineCues(ev.to, ev.mineColor, ev.victim, () => n++),
-      );
-    }
-    if (ev.kind === "tacticalJump" && ev.from && ev.to) {
+    for (const ev of collisions) {
+      if (!ev.to || !ev.victim) continue;
       cues.push({
-        kind: "move",
-        id: `qj${n++}`,
-        piece: "q",
-        color: ev.color,
-        from: ev.from,
-        to: ev.to,
-        shipJump: true,
+        kind: "death", id: `${prefix}mc${n++}`, piece: ev.victim.type, color: ev.color,
+        at: ev.to, collision: true,
+      });
+    }
+    const jump = before ? "qj" : "qjf";
+    for (const ev of events) {
+      if (ev.kind !== "tacticalJump" || !ev.from || !ev.to || collisions.has(ev)) continue;
+      cues.push({
+        kind: "move", id: `${jump}${n++}`, piece: "q", color: ev.color,
+        from: ev.from, to: ev.to, shipJump: true,
       });
       if (ev.mineColor) {
         cues.push({
-          kind: "death",
-          id: `qjm${n++}`,
-          piece: "n",
-          color: ev.mineColor,
-          at: ev.to,
-          mine: true,
+          kind: "death", id: `${jump}m${n++}`, piece: "n", color: ev.mineColor, at: ev.to, mine: true,
         });
       }
       if (ev.victim) {
         cues.push({
-          kind: "death",
-          id: `qjd${n++}`,
-          piece: ev.victim.type,
-          color: ev.victim.color,
-          at: ev.to,
+          kind: "death", id: `${jump}d${n++}`, piece: ev.victim.type, color: ev.victim.color, at: ev.to,
         });
       }
       if (ev.collider) {
         cues.push({
-          kind: "death",
-          id: `qjc${n++}`,
-          piece: ev.collider.type,
-          color: ev.collider.color,
-          at: ev.to,
+          kind: "death", id: `${jump}c${n++}`, piece: ev.collider.type, color: ev.collider.color, at: ev.to,
         });
       }
     }
-  }
+    for (const ev of events) {
+      if (ev.kind !== "stimStep" || !ev.to || !ev.mineColor || !ev.victim) continue;
+      cues.push(...arrivalMineCues(ev.to, ev.mineColor, ev.victim, () => n++, {
+        prefix: before ? "arm" : "farm",
+        ...(ev.chaseFrom ? { chaseFrom: ev.chaseFrom } : {}),
+      }));
+    }
+    const charon = before ? "ch" : "chf";
+    for (const ev of events) {
+      if (ev.kind !== "charonMissiles" || !ev.from || !ev.to) continue;
+      cues.push({
+        kind: "attack", id: `${charon}${n++}`, piece: "b", color: ev.color, from: ev.from,
+        to: ev.victim ? ev.to : charonRayEdge(ev.from, ev.to),
+        anim: MECHA_CHARON,
+        ...(!ev.victim ? { fizzle: true as const } : {}),
+      });
+      if (ev.victim) {
+        cues.push({
+          kind: "death", id: `${charon}d${n++}`, piece: ev.victim.type, color: ev.victim.color, at: ev.to,
+        });
+      }
+    }
+  };
+  emitGasSpecials("specialBefore");
 
   const sieged = result.afterB.siegedTanks ?? [];
-  const crushVictim = new Map<string, ResolveEvent["victim"]>();
-  // F-rank spawns must not be emitted by the B diff below — they project in
-  // the F block (after fMoves) so a post-attack deploy never plays early.
-  const specialAfterSpawns = new Set<string>();
-  for (const ev of result.events) {
-    if (ev.kind !== "deploy" || !ev.to) continue;
-    if (ev.victim) crushVictim.set(`${ev.color}:${ev.to}`, ev.victim);
-    if (ev.phase === "specialAfter") specialAfterSpawns.add(`${ev.color}:${ev.to}`);
-  }
-  const crushDeaths: TimelineCue[] = [];
-  const emittedDeploys = new Set<string>();
-  // B-gas promotions already materialize the promoted unit in afterB, and the
-  // promotions block below walks the marine off then deploys it exactly once —
-  // the diff deploy here would play a second, premature arrival.
-  const afterBMap = placementToMap(result.afterB.placement);
-  const gasPromoAt = new Set(
-    result.resolved.promotions
-      .filter((p) => afterBMap.get(p.at)?.type === p.unit)
-      .map((p) => p.at),
-  );
-  for (const d of deployCuesForPlacementDiff(
-    result.afterPending.placement,
-    result.afterB.placement,
-    "spawn",
-  )) {
-    if (specialAfterSpawns.has(`${d.color}:${d.at}`)) continue;
-    if (gasPromoAt.has(d.at)) continue;
-    const crush = crushVictim.get(`${d.color}:${d.at}`);
-    cues.push({
-      kind: "deploy",
-      id: d.id,
-      piece: d.piece,
-      color: d.color,
-      at: d.at,
-    });
-    emittedDeploys.add(`${d.color}:${d.at}`);
-    if (crush) {
-      crushDeaths.push({
-        kind: "death",
-        id: `crush${n++}`,
-        piece: crush.type,
-        color: crush.color,
-        at: d.at,
-        ...(crush.type === "r"
-          ? { tankMode: tankModeAt(d.at, sieged) }
-          : {}),
-      });
+  const emitDeploys = (phase: "specialBefore" | "specialAfter") => {
+    const before = phase === "specialBefore";
+    const drops: Extract<TimelineCue, { kind: "deploy" }>[] = [];
+    const crushes: TimelineCue[] = [];
+    const blasts: TimelineCue[] = [];
+    if (before) {
+      const appeared = deployCuesForPlacementDiff(result.afterPending.placement, result.afterB.placement, "spawn");
+      for (const d of appeared) {
+        if (promotions.B.some(p => p.at === d.at)) continue;
+        if (result.events.some(e => e.phase === "specialAfter" && e.kind === "deploy" &&
+          e.color === d.color && e.to === d.at)) continue;
+        drops.push({ kind: "deploy", ...d });
+      }
     }
-  }
-  // Same-type same-color replace (e.g. Marine onto Marine) leaves placement
-  // identical, so the diff above emits nothing — project deploy + death from
-  // the crush event itself. Mined spawns are handled by the event-driven mined
-  // block below; F spawns by the F block.
-  for (const ev of result.events) {
-    if (ev.kind !== "deploy" || ev.phase !== "specialBefore") continue;
-    if (!ev.to || !ev.unit || !ev.victim || ev.mineColor) continue;
-    const key = `${ev.color}:${ev.to}`;
-    if (emittedDeploys.has(key)) continue;
-    cues.push({
-      kind: "deploy",
-      id: `spawn-crush${n++}`,
-      piece: ev.unit,
-      color: ev.color,
-      at: ev.to,
-    });
-    emittedDeploys.add(key);
-    crushDeaths.push({
-      kind: "death",
-      id: `crush${n++}`,
-      piece: ev.victim.type,
-      color: ev.victim.color,
-      at: ev.to,
-      ...(ev.victim.type === "r" ? { tankMode: tankModeAt(ev.to, sieged) } : {}),
-    });
-  }
-  const minedDeploys: TimelineCue[] = [];
-  for (const ev of result.events) {
-    if (
-      ev.kind !== "deploy" ||
-      ev.phase !== "specialBefore" ||
-      !ev.to ||
-      !ev.mineColor ||
-      !ev.unit
-    ) {
-      continue;
+    for (const ev of result.events) {
+      if (ev.phase !== phase || ev.kind !== "deploy" || !ev.to || !ev.unit) continue;
+      if (!drops.some(d => d.color === ev.color && d.at === ev.to)) {
+        const prefix = !before ? "spawn-f" : ev.mineColor ? "spawn-mine" : "spawn-crush";
+        drops.push({
+          kind: "deploy", id: `${prefix}${n++}`, piece: ev.unit, color: ev.color, at: ev.to,
+        });
+      }
+      for (const loss of [ev.victim, ev.collider]) {
+        if (!loss) continue;
+        crushes.push({
+          kind: "death", id: `${before ? "crush" : "fcrush"}${n++}`,
+          piece: loss.type, color: loss.color, at: ev.to,
+          ...(loss.type === "r" ? { tankMode: tankModeAt(ev.to, sieged) } : {}),
+        });
+      }
+      if (ev.mineColor) {
+        blasts.push(...arrivalMineCues(ev.to, ev.mineColor, { type: ev.unit, color: ev.color },
+          () => n++, { prefix: before ? "arm" : "farm" }));
+      }
     }
-    cues.push({
-      kind: "deploy",
-      id: `spawn-mine${n++}`,
-      piece: ev.unit,
-      color: ev.color,
-      at: ev.to,
-    });
-    if (ev.victim) {
-      crushDeaths.push({
-        kind: "death",
-        id: `crush${n++}`,
-        piece: ev.victim.type,
-        color: ev.victim.color,
-        at: ev.to,
-        ...(ev.victim.type === "r" ? { tankMode: tankModeAt(ev.to, sieged) } : {}),
-      });
-    }
-    minedDeploys.push(
-      ...arrivalMineCues(
-        ev.to,
-        ev.mineColor,
-        { type: ev.unit, color: ev.color },
-        () => n++,
-      ),
-    );
-  }
-  cues.push(...crushDeaths, ...minedDeploys);
+    cues.push(...drops, ...crushes, ...blasts);
+  };
+  emitDeploys("specialBefore");
+  emitPromotions("B");
 
-  const phase1Attacks: TimelineCue[] = [];
+  const phase1Attacks: TimelineAttack[] = [];
   const phase1Deaths: TimelineCue[] = [];
   for (const a of result.resolved.attacks) {
     if ("moveCollision" in a && a.moveCollision) continue;
@@ -429,8 +411,19 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
       });
     }
   }
-  cues.push(...phase1Attacks, ...phase1Deaths);
-
+  for (const order of missedMarineShots(result, viewer)) {
+    phase1Attacks.push({
+      kind: "attack", id: `a${n++}`, piece: "p", color: order.color,
+      from: order.from, to: order.to, fizzle: true,
+    });
+  }
+  const deathMs = waveImpactMs(phase1Attacks);
+  for (const shot of phase1Attacks) {
+    if (phase1Deaths.some(d => d.kind === "death" && d.at === shot.to)) {
+      shot.projectileImpactMs = deathMs;
+    }
+  }
+  cues = move;
   for (const m of result.resolved.moves) cues.push(moveCue(m, `c${n++}`));
 
   for (const a of result.resolved.moveCollisions) {
@@ -547,7 +540,7 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
         );
       }
       const c = attackCue(a, `pra${n++}`, sieged);
-      if (c) cues.push(c);
+      if (c) cues.push({ ...c, projectileImpactMs: cueDuration(c) });
       if (a.victim) {
         cues.push({
           kind: "death",
@@ -610,146 +603,23 @@ export const projectResolveTimeline = (result: EndScTurnResult): TimelineCue[] =
     }
   }
 
+  emitPromotions("C");
+  cues = specialAfter;
   cues.push(...fGas);
-  for (const m of result.fMoves) cues.push(moveCue(m, `f${n++}`, { stim: true }));
-  for (const ev of result.events) {
-    if (ev.phase !== "specialAfter" || ev.kind !== "tacticalJump") continue;
-    if (!ev.from || !ev.to) continue;
-    cues.push({
-      kind: "move",
-      id: `qjf${n++}`,
-      piece: "q",
-      color: ev.color,
-      from: ev.from,
-      to: ev.to,
-      shipJump: true,
-    });
-    if (ev.mineColor) {
-      cues.push({
-        kind: "death",
-        id: `qjfm${n++}`,
-        piece: "n",
-        color: ev.mineColor,
-        at: ev.to,
-        mine: true,
-      });
-    }
-    if (ev.victim) {
-      cues.push({
-        kind: "death",
-        id: `qjfd${n++}`,
-        piece: ev.victim.type,
-        color: ev.victim.color,
-        at: ev.to,
-      });
-    }
-    if (ev.collider) {
-      cues.push({
-        kind: "death",
-        id: `qjfc${n++}`,
-        piece: ev.collider.type,
-        color: ev.collider.color,
-        at: ev.to,
-      });
-    }
-  }
-  // F-rank Charon (2nd gas phase): same volley as B, plus the off-board
-  // fizzle flight when the queued ship drifted before resolve.
-  for (const ev of result.events) {
-    if (ev.phase !== "specialAfter" || ev.kind !== "charonMissiles") continue;
-    if (!ev.from || !ev.to) continue;
-    const fizzle = !ev.victim;
-    cues.push({
-      kind: "attack",
-      id: `chf${n++}`,
-      piece: "b",
-      color: ev.color,
-      from: ev.from,
-      to: fizzle ? charonRayEdge(ev.from, ev.to) : ev.to,
-      anim: MECHA_CHARON,
-      ...(fizzle ? { fizzle: true as const } : {}),
-    });
-    if (ev.victim) {
-      cues.push({
-        kind: "death",
-        id: `chfd${n++}`,
-        piece: ev.victim.type,
-        color: ev.victim.color,
-        at: ev.to,
-      });
-    }
-  }
-  for (const ev of result.events) {
-    if (ev.phase !== "specialAfter" || ev.kind !== "stimStep") continue;
-    if (!ev.to || !ev.mineColor || !ev.victim) continue;
-    // `farm*`, not `arm*`: these play after the stim move on the afterMove rung.
-    cues.push(
-      ...arrivalMineCues(ev.to, ev.mineColor, ev.victim, () => n++, {
-        prefix: "farm",
-        ...(ev.chaseFrom ? { chaseFrom: ev.chaseFrom } : {}),
-      }),
-    );
-  }
-  // F-rank spawn deploys: a drop ordered after combat projects here — after
-  // attacks and moves — never skipped, never ahead of the wave that precedes
-  // it. Layout mirrors the B block: deploys → crush deaths → arrival blasts,
-  // so the deploy window can absorb its crush deaths contiguously.
-  const fDeploys: TimelineCue[] = [];
-  const fCrushes: TimelineCue[] = [];
-  const fBlasts: TimelineCue[] = [];
-  for (const ev of result.events) {
-    if (ev.phase !== "specialAfter" || ev.kind !== "deploy") continue;
-    if (!ev.to || !ev.unit) continue;
-    fDeploys.push({
-      kind: "deploy",
-      id: `spawn-f${n++}`,
-      piece: ev.unit,
-      color: ev.color,
-      at: ev.to,
-    });
-    if (ev.victim) {
-      fCrushes.push({
-        kind: "death",
-        id: `fcrush${n++}`,
-        piece: ev.victim.type,
-        color: ev.victim.color,
-        at: ev.to,
-        ...(ev.victim.type === "r"
-          ? { tankMode: tankModeAt(ev.to, sieged) }
-          : {}),
-      });
-    }
-    if (ev.mineColor) {
-      fBlasts.push(
-        ...arrivalMineCues(
-          ev.to,
-          ev.mineColor,
-          { type: ev.unit, color: ev.color },
-          () => n++,
-          { prefix: "farm" },
-        ),
-      );
-    }
-  }
-  cues.push(...fDeploys, ...fCrushes, ...fBlasts);
-  for (const p of result.resolved.promotions) {
-    cues.push({
-      kind: "move",
-      id: `pw${n++}`,
-      piece: "p",
-      color: p.color,
-      from: p.at,
-      to: promoWalkOffTo(p.at, p.color),
-    });
-    cues.push({
-      kind: "deploy",
-      id: `pd${n++}`,
-      piece: p.unit,
-      color: p.color,
-      at: p.at,
-    });
-  }
-  return cues.map(withLane);
+  emitGasSpecials("specialAfter");
+  emitDeploys("specialAfter");
+  emitPromotions("F");
+  return {
+    specialBefore: specialBefore.map(withLane),
+    attack: [...phase1Attacks, ...phase1Deaths].map(withLane),
+    move: move.map(withLane),
+    specialAfter: specialAfter.map(withLane),
+  };
+};
+
+export const projectResolveTimeline = (result: EndScTurnResult, viewer?: StarChessColor): TimelineCue[] => {
+  const { specialBefore, attack, move, specialAfter } = projectResolvePhases(result, viewer);
+  return [...specialBefore, ...attack, ...move, ...specialAfter];
 };
 
 const cueDuration = (cue: TimelineCue): number => {
@@ -773,14 +643,6 @@ const cueDuration = (cue: TimelineCue): number => {
 };
 
 const crushDurationMs = (): number => CRUSH_DEATH_MS + DEATH_MS;
-
-const attackImpactMs = (a: { anim?: string; piece: string }): number => {
-  const anim =
-    (a.anim as AttackAnimKind | undefined) ??
-    ANIM_BY_PIECE[a.piece as keyof typeof ANIM_BY_PIECE] ??
-    "marineRifle";
-  return impactMsFor(anim);
-};
 
 const hoverbikeLeg0 = (moves: readonly { id: string; piece: string }[]): Record<string, 0 | 1> => {
   const out: Record<string, 0 | 1> = {};
@@ -833,7 +695,7 @@ const spentMineSquares = (
   ] as Square[];
 
 const isSimulMoveWave = (cue: TimelineCue): boolean =>
-  cue.kind === "move" && !cue.shipJump && inLane(cue, "move");
+  cue.kind === "move" && inLane(cue, "move");
 
 const isPromoWalk = (cue: TimelineCue): boolean =>
   cue.kind === "move" && inLane(cue, "promoWalk");
@@ -862,28 +724,32 @@ export const playTimeline = (
   opts?: {
     cues?: TimelineCue[];
     finalize?: boolean;
+    viewer?: StarChessColor;
   },
 ): (() => void) => {
-  const cues = opts?.cues ?? projectResolveTimeline(result);
+  const cues = opts?.cues ?? projectResolveTimeline(result, opts?.viewer);
   const finalize = opts?.finalize !== false;
   let cancelled = false;
   const cancels: Array<() => void> = [];
   let displayPlacement = result.afterPending.placement;
   const afterBDisplay = ((): string => {
-    const promos = result.resolved.promotions;
-    if (promos.length === 0) return result.afterB.placement;
+    if (!result.resolved.promotions.length) return result.afterB.placement;
     const map = placementToMap(result.afterB.placement);
-    let rolled = false;
-    for (const promo of promos) {
-      const landed = map.get(promo.at);
-      if (!landed || landed.color !== promo.color || landed.type !== promo.unit) continue;
-      map.set(promo.at, { type: "p", color: promo.color });
-      rolled = true;
+    for (const cue of cues) {
+      if (cue.kind !== "move" || !isPromoWalk(cue) || cue.board !== "afterB") continue;
+      map.set(cue.from, { type: "p", color: cue.color });
     }
-    return rolled ? mapToPlacement(map) : result.afterB.placement;
+    return mapToPlacement(map);
   })();
   let displayLives = livesBeforeAnimatedShots(result);
   let afterBApplied = false;
+  const displaySieged = new Set(result.afterB.siegedTanks);
+  const clearSiege = (squares: readonly Square[]) => {
+    if (!afterBApplied || !displaySieged.size) return {};
+    const previous = displaySieged.size;
+    for (const at of squares) displaySieged.delete(at);
+    return displaySieged.size === previous ? {} : { siegedTanks: [...displaySieged] };
+  };
   const usedSquares = new Set<Square>();
   const commitUsed = (): { specialsUsed: Square[] } => ({
     specialsUsed: [...usedSquares].sort() as Square[],
@@ -909,22 +775,21 @@ export const playTimeline = (
   };
 
   let afterAttackCommitted = false;
-  /**
-   * A late deploy window (F wave, after moves/attacks mutated
-   * `displayPlacement`) must patch the board forward — `applyAfterB` would
-   * rewind placement to the post-B board and resurrect moved/killed units.
-   * Re-applying is only safe while placement still equals `afterB`.
-   */
   const commitDeployBoard = (
     deploys: readonly Extract<TimelineCue, { kind: "deploy" }>[],
     playingIds: readonly string[],
   ): void => {
     const hidden = deploys.map((c) => c.at);
-    if (!afterBApplied || displayPlacement === afterBDisplay) {
+    if (deploys[0]?.board === "afterB") {
       applyAfterB({ hidden, playingIds });
       return;
     }
+    if (!afterBApplied) applyAfterB();
     for (const d of deploys) {
+      if (result.events.some(ev => ev.phase === "specialAfter" && ev.kind === "deploy" && ev.to === d.at && ev.collider)) {
+        displayPlacement = withoutSquare(displayPlacement, d.at);
+        continue;
+      }
       displayPlacement = withPieceAt(displayPlacement, d.at, {
         type: d.piece as StarChessPiece,
         color: d.color,
@@ -932,6 +797,7 @@ export const playTimeline = (
     }
     cb.onCommit({
       placement: displayPlacement,
+      ...clearSiege(hidden),
       hidden,
       playingIds,
       moveProgress: {},
@@ -949,6 +815,7 @@ export const playTimeline = (
     afterAttackCommitted = true;
     cb.onCommit({
       placement: displayPlacement,
+      ...clearSiege(result.resolved.attacks.filter(a => a.kind === "capture").map(a => a.to)),
       ccLives: { ...displayLives },
       mines: result.resolved.afterAttack.mines,
       hidden: overlay.hidden ?? [],
@@ -1119,7 +986,7 @@ export const playTimeline = (
     const deathIds = deaths.map((c) => c.id);
     const attackHidden = attacks.map((c) => c.from);
     const deathHidden = deaths.map((c) => c.at);
-    const batchImpactMs = Math.max(...attacks.map(attackImpactMs));
+    const batchImpactMs = waveImpactMs(attacks);
 
     cb.onCommit({
       hidden: attackHidden,
@@ -1333,6 +1200,7 @@ export const playTimeline = (
     );
     const moves = taken.batch as Extract<TimelineCue, { kind: "move" }>[];
     const hidden = moves.map((c) => c.from);
+    const jumpTrails = moves.filter(m => m.shipJump).map(m => ({ id: `${m.id}-trail`, from: m.from, to: m.to }));
     const ids = moves.map((c) => c.id);
     const progress0 = Object.fromEntries(ids.map((id) => [id, 0 as const]));
     const progress1 = Object.fromEntries(ids.map((id) => [id, 1 as const]));
@@ -1383,7 +1251,9 @@ export const playTimeline = (
       playingIds: ids,
       moveProgress: progress0,
       moveLeg: leg0,
+      ...(jumpTrails.length ? { jumpTrails } : {}),
     });
+    if (jumpTrails.length) scheduler.delay(TACTICAL_JUMP_TRAIL_MS, () => cb.onCommit({ jumpTrails: [] }));
     const kick = scheduler.delay(0, () => {
       if (cancelled) return;
       cb.onCommit({
@@ -1420,7 +1290,7 @@ export const playTimeline = (
         run: () => {
           playingMovers = new Set([...playingMovers].filter((id) => !c.dying.has(id)));
           playingDeaths = new Set([...playingDeaths, ...c.deaths.map((d) => d.id)]);
-          deathSquares = new Set([...deathSquares, c.at]);
+          if (!c.movers.every(m => m.shipJump)) deathSquares = new Set([...deathSquares, c.at]);
           spent = new Set([...spent, ...spentMineSquares(c.deaths)]);
           for (const m of c.movers) {
             if (!c.dying.has(m.id)) continue;
@@ -1457,6 +1327,7 @@ export const playTimeline = (
         }
         cb.onCommit({
           placement: displayPlacement,
+          ...clearSiege(moves.filter(m => !dyingIds.has(m.id)).map(m => m.to)),
           hidden: [],
           playingIds: [],
           moveProgress: {}, moveLeg: {},
@@ -1729,6 +1600,7 @@ export const playTimeline = (
         usedSquares.delete(cue.at);
         cb.onCommit({
           placement: displayPlacement,
+          ...clearSiege([cue.at]),
           hidden: [],
           playingIds: [],
           moveProgress: {},
@@ -1769,7 +1641,7 @@ export const playTimeline = (
           placement: result.next.placement,
           ccLives: result.next.ccLives,
           mines: result.next.mines,
-          siegedTanks: result.next.siegedTanks,
+          siegedTanks: result.next.siegedTanks ?? [],
           specialsUsed: result.next.specialsUsed ?? [],
           hidden: [],
           moveProgress: {},
@@ -1806,7 +1678,7 @@ export const playTimeline = (
         placement: result.next.placement,
         ccLives: result.next.ccLives,
         mines: result.next.mines,
-        siegedTanks: result.next.siegedTanks,
+        siegedTanks: result.next.siegedTanks ?? [],
         hidden: [],
         playingIds: [],
       });

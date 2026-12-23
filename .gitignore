@@ -128,3 +128,11 @@ apps/starchess/arena-results/
 
 # Apalache / Quint model-checker run output
 _apalache-out/
+
+# ==========================================
+# ML runtime (Rust / Cargo / Burn, Python tooling)
+# ==========================================
+/target/
+__pycache__/
+*.py[cod]
+*.bpk

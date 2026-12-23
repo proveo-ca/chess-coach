@@ -207,22 +207,9 @@
     justify-content: flex-start;
     height: auto;
   }
-
-  .gasDockDynamic,
-  :global(.gas-dock-dynamic) {
-    display: block;
-  }
 }
 
-.gasDockDynamic,
-:global(.gas-dock-dynamic) {
-  display: none;
-  position: fixed;
-  bottom: 0.75rem;
-  right: 0.75rem;
-  top: auto;
-  z-index: 70;
-  margin: 0;
+.gasDockDynamic {
   pointer-events: auto;
   color-scheme: dark;
   color: #e8eaed;
@@ -267,6 +254,10 @@
 .bannerInline > .bannerInlineTurn {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.bannerInline:has(:global(.tutorial-guide-bubble)) .bannerInlineTurn {
+  flex: 0 0 clamp(8rem, 37%, 11.5rem);
 }
 
 .hudHold {

@@ -3,6 +3,7 @@
 import { unpackRecord } from "@chess-coach/starchess-core";
 
 import type { StarChessGameRecord } from "~/types/review";
+import { isOpponentPlanCounts } from "~/utils/opponentPlanCounts";
 
 export const HISTORY_EXPORT_VERSION = 1;
 
@@ -76,6 +77,7 @@ const isRecord = (value: unknown): value is StarChessGameRecord => {
     return false;
   }
   if (typeof r["map"] !== "string") return false;
+  if (r["opponentPlanCounts"] !== undefined && (r["opponent"] !== "ml" || !isOpponentPlanCounts(r["opponentPlanCounts"]))) return false;
   const scfens = r["scfens"];
   const resolves = r["resolves"];
   if (!Array.isArray(scfens) || scfens.length === 0) return false;

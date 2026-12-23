@@ -1,0 +1,103 @@
+@startuml ml-webgpu-policy
+' purpose: Score frozen and trial policies through WebLLM and preserve CPU play during device failures.
+' covers: tooling/ml/webgpu/**
+' covers: tooling/ml/mlc/policy.sh
+' covers: tooling/ml/mlc/mlc.sh
+' covers: tooling/ml/series/browser-trial.ts
+' covers: tooling/ml/series/admit-trial.ts
+' covers: tooling/tests/expanded-policy.test.ts
+' covers: tooling/tests/webgpu-policy.test.ts
+' covers: packages/starchess-ml/package.json
+' covers: packages/starchess-ml/src/policy.ts
+' covers: packages/starchess-ml/src/search.ts
+' covers: packages/starchess-ml/src/webgpu.ts
+' covers: packages/starchess-ml/src/challenger.ts
+' covers: packages/starchess-ml/src/expanded.ts
+' covers: apps/starchess/src/ml/opponent.worker.ts
+' covers: apps/starchess/src/ml/webPolicy.ts
+' covers: apps/starchess/src/__tests__/ml/webPolicy.test.ts
+' covers: apps/starchess/src/types/mlOpponent.ts
+' covers: apps/starchess/vite.config.ts
+' covers: apps/starchess/scripts/check-bundle-boundary.mjs
+' covers: apps/starchess/scripts/web-policy.json
+' covers: apps/e2e/starchess-ml.config.ts
+' covers: apps/e2e/tsconfig.json
+' covers: apps/e2e/tests/starchess/starchess-trial.spec.ts
+' covers: apps/e2e/tests/starchess/starchess-webllm.spec.ts
+' covers: apps/e2e/tests/starchess/starchess-production-ml.spec.ts
+' covers: package.json
+' covers: ML_SETUP.md
+' Related: _spec/ml-infrastructure.puml, _spec/ml-mlc-provisioning.puml, _spec/ml-blind-trial.puml
+' Related: _spec/ml-expanded-learning.puml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · WebLLM inference, CPU recovery and trial parity
+
+package "Local build · pnpm ml:mlc:policy" {
+  database "Frozen policy and value coefficients\nPinned model and Float64 digests" as FROZEN <<db>>
+  component "export.ts\nCheck shape and Float32 error\nWrite tensors and manifest" as EXPORT <<app>>
+  component "policy.cc · TVM system library\nMLC runtime and WGSL shader\nEmscripten" as BUILD <<app>>
+  database "MLC_ROOT/starchess\nPrivate WASM, tokenizer, config\nand 85,184 Float32 weights" as STORE <<db>>
+}
+package "Policy assets · vite.config.ts" {
+  component "Vite · same-origin files only\nVerify owner and pinned asset hashes" as VITE <<host>>
+  database "Verified expanded checkpoint\nTrial only · separate tensor and cache" as TRIAL <<db>>
+  component "tensor.ts · Float32 conversion\nReuse the compiled policy ABI" as CONVERT <<app>>
+  database "Versioned model assets\nExclude from PWA shell precache" as ASSETS <<db>>
+}
+package "Single Player · Current Frozen" {
+  component "opponent.worker.ts · CPU ready\nPlan once before starting WebLLM" as START <<app>>
+  component "warmPolicy · background startup\nDiscard after four seconds" as WARM <<async>>
+  component "resilientWebPolicy · rankerForward\nScore the original batch on CPU\nDisable WebLLM for this worker" as CPU <<app>>
+}
+package "Shared planner · production and trial" {
+  component "Worker · prepareSearch and preparePolicy\nRecipient observation and legal plans" as PREP <<app>>
+  component "WebLLM · ModelType.embedding\nInteger token arrays to prefill\nOne scalar per candidate" as ENGINE <<async>>
+  component "WebGPU · 32 threads per plan\nState tanh and action ReLU\nDot product" as GPU <<host>>
+  component "Worker · finishSearch\nFour plans or up to eight in adaptive trials\nCPU replies, value and tactics" as CHOOSE <<app>>
+}
+package "Local trial-qa · strict WebLLM" {
+  component "Playwright · eight Arena fixtures per arm\nSeparate score audit and timing passes" as VERIFY <<app>>
+  component "Stop qualification\nRetain shipped model" as STOP <<error>>
+}
+FROZEN ARROW_MAIN EXPORT
+BUILD ARROW_MAIN EXPORT : WASM ABI
+EXPORT ARROW_MAIN STORE
+STORE ARROW_MAIN VITE
+TRIAL ARROW_MAIN CONVERT : refitted weights
+CONVERT ARROW_OPTIONAL ASSETS : local trial only
+VITE ARROW_MAIN ASSETS : verified engine and frozen tensors
+ASSETS ARROW_MAIN ENGINE : same-origin model URL
+START ARROW_QUEUE WARM : WebGPU available
+WARM ARROW_MAIN ENGINE : startup succeeds
+WARM ARROW_OPTIONAL START : continue on CPU
+ENGINE ARROW_ERROR CPU : production error or 200 ms deadline
+CPU ARROW_MAIN CHOOSE : same prepared plans
+PREP ARROW_QUEUE ENGINE : 1 to 256 sparse rows
+ENGINE ARROW_MAIN GPU : params and rows
+GPU ARROW_MAIN CHOOSE : ordered finite scores
+CHOOSE ARROW_MAIN VERIFY : exact selected plans
+FROZEN ARROW_OPTIONAL VERIFY : Float64 reference
+VERIFY ARROW_ERROR STOP : mismatch, fallback or timeout
+
+note right of GPU
+  The embedding interface scores each sparse
+  row without generating text. Two counts
+  precede feature pairs that encode a column
+  index and one Float32 bit representation.
+end note
+legend right
+  State columns · 0 to 2067
+  Action columns · 2068 to 2659
+endlegend
+note right of VERIFY
+  Hardware qualification requires a cold start
+  below four seconds and plans below 500 ms.
+  Every selected plan must match the CPU result
+  with absolute score error below 0.0001.
+end note
+note right of STOP
+  Software adapters support regression checks
+  without establishing hardware performance.
+  Strength and human trials have separate gates.
+end note
+@enduml

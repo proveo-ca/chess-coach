@@ -1,4 +1,4 @@
-// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/replay-import.puml, _spec/_plans/game-export-localstorage.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md
+// SPEC: _spec/apps/starchess/deployment.puml, _spec/apps/starchess/menu-flow.puml, _spec/apps/starchess/screens.puml, _spec/apps/starchess/architecture/screen-entities.puml, _spec/apps/starchess/replay-import.puml, _spec/_plans/game-export-localstorage.puml, _spec/_plans/starchess-achievements.puml, _spec/apps/starchess/architecture/reactivity/app-screens.md, _spec/apps/starchess/architecture/ml-adjutant.puml, _spec/ml-live-evaluation.puml
 /**
  * Match history list + DualNav replay — `/review` and `/review/:id`.
  * List chrome mirrors Coach Review: Playing as + date (no First move, no title).
@@ -7,6 +7,9 @@
  * async loading/error/unreachable states; ?game= / ?scfens= deep-links.
  */
 import { A, useNavigate, useParams } from "@solidjs/router";
+import { parseScFen } from "@chess-coach/starchess-core";
+import { FROZEN_MODEL_ID } from "@chess-coach/starchess-ml";
+import { trialReport } from "~/ml/trial";
 import {
   For,
   Show,
@@ -20,6 +23,7 @@ import {
 } from "solid-js";
 
 import { AchievementsModal } from "~/components/features/AchievementsModal";
+import { achievementOpponent } from "~/achievements/opponentTier";
 import { MatchHistoryFilters } from "@chess-coach/ui-web/atoms/MatchHistoryFilters";
 import { StarChessMobileBanner as MobileBanner } from "@chess-coach/ui-web/atoms/StarChessMobileBanner";
 import { StarChessMobileSubBanner as MobileSubBanner } from "@chess-coach/ui-web/atoms/StarChessMobileSubBanner";
@@ -39,6 +43,7 @@ import {
 import type { StarChessGameRecord } from "~/types/review";
 import { clampPlayerName } from "~/utils/playerName";
 import {
+  adjutantKindLabel,
   formatMatchLabel,
   formatMatchResultTitle,
   formatScriptLabel,
@@ -84,9 +89,27 @@ const formatDate = (iso: string): string => {
 const resultLabel = (r: StarChessGameRecord["result"]): string =>
   r.charAt(0).toUpperCase() + r.slice(1);
 
+const turnCountLabel = (turns: number): string => `${turns} ${turns === 1 ? "turn" : "turns"}`;
+
+const strategicFallbackLabel = (game: StarChessGameRecord): string | undefined => {
+  const fallbackTurns = game.opponentPlanCounts?.strategic ?? 0;
+  return fallbackTurns > 0 ? `Strategic fallback on ${turnCountLabel(fallbackTurns)}` : undefined;
+};
+
+const savedTurnCountLabel = (game: StarChessGameRecord): string | undefined => {
+  const final = game.scfens.at(-1);
+  if (!final) return;
+  try {
+    return turnCountLabel(parseScFen(final, { repairGas: true }).turn);
+  } catch {
+    return;
+  }
+};
+
 const MatchList: Component<{
   games: StarChessGameRecord[];
   activeId?: string;
+  trialOpponents?: ReadonlyMap<string, string>;
 }> = (props) => (
   <div
     class={styles.list}
@@ -113,7 +136,9 @@ const MatchList: Component<{
               <span class={styles.result} data-result={g.result}>
                 {resultLabel(g.result)}
               </span>
-              <span class={styles.date}>{formatDate(g.endedAt)}</span>
+              <span class={styles.date}>
+                {[formatDate(g.endedAt), savedTurnCountLabel(g)].filter(Boolean).join(" · ")}
+              </span>
             </div>
             <div
               class={`${styles.meta} ${styles.metaClamp}`}
@@ -125,7 +150,7 @@ const MatchList: Component<{
             >
               <Show
                 when={g.arenaPlayers}
-                fallback={`You (${g.playerColor === "w" ? "Blue" : "Red"}) · Adjutant · ${g.map.charAt(0).toUpperCase() + g.map.slice(1)}`}
+                fallback={`You (${g.playerColor === "w" ? "Blue" : "Red"}) · ${g.opponent ? adjutantKindLabel(g.opponent) : "Adjutant"} · ${g.map.charAt(0).toUpperCase() + g.map.slice(1)}`}
               >
                 {(players) =>
                   `${formatScriptLabel(players().w)} (Blue) vs ${formatScriptLabel(players().b)} (Red) · ${g.map.charAt(0).toUpperCase() + g.map.slice(1)}`
@@ -134,6 +159,12 @@ const MatchList: Component<{
             </div>
             <Show when={g.playerName}>
               <div class={styles.name}>{clampPlayerName(g.playerName)}</div>
+            </Show>
+            <Show when={g.opponent === "ml" && !g.arenaPlayers && props.trialOpponents?.get(g.id)}>
+              {(label) => <div class={styles.meta}>{label()}</div>}
+            </Show>
+            <Show when={strategicFallbackLabel(g)}>
+              {(label) => <div class={styles.meta}>{label()}</div>}
             </Show>
           </A>
         )}
@@ -455,8 +486,52 @@ const ArenaLibrary: Component = () => {
   );
 };
 
+// SPEC: _spec/ml-blind-trial.puml, _spec/ml-cc-tracking.puml
+const TrialResults: Component<{ report: ReturnType<typeof trialReport> }> = (props) => {
+  const report = props.report;
+  if (!report) return <p role="alert">Trial record unavailable. Check this browser’s storage.</p>;
+  const backend = import.meta.env.VITE_STARC_WEBGPU === "1" ? "WebLLM" : "CPU";
+  const title = report.diagnostic ? "A/B test fixtures" : "Blind " + backend + " trial";
+  if (report.blinded) return <p>{title} · {report.completed} of {report.target} completed</p>;
+  const percent = (x: number) => (x * 100).toFixed(1);
+  const player = report.diagnostic ? "Player" : "Human";
+  const groups = "groups" in report ? report.groups : [{ revision: null, arms: [report.frozen, report.challenger] }];
+  return (
+    <section class={styles.tile} aria-label={backend + " trial results"}>
+      <strong>{title} · {report.diagnostic ? "simulated" : "human"} results</strong>
+      <For each={groups}>{group =>
+        <>
+          <Show when={group.revision}><p>Planner · {group.revision}</p></Show>
+          <For each={group.arms}>{arm =>
+            <p>{player} vs {arm.modelId === report.frozen.modelId ? "Current Frozen" : "Challenger"} ({arm.modelId.slice(0, 8)}) · {arm.wins} wins,
+              {" "}{arm.draws} draws, {arm.losses} losses · {percent(arm.humanScore)}% score
+              {" "}· {arm.fallbackTurns} fallback turns
+              <Show when={arm.telemetry.planningMs.p95 !== null}>
+                {" "}· {backend} p95 {arm.telemetry.planningMs.p95?.toFixed(1)} ms
+              </Show>
+            </p>
+          }</For>
+        </>
+      }</For>
+      {"groups" in report
+        ? <p>These games span planner revisions. Scores appear separately for each revision.</p>
+        : <p>{player} score change against Challenger · {percent(report.humanScoreDelta)} percentage points
+          {" "}(95% interval {percent(report.delta95[0])} to {percent(report.delta95[1])}, assuming independent games)</p>}
+    </section>
+  );
+};
+
 const ReviewListShell: Component<{ activeId?: string }> = (props) => {
   const filters = useMatchHistoryFilters();
+  const diagnostic = import.meta.env.MODE === "trial-qa";
+  const trialId = import.meta.env.DEV && (diagnostic || import.meta.env.MODE === "trial") && import.meta.env.VITE_STARC_TRIAL_ID;
+  const report = trialId ? trialReport(FROZEN_MODEL_ID, trialId, diagnostic) : undefined;
+  const trialOpponents = report && !report.blinded
+    ? new Map(report.assignments.map(game => [
+        game.matchId,
+        `Trial opponent · ${game.modelId === report.frozen.modelId ? "Current Frozen" : "Challenger"}`,
+      ]))
+    : undefined;
   const historyFilters = (compact?: boolean) => (
     <MatchHistoryFilters
       colorFilter={filters.colorFilter()}
@@ -484,9 +559,11 @@ const ReviewListShell: Component<{ activeId?: string }> = (props) => {
         </Screen.SidebarInset>
         <Screen.BoardArea>
           <div class={`${styles.listPane} neon-scroll`}>
+            {trialId && <TrialResults report={report} />}
             <MatchList
               games={filters.visibleGames()}
               activeId={props.activeId}
+              trialOpponents={trialOpponents}
             />
           </div>
         </Screen.BoardArea>
@@ -506,10 +583,11 @@ const reviewAchievements = (record: StarChessGameRecord) => {
   const other = player === "w" ? "b" : "w";
   const winner =
     record.result === "win" ? player : record.result === "loss" ? other : null;
+  const opponent = achievementOpponent(record);
   // Only a live game has a human side; an arena import is script vs script.
   return {
     winner,
-    opponent: !record.arenaPlayers && record.opponent ? { [player]: record.opponent } : undefined,
+    opponent: !record.arenaPlayers && opponent ? { [player]: opponent } : undefined,
   };
 };
 
@@ -544,8 +622,10 @@ const ReviewDetail: Component<{ record: StarChessGameRecord }> = (props) => {
   };
 
   const isArena = !!props.record.arenaPlayers;
+  const final = pack.settledSnapshots.at(-1);
   const matchTitle = {
-    resultLine: formatMatchResultTitle(props.record),
+    resultLine: [formatMatchResultTitle(props.record), final && turnCountLabel(final.turn), strategicFallbackLabel(props.record)]
+      .filter(Boolean).join(" · "),
     result: props.record.result,
     matchup: formatMatchLabel(props.record),
   };
@@ -554,11 +634,13 @@ const ReviewDetail: Component<{ record: StarChessGameRecord }> = (props) => {
     <LiveMatchShell world={props.record.map} testId="starchess-review-detail">
       <ReviewDemoScreen
         history={history}
+        dynamicTurnDock
+        showEvaluation
         matchTitle={matchTitle}
         reviewLabel={
           isArena
             ? `${resultLabel(props.record.result)} · ${formatScriptLabel(props.record.arenaPlayers!.w)} (Blue) vs ${formatScriptLabel(props.record.arenaPlayers!.b)} (Red)`
-            : `${resultLabel(props.record.result)} · You ${props.record.playerColor === "w" ? "(Blue)" : "(Red)"}`
+            : `${resultLabel(props.record.result)} · You ${props.record.playerColor === "w" ? "(Blue)" : "(Red)"}${props.record.opponent ? ` vs ${adjutantKindLabel(props.record.opponent)}` : ""}`
         }
         variant={props.record.map}
         playerColor={props.record.playerColor}

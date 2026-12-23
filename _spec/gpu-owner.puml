@@ -1,0 +1,50 @@
+@startuml gpu_owner
+' purpose: Document separate GPU job admission, one-attempt wire, and owned cleanup
+' covers: crates/gpu-owner/**
+' covers: packages/contracts/src/gpu-job.ts
+' covers: packages/contracts/tests/gpu-job.test.ts
+' covers: packages/runtime/src/gpu-job.ts
+' covers: packages/runtime/tests/gpu-job.test.ts
+' covers: packages/runtime/src/fixed-attempt.ts
+' covers: packages/runtime/src/training-coordinator.ts
+' covers: packages/runtime/src/match-session.ts
+' covers: packages/runtime/tests/fixed-attempt-gpu-owner.test.ts
+' covers: packages/runtime/tests/fixtures/gpu-owner/**
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title GPU owner and one-attempt job
+
+actor "Owner API caller" as CALLER <<host>>
+participant "Rust owner\nrun_once" as OWNER <<app>>
+participant "Manager, observer and telemetry" as HOST <<host>>
+participant "Bun GPU-job loop" as JOB <<async>>
+participant "TrainingCoordinator" as COORD <<app>>
+
+CALLER ARROW_MAIN OWNER : raw manifest and independent digest
+OWNER -> OWNER : capture BOOTTIME origin, validate inputs and pin custody
+OWNER ARROW_MAIN HOST : observe limits, check initial lease, create owned job
+HOST ARROW_QUEUE JOB : attach owned job
+JOB --> OWNER : boot
+OWNER ARROW_MAIN HOST : verify owner and image, bind exact cgroup
+OWNER ARROW_QUEUE JOB : one bounded start frame then stdin EOF
+JOB -> JOB : validate record, initial state and descriptor
+JOB ARROW_MAIN COORD : start master 101, attempt ordinal 0
+JOB --> OWNER : startup after model and learner admission
+loop original work deadline and valid lease
+  OWNER ARROW_MAIN HOST : poll manager, job and one telemetry query
+end
+COORD --> JOB : committed completion
+JOB --> OWNER : bound attempt proposal
+OWNER -> OWNER : validate exact proposal and descriptor bytes\nrequire natural EOF and zero exit
+
+group cleanup after completion or first failure
+  OWNER ARROW_MAIN HOST : verify ownership before remove\ndrain and reap only owned helpers
+  HOST --> OWNER : stable cgroup chain, exact bound leaf gone
+end
+OWNER --> CALLER : outcome, first failure and cleanup faults\ntraining_ready=false
+
+note over OWNER,JOB
+  Startup before 10 s, normal work before 297 s,
+  required cleanup before 300 s, all from the original origin.
+  Ordinary Rust and Bun entrypoints report SOURCE_ONLY_DISABLED.
+end note
+@enduml

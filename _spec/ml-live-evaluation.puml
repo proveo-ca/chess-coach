@@ -1,0 +1,66 @@
+@startuml ml-live-evaluation
+' purpose: Show full StarChess scores only in Review and keep recipient estimates internal to analysis.
+' covers: packages/starchess-ml/src/evaluation.ts
+' covers: packages/starchess-ml/src/projections.ts
+' covers: packages/starchess-ml/tests/evaluation.test.ts
+' covers: packages/starchess-ml/tests/projections.test.ts
+' covers: tooling/ml/series/arena-corpus.ts
+' covers: tooling/ml/series/plan-audit.ts
+' covers: apps/starchess/src/screens/ReviewScreen.tsx
+' covers: apps/starchess/src/demos/ReviewDemoScreen.tsx
+' covers: apps/starchess/src/presentation/hud/components/PositionEvaluation.tsx
+' covers: apps/starchess/src/presentation/hud/components/PositionEvaluation.module.css
+' covers: apps/e2e/tests/starchess/starchess-evaluation.spec.ts
+' covers: apps/starchess/vitest.config.ts
+' covers: apps/starchess/vitest.coverage-full.config.ts
+' Related: _spec/ml-human-proxy.puml, _spec/_plans/PLAN-ml-adjutant.md
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+title StarChess · Stage 1 position evaluation and plan projections
+
+package "Review only" {
+  component "ReviewScreen.tsx\nReviewDemoScreen.tsx\nFull postgame positions" as REVIEW <<app>>
+  component "PositionEvaluation.tsx\nPositionEvaluation.module.css\nFull-board graph and seven factors" as HUD <<app>>
+}
+
+package "packages/starchess-ml" {
+  component "evaluateLive\nInternal recipient estimates" as INTERNAL <<app>>
+  component "evaluation.ts\nSigned integer score\nVersioned component breakdown" as SCORE <<app>>
+  component "projections.ts\nCommon weighted scenarios\nImmutable inputs" as PROJECT <<app>>
+}
+
+package "Offline Arena" {
+  database "Historical Arena receipts\nOpening and model manifests" as HISTORY <<db>>
+  component "arena-corpus.ts\nReconstruct and verify" as VERIFY <<app>>
+  component "Exclude mismatches" as INVALID <<error>>
+  database "Verified positions\nEligible for later training" as CORPUS <<db>>
+  component "plan-audit.ts\nProjected and actual changes" as AUDIT <<app>>
+  component "Gain over incumbent\nRegret to best evaluated plan" as DELTA <<app>>
+}
+
+INTERNAL ARROW_MAIN SCORE : visible board and recipient facts
+REVIEW ARROW_MAIN SCORE : full recorded turn
+REVIEW ARROW_MAIN HUD : full postgame graph
+PROJECT ARROW_MAIN SCORE : projected positions
+AUDIT ARROW_MAIN PROJECT : plans and shared scenarios
+AUDIT ARROW_MAIN DELTA : expected points per plan
+HISTORY ARROW_MAIN VERIFY : deterministic replay
+VERIFY ARROW_MAIN CORPUS : outcome and terminal digest agree
+VERIFY ARROW_ERROR INVALID : verification fails
+
+note right of SCORE
+  Bank, supply, gas, vision, positioning,
+  defense and CC HP
+  100 points per banked mineral
+  Win +100000 · draw 0 · loss −100000
+end note
+
+note right of PROJECT
+  Every plan shares the same hypotheses,
+  replies and weights.
+end note
+
+note bottom of HUD
+  Single Player shows no evaluation.
+  Review retains the fixed score after calibration.
+end note
+@enduml

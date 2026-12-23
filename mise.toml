@@ -1,0 +1,8 @@
+# SPEC: _spec/ml-runtime-architecture.puml
+[settings]
+auto_install = false
+task.run_auto_install = false
+
+[tools]
+"core:bun" = "1.4.0"
+"core:rust" = { version = "1.95.0", profile = "minimal", components = ["rustfmt", "clippy", "llvm-tools"], targets = ["x86_64-unknown-linux-musl"] }

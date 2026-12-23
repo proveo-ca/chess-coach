@@ -9,6 +9,7 @@ import {
   noteSettledPlies,
   resetAchievementLive,
 } from "~/achievements/achievementLive";
+import { achievementOpponent } from "~/achievements/opponentTier";
 
 const OPENING = parseScFen("SCFEN|4k3/P7/8/8/8/8/8/4K3|1|33|P|G:11:11|Q:w:;b:");
 const PROMOTED = "Q3k3/8/8/8/8/8/8/4K3";
@@ -55,6 +56,18 @@ describe("finalizeAchievementLive", () => {
 });
 
 describe("careerWins", () => {
+  it("credits a selected ML game at Strategic tier when any turn used fallback", () => {
+    const mixed = { id: "mixed", result: "win", opponent: "ml", opponentPlanCounts: { ml: 8, strategic: 1 } } as const;
+    const pure = { id: "pure", result: "win", opponent: "ml", opponentPlanCounts: { ml: 9, strategic: 0 } } as const;
+    const unverified = { id: "legacy-ml", result: "win", opponent: "ml" } as const;
+    expect(achievementOpponent(mixed)).toBe("strategic");
+    expect(achievementOpponent(pure)).toBe("ml");
+    expect(achievementOpponent(unverified)).toBeUndefined();
+    expect(careerWins({ wins: {}, winIds: {} }, [mixed, pure, unverified])).toEqual({ strategic: 1, ml: 1 });
+    ensureAchievementLive(mixed.id, "w", OPENING);
+    expect(finalizeAchievementLive("win", achievementOpponent(mixed), []).find((b) => b.shortId === "beat")?.level).toBe(2);
+  });
+
   it("unions kept ids with history wins, without double counting", () => {
     const wins = careerWins({ wins: {}, winIds: { naive: ["a", "b"] } }, [
       win("b"),

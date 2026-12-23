@@ -39,10 +39,11 @@ export type AttackCue = {
   from: Square;
   to: Square;
   anim?: AttackAnimKind;
+  projectileImpactMs?: number;
   damage?: CCDamageState;
   seed?: number;
   tankMode?: TankMode;
-  /** Charon fizzle — no ship at resolve: missiles fly the full ray off-board, no impact burst. */
+  /** Missed Marine rifle or Charon volley. */
   fizzle?: boolean;
 };
 
