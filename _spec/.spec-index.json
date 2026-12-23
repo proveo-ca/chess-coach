@@ -402,6 +402,7 @@
         "packages/starchess-core/tests/native/causal-parity.test.ts",
         "packages/contracts/tests/game-session.test.ts",
         "packages/starchess-core/src/__tests__/gas/deployLast.test.ts",
+        "packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts",
         "packages/contracts/tests/recipient-privacy.test.ts"
       ],
       "fingerprint": null
@@ -515,7 +516,8 @@
       "spec": "_spec/packages/starchess-core/submit-turn-activity.puml",
       "covers": [
         "packages/starchess-core/src/resolve/submit-turn.ts",
-        "packages/starchess-core/src/__tests__/gas/gasLastRank.test.ts"
+        "packages/starchess-core/src/__tests__/gas/gasLastRank.test.ts",
+        "packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts"
       ],
       "fingerprint": null
     },

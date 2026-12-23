@@ -30,7 +30,6 @@ type ActiveGroup = { index: number; phase: CausalPhase; before: CausalImage; cel
   stationaryMoves: Map<EngineUnitId, { from: Square; actionSeq: number | null } | null> };
 
 export class CausalJournal implements ResolutionEffects {
-  modeAt: (square: Square) => TankMode;
   private readonly entities = new Map<string, CausalUnit | CausalMine>();
   private readonly carriers = new WeakMap<ScPiece, EngineUnitId>();
   private readonly actions = new Map<number, ScAction>();
@@ -70,10 +69,9 @@ export class CausalJournal implements ResolutionEffects {
     const sieged = new Set(state.nativeSiegedSquares);
     if (sieged.size !== state.nativeSiegedSquares.length || state.nativeSiegedSquares.some(at => !squares.includes(at))) fail("NATIVE_MODES");
     this.initialSiegedSquares = [...sieged].sort();
-    this.modeAt = at => sieged.has(at) ? "siege" : "tank";
     this.assertWorld();
     if ([...this.entities.values()].some(entity => entity.kind === "unit" && entity.type === "r" &&
-      entity.tankMode !== this.modeAt(entity.square))) fail("NATIVE_MODES");
+      entity.tankMode !== (sieged.has(entity.square) ? "siege" : "tank"))) fail("NATIVE_MODES");
     this.initialCells = this.project();
   }
 
@@ -154,12 +152,8 @@ export class CausalJournal implements ResolutionEffects {
       return;
     }
     this.active!.stationaryMoves.set(entity.id, null);
-    const tankMode = entity.type === "r" ? this.modeAt(to) : null;
-    this.entities.set(entity.id, { ...entity, square: to, tankMode });
+    this.entities.set(entity.id, { ...entity, square: to });
     this.emit({ kind: "unit-moved", entityId: entity.id, from, to, actionSeq });
-    if (entity.tankMode !== null && tankMode !== null && entity.tankMode !== tankMode) {
-      this.emit({ kind: "tank-mode-changed", entityId: entity.id, before: entity.tankMode, after: tankMode, actionSeq });
-    }
   }
 
   create(piece: ScPiece, square: Square, actionSeq: number): EngineUnitId {
@@ -167,7 +161,7 @@ export class CausalJournal implements ResolutionEffects {
     const action = this.actions.get(actionSeq);
     if (piece.type === "k" || action?.kind !== "deploy" || action.unit !== piece.type || action.color !== piece.color || action.to !== square) fail("DEPLOYMENT_BINDING");
     const id: EngineUnitId = `engine:unit:${++this.unitCounter}`;
-    const entity: CausalUnit = { kind: "unit", id, side: piece.color, type: piece.type, square, tankMode: piece.type === "r" ? this.modeAt(square) : null };
+    const entity: CausalUnit = { kind: "unit", id, side: piece.color, type: piece.type, square, tankMode: piece.type === "r" ? "tank" : null };
     this.entities.set(id, entity);
     this.carriers.set(piece, id);
     this.emit({ kind: "unit-created", entity: { ...entity }, actionSeq });
@@ -195,7 +189,7 @@ export class CausalJournal implements ResolutionEffects {
     const entity = this.unit(piece);
     if (entity.type === "k" || type === "k") fail("CC_TRANSFORM");
     if (entity.type === type) return;
-    this.entities.set(entity.id, { ...entity, type, tankMode: type === "r" ? this.modeAt(entity.square) : null });
+    this.entities.set(entity.id, { ...entity, type, tankMode: type === "r" ? "tank" : null });
     this.emit({ kind: "unit-transformed", entityId: entity.id, fromType: entity.type, toType: type, actionSeq });
   }
 

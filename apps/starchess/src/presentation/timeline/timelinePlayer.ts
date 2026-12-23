@@ -743,6 +743,13 @@ export const playTimeline = (
   })();
   let displayLives = livesBeforeAnimatedShots(result);
   let afterBApplied = false;
+  const displaySieged = new Set(result.afterB.siegedTanks);
+  const clearSiege = (squares: readonly Square[]) => {
+    if (!afterBApplied || !displaySieged.size) return {};
+    const previous = displaySieged.size;
+    for (const at of squares) displaySieged.delete(at);
+    return displaySieged.size === previous ? {} : { siegedTanks: [...displaySieged] };
+  };
   const usedSquares = new Set<Square>();
   const commitUsed = (): { specialsUsed: Square[] } => ({
     specialsUsed: [...usedSquares].sort() as Square[],
@@ -790,6 +797,7 @@ export const playTimeline = (
     }
     cb.onCommit({
       placement: displayPlacement,
+      ...clearSiege(hidden),
       hidden,
       playingIds,
       moveProgress: {},
@@ -807,6 +815,7 @@ export const playTimeline = (
     afterAttackCommitted = true;
     cb.onCommit({
       placement: displayPlacement,
+      ...clearSiege(result.resolved.attacks.filter(a => a.kind === "capture").map(a => a.to)),
       ccLives: { ...displayLives },
       mines: result.resolved.afterAttack.mines,
       hidden: overlay.hidden ?? [],
@@ -1318,6 +1327,7 @@ export const playTimeline = (
         }
         cb.onCommit({
           placement: displayPlacement,
+          ...clearSiege(moves.filter(m => !dyingIds.has(m.id)).map(m => m.to)),
           hidden: [],
           playingIds: [],
           moveProgress: {}, moveLeg: {},
@@ -1590,6 +1600,7 @@ export const playTimeline = (
         usedSquares.delete(cue.at);
         cb.onCommit({
           placement: displayPlacement,
+          ...clearSiege([cue.at]),
           hidden: [],
           playingIds: [],
           moveProgress: {},
@@ -1630,7 +1641,7 @@ export const playTimeline = (
           placement: result.next.placement,
           ccLives: result.next.ccLives,
           mines: result.next.mines,
-          siegedTanks: result.next.siegedTanks,
+          siegedTanks: result.next.siegedTanks ?? [],
           specialsUsed: result.next.specialsUsed ?? [],
           hidden: [],
           moveProgress: {},
@@ -1667,7 +1678,7 @@ export const playTimeline = (
         placement: result.next.placement,
         ccLives: result.next.ccLives,
         mines: result.next.mines,
-        siegedTanks: result.next.siegedTanks,
+        siegedTanks: result.next.siegedTanks ?? [],
         hidden: [],
         playingIds: [],
       });

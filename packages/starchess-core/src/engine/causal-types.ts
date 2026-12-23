@@ -42,7 +42,6 @@ export type DiscoveryInput = { actionSeq: number; side: StarChessColor; site: Ca
   siegedSquares: readonly Square[]; mineInputProvided: boolean; mines: readonly ScMine[] };
 
 export interface ResolutionEffects {
-  modeAt: (square: Square) => TankMode;
   readonly mineOrder: readonly EngineMineId[];
   capture(): CausalImage;
   bindBoard(board: ReadonlyMap<Square, ScPiece>): void;

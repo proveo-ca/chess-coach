@@ -134,6 +134,45 @@ test("the Vermeer crossing destroys both sliders on g7 without firing a weapon",
   await expect(page.locator('[data-part="projectile"], [data-attack-anim]')).toHaveCount(0);
 });
 
+test("Review lands Blue's Tank mobile on h8 and sieges once after the capture", async ({ page }) => {
+  const start = parseScFen("SCFEN|4k2r/B1Bnp3/5P2/3b4/3R1BP1/7R/2P1PPK1/8|24|11|P|G:00:33|B:7:5|Q:w:C=h3h8,F=siegeMode:h3,F=deploy:g2:h2:p,F=stimStep:f2:f3;b:B=deploy:e8:f7:r,C=d7e5|U:d4e8g2h3|S:d4h8|M:w:;b:g5");
+  const result = endScTurn(start, { skipTurnStartChecks: true });
+  const record = {
+    id: "vermeer-siege", playerColor: "w", map: "vermeer", result: "win",
+    startedAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:00:10Z",
+    scfens: [formatScFen({ ...start, queue: { actions: [] } }), formatScFen(result.next)],
+    resolves: [result],
+  };
+  await page.evaluate(game => localStorage.setItem("starchess_match_history", JSON.stringify({ games: [game] })), record);
+  await page.goto("review/vermeer-siege");
+  const tank = (at: string) => page.locator(`[data-board-grid] [data-square="${at}"] [data-tank-mode]`);
+  await expect(tank("h3")).toHaveAttribute("data-tank-mode", "tank");
+  await expect(tank("h8")).toHaveAttribute("data-tank-mode", "siege");
+  const trace = await page.evaluateHandle(() => {
+    const modes: string[] = [];
+    const sample = () => {
+      const mode = document.querySelector('[data-board-grid] [data-square="h8"] [data-tank-mode]')?.getAttribute("data-tank-mode");
+      const death = document.querySelector('[data-death-phase][data-square="h8"]');
+      const gas = document.querySelector('[data-gas-drop-id][data-square="h8"]');
+      const state = death ? "death" : gas ? `F:${mode}` : mode;
+      if (state && state !== modes.at(-1)) modes.push(state);
+    };
+    const observer = new MutationObserver(sample);
+    observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ["data-tank-mode"] });
+    sample();
+    return { observer, modes };
+  });
+  await page.getByTestId("review-turn-next").click();
+  await expect(page.getByRole("slider", { name: "Review position" })).toHaveValue("1", { timeout: 15_000 });
+  expect(await trace.evaluate(({ observer, modes }) => {
+    observer.disconnect();
+    return modes;
+  })).toEqual(["siege", "death", "F:tank", "tank", "siege"]);
+  await expect(tank("h8")).toHaveAttribute("data-tank-mode", "siege");
+  await expect(tank("d4")).toHaveAttribute("data-tank-mode", "siege");
+  await expect(tank("h3")).toHaveCount(0);
+});
+
 test("Review replays both misses and respects player vision after a rewind", async ({ page }) => {
   const start = parseScFen("SCFEN|k7/3p4/8/8/8/8/4P3/4K3|23|33|P|G:33:33|Q:w:C=e2d3;b:C=d7e6");
   const result = endScTurn(start);

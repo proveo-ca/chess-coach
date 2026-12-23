@@ -1971,6 +1971,72 @@ describe("timelinePlayer", () => {
     expect(atk).toMatchObject({ kind: "attack", tankMode: "siege" });
   });
 
+  it.each([
+    { lane: "phase1Death", toggle: true, legacy: false },
+    { lane: "phase1Death", toggle: false, legacy: false },
+    { lane: "approach", toggle: true, legacy: false },
+    { lane: "approach", toggle: false, legacy: false },
+    { lane: "phase1Death", toggle: true, legacy: true },
+  ])("lands the capturing Tank mobile after $lane, F siege = $toggle, legacy replay = $legacy", ({ lane, toggle, legacy }) => {
+    const visible = lane === "phase1Death";
+    const remaining = visible ? ["d4"] : [];
+    const snap = parseScFen(
+      `SCFEN|4k2r/8/8/8/${visible ? "3R4" : "8"}/7R/8/4K3|24|11|P|G:00:33|Q:w:C=h3h8${toggle ? ",F=siegeMode:h3" : ""};b:|S:${remaining.join("")}h8`,
+    );
+    const result = endScTurn(snap, { skipTurnStartChecks: true });
+    if (legacy) result.next = { ...result.next, siegedTanks: ["d4"] };
+    const cues = projectResolveTimeline(result);
+    const death = cues.find(c => c.kind === "death" && c.at === "h8");
+    expect(death).toMatchObject({ lane, piece: "r", color: "b", tankMode: "siege" });
+    const gas = cues.find(c => c.kind === "gasDrop" && c.at === "h8");
+    expect(!!gas).toBe(toggle);
+
+    const jobs: Array<() => void> = [];
+    let siege: readonly string[] = snap.siegedTanks ?? [];
+    const frames: string[] = [];
+    playTimeline(result, {
+      delay: (_ms, run) => { jobs.push(run); return () => undefined; },
+    }, {
+      onStart: () => undefined,
+      onCommit: patch => {
+        siege = patch.siegedTanks ?? siege;
+        if (patch.playingIds?.includes(death!.id)) expect(siege).toContain("h8");
+        if (gas && patch.playingIds?.includes(gas.id)) expect(siege).toEqual(remaining);
+        if (!patch.placement) return;
+        const at = placementToMap(patch.placement).get("h8");
+        const frame = `${at?.color ?? "-"}:${siege.join("")}`;
+        if (frames.at(-1) !== frame) frames.push(frame);
+      },
+      onDone: () => undefined,
+    });
+    while (jobs.length) jobs.shift()!();
+    const other = remaining.join("");
+    expect(frames).toEqual([
+      `b:${other}h8`, `-:${other}`, `w:${other}`, ...(toggle && !legacy ? [`w:${other}h8`] : []),
+    ]);
+  });
+
+  it("clears the last siege flag when a lethal fog shot cancels F", () => {
+    const result = endScTurn(parseScFen(
+      "SCFEN|4k2r/4r3/8/8/8/7R/4K3/8|24|11|P|G:00:33|Q:w:C=h3h8,F=siegeMode:h3;b:C=e7e1|S:h8",
+    ), { skipTurnStartChecks: true });
+    expect(result.next.phase).toBe("O");
+    expect(result.next.siegedTanks).toBeUndefined();
+    const jobs: Array<() => void> = [];
+    const commit = vi.fn();
+    playTimeline(result, {
+      delay: (_ms, run) => { jobs.push(run); return () => undefined; },
+    }, {
+      onStart: cues => expect(cues.some(c => c.kind === "gasDrop")).toBe(false),
+      onCommit: commit,
+      onDone: () => undefined,
+    });
+    while (jobs.length) jobs.shift()!();
+    expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({
+      placement: result.next.placement, siegedTanks: [],
+    }));
+  });
+
   it("projects a death cue for lethal ccShot (command center collapse)", () => {
     // Standing check: Hoverbike threatens black Command Center at 1 HP → lethal ccShot.
     const snap = parseScFen(

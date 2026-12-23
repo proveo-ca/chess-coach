@@ -127,6 +127,18 @@ test("B siege fires in place and F siege follows its own moved Tank", () => {
   expect(after.next.siegedTanks).toEqual(["d4"]);
 });
 
+test("a Tank that unsieges in B stays mobile after capturing a sieged Tank in C", () => {
+  const base = fixture([["e1", "k", "w"], ["h8", "k", "b"], ["d3", "r", "w"], ["d6", "r", "b"]]);
+  const result = endScTurn(queued({ ...base, siegedTanks: ["d3", "d6"] }, [
+    { kind: "siegeMode", timing: "B", color: "w", from: "d3" },
+    { kind: "classical", timing: "C", color: "w", from: "d3", to: "d6" },
+  ]));
+  expect(result.afterB.siegedTanks).toEqual(["d6"]);
+  expect(placementToMap(result.next.placement).get("d6")).toEqual({ type: "r", color: "w" });
+  expect(result.next.specialsUsed).toEqual(["d6"]);
+  expect(result.next.siegedTanks ?? []).toEqual([]);
+});
+
 test("only actual C travel carries special-use markers between jumps", () => {
   const base = fixture([["a1", "k", "w"], ["a8", "k", "b"], ["f3", "q", "w"], ["f6", "q", "b"]]);
   const ended = endScTurn(queued(base, [

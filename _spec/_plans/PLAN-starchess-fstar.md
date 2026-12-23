@@ -71,6 +71,9 @@ Reflect ranks and exchange colors (h6 → h1, d5 stays sieged). Interleave the t
 every way that preserves each side's order. Each orientation has 15 interleavings with the
 toggle and 10 without it for each starting mode of the victim. At `62a838695`, all 50 cases
 with a sieged victim gave the wrong final mode. All 50 mobile-victim controls agreed.
+The [TypeScript regression](../../packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts)
+now passes all 100 combinations against both the product and journaled native resolvers.
+The general identity lemma still requires F* verification.
 
 **Negative control.** Reject a model that retains siege whenever a Tank still occupies
 the victim's square. The first divergence occurs before F, even when Blue omits its toggle.

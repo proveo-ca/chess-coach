@@ -13,10 +13,10 @@
   "source": "packages/starchess-core/src/resolve/submit-turn.ts + commands/queue-action.ts",
   "queuesPerSide": 47,
   "variants": [
-    { "variant": 0, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "581de01aec7a08f258ea4f38732c52d971f70107f9c235e4f8046c7af29cfe93" },
-    { "variant": 1, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "c3a742720a642f47fe63857b7fac16375690e0736e666c823f1bf1c92454bd92" },
-    { "variant": 2, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "17e7292d92832c28e1b32f957634d6c4e3e94a7ce9f2cc659f20962e852c36d5" },
-    { "variant": 3, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "2235e60c6e0b6992dc55bcd8164fa53aa8cf9ce0e08c2ef22a56f41b3d980782" },
+    { "variant": 0, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "c7cf21c24f358fa1d5a2c5ae5ce7496dd9024f781a6fa296240702c20b00bd8a" },
+    { "variant": 1, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "a0ebabeb0a8e2ea4e22bf1dac43345d0a22a44e0b6662d4c20d4faec73894c35" },
+    { "variant": 2, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "9a95a4fb3b3a14ccbe95a22578a808a5af8318ef006d747bc8dc40e7e06ec9ef" },
+    { "variant": 3, "cases": 2209, "settled": 2025, "rejected": 184, "sha256": "b1f0eb0241e4b953195dd39da0f2a002e6592bc563c690e2a069b483ed95aebd" },
     { "variant": 4, "cases": 2209, "settled": 1218, "rejected": 991, "sha256": "9100c50ad43a71a7456f2483dcd0b218a1fa4f039507d635a871c60cf17dfa66" }
   ]
 }

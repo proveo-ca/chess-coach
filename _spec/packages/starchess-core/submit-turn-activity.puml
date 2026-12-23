@@ -4,6 +4,7 @@
 ' stamping and the invariants that throw.
 ' covers: packages/starchess-core/src/resolve/submit-turn.ts
 ' covers: packages/starchess-core/src/__tests__/gas/gasLastRank.test.ts
+' covers: packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts
 !include ../../themes/proveo.puml
 
 skinparam defaultTextAlignment left
@@ -41,6 +42,7 @@ partition "endScTurn — the End pass" {
     stop
   endif
 
+  :Bind each F siege order to its Tank before B;
   :**2 · rank B** — move both sides' Extra Steps and Tactical Jumps.\nResolve departures before followers. Opposing arrivals on one vacant tile both die;
   :Two ships jumping to one square collide before landing.\nThe unit below them survives;
   :Resolve Charon volleys against a common post-movement board.\nPlace mines and toggle siege;
@@ -56,13 +58,12 @@ partition "endScTurn — the End pass" {
   :throw if a surviving pawn's last-rank C carries no promotion;
   :""resolveTurn(...)"" → phases 1–4;
   :stamp events: attacks → moves → mineTriggers → moveCollisions →\npathRevealAttacks (semantic cue order, ids ""ev-<n>"" in sequence);
-  :**Required after C** — retain siege only for the same surviving Tank.\nA mobile Tank stays mobile on capture;
+  :**After C** — drop siege on empty squares, non-Tanks and replacements.\nUse actual arrivals, including fog captures, before the terminal check;
   note right
-    **Open defect · Vermeer 24 → 25**
-    The resolver checks only the occupant's type.
-    Red dies on h8. Blue arrives from h3 and
-    inherits Red's siege flag. F then removes it.
-    The required siege set before F is **d4** alone.
+    **Vermeer 24 → 25**
+    Red dies sieged on h8. Blue arrives mobile
+    from h3. Only d4 remains sieged after C.
+    Blue's F toggle adds h8 exactly once.
   end note
   if (a king reached 0 HP during the classical pass?) then (yes)
     :**bail out** on the far side of C — the pass is simultaneous and\nresolves as one unit, so no F special resolves behind a dead king.\nIncludes fog-discovered checks (a slider walking onto a hidden king);
@@ -71,7 +72,7 @@ partition "endScTurn — the End pass" {
 
   :**4 · rank F** — repeat B priority for both sides.\nMovement → Charon and other effects → deployment;
   :Use each actor's actual C landing, including fog approaches.\nA paid Charon shot can still fire from the original square if its Mecha died;
-  :**Required** — toggle the surviving Tank's own mode once per valid\n""siegeMode"" order. Cancel the order if that Tank died;
+  :Toggle the surviving Tank's own mode once per valid ""siegeMode"" order.\nCancel on replacement in B, C or F. A jump that kills a Tank clears its siege;
   :""spiderMine"" re-bases its drop onto that post-move square;
   :F gas step recomputes +1 from the post-C square and takes the arrival-mine\ncontact over **both** hops (""[at, to]""), so a mine the classical leg held\nback chases onto the Extra Step tile. Blocked / off-board ⇒ the step fizzles\nand the held mine fires on ""at"" — the walk ends where it really ends;
 

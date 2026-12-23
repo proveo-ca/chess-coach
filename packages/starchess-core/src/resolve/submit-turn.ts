@@ -348,6 +348,7 @@ const applySpecial = (
   action: Extract<ScAction, { timing: "B" | "F" }>,
   ignoreAttacksOn: Square[],
   volleys: Partial<Record<"B" | "F", Map<Square, ScPiece>>>,
+  sieged: Set<Square>,
   identities?: NativeIdentities,
   effects?: ResolutionEffects,
 ): {
@@ -390,6 +391,7 @@ const applySpecial = (
       if (occupant && occupant.color === action.color) return { placement, mines };
       if (occupant && occupant.type !== "k") {
         effects?.group(action.timing, () => { effects.destroy(occupant, action.seq); effects.destroy(hull, action.seq); });
+        sieged.delete(action.to);
         // Jump collision: ship and occupant meet on the landing square —
         // both die, neither survives onto it.
         board.delete(action.from);
@@ -651,7 +653,6 @@ export const endScTurnKernel = (
   let eventSeq = 0;
   const siegedThisTurn: Square[] = [];
   const sieged = new Set(snapshot.siegedTanks ?? []);
-  if (effects) effects.modeAt = at => sieged.has(at) ? "siege" : "tank";
   const noBirth = (requested: readonly ScAction[]): void => {
     for (const action of requested) if (action.kind === "deploy") effects?.group(action.timing, () => effects.disposition(action.seq, null));
   };
@@ -795,6 +796,12 @@ export const endScTurnKernel = (
   type BeforeEvent = { action: ScAction; extra: Partial<ResolveEvent> };
   const identities: NativeIdentities = { units: new Map(), transfers: new Map(), next: 0 };
   for (const [at, piece] of placementToMap(placement)) identities.units.set(at, { ...piece, id: `u:${identities.next++}` });
+  const siegeActors = new Map<ScAction, NativeIdentity>();
+  for (const action of actions) {
+    if (action.timing !== "F" || action.kind !== "siegeMode") continue;
+    const tank = identities.units.get(action.from);
+    if (tank?.type === "r" && tank.color === action.color) siegeActors.set(action, tank);
+  }
   const extrasBySeq = new Map<number, BeforeEvent>();
   const collidedDrops = new Set<ScAction>();
   const collideDeployments = (
@@ -932,7 +939,7 @@ export const endScTurnKernel = (
       ? { placement, mines }
       : held
         ? { placement: relocate(placement, a.from, a.to!, identities, a, effects), mines }
-        : applySpecial(placement, mines, a, ignoreAttacksOn, volleys, identities, effects);
+        : applySpecial(placement, mines, a, ignoreAttacksOn, volleys, sieged, identities, effects);
     const event: BeforeEvent = { action: a, extra: {} };
     const relocated = applied.placement !== placement;
     const stepped =
@@ -1070,8 +1077,10 @@ export const endScTurnKernel = (
   ccLives = resolved.afterAll.ccLives;
 
   const boardAfterMove = placementToMap(placement);
+  const classicalMoves = classicalTravel(resolved);
+  const replacedInC = (at: Square, origin: Square) => classicalMoves.some(m => m.to === at && m.from !== origin);
   for (const sq of sieged) {
-    if (boardAfterMove.get(sq)?.type !== "r") sieged.delete(sq);
+    if (boardAfterMove.get(sq)?.type !== "r" || replacedInC(sq, sq)) sieged.delete(sq);
   }
 
   if (ccLives.w === 0 || ccLives.b === 0) {
@@ -1079,7 +1088,6 @@ export const endScTurnKernel = (
     return finish({ resolved, afterB, bMoves, queue: [...actions] });
   }
 
-  const classicalMoves = classicalTravel(resolved);
   const phaseOrigin = (a: ScAction): Square => {
     const ownMove = classicalMoves.find(m => m.color === a.color && m.from === a.from);
     return ownMove && boardAfterMove.get(ownMove.to)?.color === a.color ? ownMove.to : a.from;
@@ -1102,7 +1110,8 @@ export const endScTurnKernel = (
         : { ...a, from: at };
 
     if (a.kind === "siegeMode") {
-      if (!actor || actor.type !== "r") continue;
+      const tank = siegeActors.get(a);
+      if (!tank || identities.units.get(a.from) !== tank || replacedInC(at, a.from) || fMoves.some(m => m.to === at)) continue;
       if (toggleTankSiege(placement, sieged, a.color, at, effects, "F", a.seq)) {
         siegedThisTurn.push(at);
         log.special("specialAfter", rewritten);
@@ -1173,7 +1182,7 @@ export const endScTurnKernel = (
       continue;
     }
 
-    const applied = applySpecial(placement, mines, rewritten, ignoreAttacksOn, volleys, undefined, effects);
+    const applied = applySpecial(placement, mines, rewritten, ignoreAttacksOn, volleys, sieged, undefined, effects);
     if (
       a.kind === "tacticalJump" &&
       rewritten.to &&

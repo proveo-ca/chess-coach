@@ -11,6 +11,7 @@
 ' covers: packages/starchess-core/tests/native/causal-parity.test.ts
 ' covers: packages/contracts/tests/game-session.test.ts
 ' covers: packages/starchess-core/src/__tests__/gas/deployLast.test.ts
+' covers: packages/starchess-core/src/__tests__/tank/siegeOwnership.test.ts
 ' covers: packages/contracts/tests/recipient-privacy.test.ts
 ' details: _spec/causal-journal.md
 ' consolidation goal: _spec/engine-consolidation.puml
@@ -32,6 +33,14 @@ loop Each logical mutation group
   KERNEL -> JOURNAL : bind actual operands; capture live preimage
   KERNEL -> KERNEL : apply actual physical mutation
   KERNEL -> JOURNAL : stable unit / mine IDs; action sequence
+  opt Tank movement, birth or mode change
+    JOURNAL -> JOURNAL : keep the moving Tank's own mode
+    note right of JOURNAL
+      Deployment and promotion start mobile.
+      Only a siege order changes the actor's mode.
+      A capture cannot grant the victim's vision.
+    end note
+  end
   opt Both Command Centers deploy on one square in the same gas phase
     KERNEL -> JOURNAL : destroy any non-CC occupant
     KERNEL -> JOURNAL : collideDeployments(first, second)

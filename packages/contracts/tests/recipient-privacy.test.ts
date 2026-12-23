@@ -38,6 +38,21 @@ test("crushing a Tank clears its siege mode before path discovery and preserves 
   expect(siege.settled.w.batch.observation.economy).toMatchObject({ ownPaidDestroyed: 1, ownPaidSurviving: 0, enemyLoss: { confirmedUnitCount: 2 } });
 });
 
+for (const toggle of [false, true]) {
+  test(`a fog capture grants siege vision only through the attacker's own F order (toggle=${toggle})`, () => {
+    const board = causalBoard([["a1", "r", "w"], ["e1", "k", "w"], ["a6", "r", "b"], ["d6", "p", "b"], ["h8", "k", "b"]]);
+    const orders = [move("w", "a1", "a8")];
+    if (toggle) orders.push({ kind: "siegeMode", timing: "F", color: "w", from: "a1" });
+    const mobile = recipientRun(board, orders);
+    const sieged = recipientRun({ ...board, siegedTanks: ["a6"] }, orders);
+    expect(sieged.opened.w.batch.observation.cells.find(cell => cell.square === "a6")?.visibility).toBe("unknown");
+    const batch = sieged.settled.w.batch;
+    expect(bytes(batch)).toBe(bytes(mobile.settled.w.batch));
+    expect(batch.events.filter(event => event.kind === "own-tank-mode")).toHaveLength(toggle ? 1 : 0);
+    expect(batch.observation.everLit.includes("d6")).toBe(toggle);
+  });
+}
+
 test("an incidental moved Battleship from a speculative Tank prefix stays private", () => {
   const result = recipientRun(causalBoard([["a1", "r", "w"], ["e1", "k", "w"], ["a8", "p", "b"], ["h8", "k", "b"], ["h5", "q", "b"]]),
     [move("w", "a1", "a8")], [move("b", "h5", "b5")]);
